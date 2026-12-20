@@ -9,6 +9,12 @@ grey dash (`\tbd`), and the text that will describe the results is a red `[TODO:
 The DLT-Mamba journal manuscript (formerly in `unforgettablerep/mambadltpaper`) is a different paper; this draft cites
 it anonymously for the lag-aligned loss (*Anonymous 2026b*).
 
+## Where the paper is edited
+
+All work on the paper, this draft and every later version, is edited and committed in this repository, on the branch
+`main`. The code and the experiment results stay in `unforgettablerep/Mamba-DLT`; a commit that fills in results names
+the results file and the code commit they come from.
+
 ## Format
 
 - **Style:** `icml2026.sty` and `icml2026.bst`, the official files of the ICML 2026 site (the latest the site offers on
