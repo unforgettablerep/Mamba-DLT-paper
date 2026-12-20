@@ -1,0 +1,53 @@
+\section{Introduction}
+\label{sec:intro}
+
+Multivariate long-term forecasting predicts the next $H$ steps of $C$ related series from their last $T$ steps, for
+road networks, power grids and weather stations. Two families of models lead the benchmarks. Channel-independent (CI)
+models forecast every variable from its own window with weights shared by all variables~\citep{nie2023patchtst,
+zeng2023dlinear,li2023rlinear}; they are robust, but whatever one variable could tell about another is lost.
+Channel-dependent (CD) models mix the variables, by attention over variate tokens~\citep{liu2024itransformer}, through
+a pooled core~\citep{han2024softs}, with periodic queries~\citep{lin2025tqnet} or over learned
+graphs~\citep{wu2020mtgnn,hu2025timefilter}. They can use the other variables, but they overfit more easily than CI
+models, and their advantage often depends on hyperparameters tuned per dataset~\citep{han2024capacity,
+abdelmalak2025bias}.
+
+Much of what one variable knows about another arrives with a delay. Congestion spreads upstream from a bottleneck over
+minutes, the load of a feeder follows the temperature, and a pressure change reaches one station hours after another.
+When variable $j$ leads variable $i$ by $d$ steps, the last $d$ observed moves of $j$ are in part the next $d$ moves of
+$i$: information that is already observed when the forecast is made. Attention over variate tokens compares whole
+windows and has no notion of such delays. Lag-aware models make them explicit~\citep{zhao2024lift,yang2024vcformer,
+wu2025millgnn,liu2025lagts,an2026dema}, but most search them over all pairs of variables, at a cost quadratic in $C$,
+and, like other CD models, they are usually tuned per dataset.
+
+We present \model{}, a forecaster built around the neighbours of every variable and their lags. Before training,
+every variable receives $k$ neighbours: the variables whose first differences have the largest absolute
+cross-correlation with its own over lags $0, \ldots, L$ on the training split, each with the lag of its peak. The
+neighbours and their lags enter in two places. In a \emph{sparse delay-aware mixer}, every variable attends to itself,
+its neighbours and a core token, and the key and value of every neighbour carry an embedding of its peak lag. In a
+\emph{forward lead-lag transfer}, built on the distributed-lag kernels of~\citet{anonymous2026dlt}, every variable moves
+over the horizon as its leaders moved over the same span shifted by their lags, partly in their observed windows and
+partly in their forecasts. Both are \emph{corrections}: they add to a forecaster fitted in closed form, start at zero,
+and are shrunk toward that forecaster as the lead time grows (\cref{fig:arch}).
+
+The anchor and the shrinkage make cross-variable corrections safe to use with one configuration on every dataset. The
+anchor is a weekly cycle per variable, its daily profile plus the deviation of every day of the week kept in the
+proportion in which that deviation repeats from the odd training weeks to the even ones, and a ridge regression of the
+normalised window on the horizon. It is computed, not learned, so a small dataset cannot overfit it, and with the
+corrections at zero the untrained network is the anchor. At inference, the correction at lead time $h$ is multiplied by
+$n/(n+\kappa)$ with $n = N/h$, the posterior mean of an effect seen in the $n$ independent $h$-step moves that $N$
+training steps hold: long horizons of short datasets, where a learned shift of the level has the least support, are
+shrunk the most. Our contributions are:
+\begin{itemize}
+  \item \textbf{Lag-aware neighbour corrections.} A sparse delay-aware mixer over cross-correlation neighbours with
+  embeddings of their peak lags, whose cost is linear in the number of variables, joined with a forward lead-lag
+  transfer; both start at zero on a closed-form anchor, so that what the neighbours and their lags carry is added
+  only where training finds it (\cref{sec:corrections}).
+  \item \textbf{A closed-form anchor without a per-dataset choice.} A weekly cycle shrunk toward the daily cycle by
+  its split-half reliability, an empirical-Bayes rule that keeps the weekly pattern of roads and offices and drops it
+  where it does not repeat, and a ridge map fitted under the window normalisation (\cref{sec:anchor}).
+  \item \textbf{Lead-time shrinkage} of the learned corrections, with posterior-mean weights that depend only on the
+  length of the training split and the lead time (\cref{sec:shrinkage}).
+  \item \textbf{One configuration on thirteen benchmarks.} Every hyperparameter is shared by ETT, Weather, ECL,
+  Traffic, Exchange, Solar and PEMS, and design decisions use validation data only (\cref{sec:setup}).
+  \todo{the main result in one sentence: average rank and the datasets where \model{} leads or trails.}
+\end{itemize}

@@ -1,0 +1,273 @@
+\section{Datasets and protocol}
+\label{app:datasets}
+
+\begin{table}[ht]
+  \caption{Datasets. $C$: variables; $D$ and $W = 7D$: steps per day and per week (the cycle of \cref{eq:cycle}); $k =
+  \min(8, C - 1)$: neighbours per variable. Splits are train/validation/test.}
+  \label{tab:datasets}
+  \centering
+  \small
+  \begin{tabular}{lrrlrrlcr}
+    \toprule
+    Dataset & $C$ & Steps & Interval & $D$ & $W$ & Split & Horizons $H$ & $k$ \\
+    \midrule
+    ETTh1, ETTh2 & 7 & 17{,}420 & 1 hour & 24 & 168 & 12/4/4 months & 96, 192, 336, 720 & 6 \\
+    ETTm1, ETTm2 & 7 & 69{,}680 & 15 minutes & 96 & 672 & 12/4/4 months & 96, 192, 336, 720 & 6 \\
+    Weather & 21 & 52{,}696 & 10 minutes & 144 & 1{,}008 & 7/1/2 & 96, 192, 336, 720 & 8 \\
+    ECL & 321 & 26{,}304 & 1 hour & 24 & 168 & 7/1/2 & 96, 192, 336, 720 & 8 \\
+    Traffic & 862 & 17{,}544 & 1 hour & 24 & 168 & 7/1/2 & 96, 192, 336, 720 & 8 \\
+    Exchange & 8 & 7{,}588 & 1 day & 1 & 7 & 7/1/2 & 96, 192, 336, 720 & 7 \\
+    Solar & 137 & 52{,}560 & 10 minutes & 144 & 1{,}008 & 7/1/2 & 96, 192, 336, 720 & 8 \\
+    PEMS03 & 358 & 26{,}208 & 5 minutes & 288 & 2{,}016 & 6/2/2 & 12, 24, 48, 96 & 8 \\
+    PEMS04 & 307 & 16{,}992 & 5 minutes & 288 & 2{,}016 & 6/2/2 & 12, 24, 48, 96 & 8 \\
+    PEMS07 & 883 & 28{,}224 & 5 minutes & 288 & 2{,}016 & 6/2/2 & 12, 24, 48, 96 & 8 \\
+    PEMS08 & 170 & 17{,}856 & 5 minutes & 288 & 2{,}016 & 6/2/2 & 12, 24, 48, 96 & 8 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The loaders follow iTransformer and S-Mamba. The validation and test windows of ETT, Weather, ECL, Traffic, Exchange
+and Solar take their look-back from the split before; on PEMS every window lies inside its split. Training drops only
+its last incomplete batch; validation and test use every window. Values are standardised per variable with the
+statistics of the training split, and the PEMS files give the traffic flow (feature 0). Every window carries the row of
+its first step in the whole series, whose remainder modulo $W$ is the phase of the window in the week. The files with
+time stamps also give calendar features, which the default configuration does not use.
+
+\section{Derivations}
+\label{app:derivations}
+
+\paragraph{Ridge map under the window normalisation.} With features $f_{mi} = [\xt_{mi}; 1] \in \R^{T+1}$, targets
+$\yt_{mi} \in \R^H$ and weights $\sigma_{mi}^2$, \cref{eq:ridge} is a weighted ridge regression with the solution
+\begin{equation}
+  \begin{bmatrix} A^\top \\ b^\top \end{bmatrix} = \Bigl(\sum_{m,i} \sigma_{mi}^2 f_{mi} f_{mi}^\top + \lambda I\Bigr)^{-1}
+  \sum_{m,i} \sigma_{mi}^2 f_{mi} \yt_{mi}^\top, \qquad
+  \lambda = \frac{10^{-4}}{T + 1} \operatorname{tr} \sum_{m,i} \sigma_{mi}^2 f_{mi} f_{mi}^\top .
+  \label{eq:ridge-solution}
+\end{equation}
+Both sums are accumulated in one pass over the training windows. When the training split holds more than $2 \times
+10^6$ pairs of a window and a variable, every $s$-th window is used, with $s = \lceil (N - T - H + 1)\, C / (2 \times
+10^6) \rceil$. The weights follow from $\hat{y} = \sigma (A\xt + b) + \mu + s^{\mathrm{hor}}$: the squared error of
+the forecast on the standardised scale is $\| \hat{y} - y \|^2 = \sigma^2 \| A \xt + b - \yt \|^2$.
+
+\begin{lemma}[split-half share]
+  \label{lem:share}
+  Let the weekly deviation of a variable be $\theta \in \R^W$, and let the odd and the even training weeks give
+  $e^{\mathrm{odd}} = \theta + \xi_1$ and $e^{\mathrm{even}} = \theta + \xi_2$, with noise $\xi_1, \xi_2$ of mean zero,
+  independent of each other and of $\theta$, and variance $2\nu$ per phase, and let the full estimate be $e = \theta +
+  \xi$ with $\xi = (\xi_1 + \xi_2) / 2$. Then $\mathbb{E}\langle e^{\mathrm{odd}}, e^{\mathrm{even}} \rangle =
+  \|\theta\|^2$ and $\mathbb{E}\langle e, e \rangle = \|\theta\|^2 + W\nu$. If moreover $\theta(p) \sim \mathcal{N}(0,
+  \eta^2)$ and $\xi(p) \sim \mathcal{N}(0, \nu)$ independently over the phases $p$, the posterior mean of $\theta$ given
+  $e$ is $\frac{\eta^2}{\eta^2 + \nu}\, e$, and the ratio of the two expectations, $\frac{W \eta^2}{W\eta^2 + W\nu}$
+  in expectation over the prior, equals this weight.
+\end{lemma}
+\begin{proof}
+  $\langle e^{\mathrm{odd}}, e^{\mathrm{even}} \rangle = \|\theta\|^2 + \langle \theta, \xi_1 + \xi_2 \rangle + \langle
+  \xi_1, \xi_2 \rangle$, and the last two terms have mean zero. $\langle e, e \rangle = \|\theta\|^2 + 2 \langle \theta,
+  \xi \rangle + \|\xi\|^2$ with $\mathbb{E}\|\xi\|^2 = W (2\nu + 2\nu) / 4 = W\nu$. The posterior mean is the conjugate
+  Gaussian update, phase by phase.
+\end{proof}
+The share $b_i$ of \cref{eq:cycle} is the ratio of the two inner products themselves, a method-of-moments estimate of
+the posterior-mean weight, clipped to $[0, 1]$, as in the empirical-Bayes estimators of~\citet{efron1973stein}. It
+is consistent as the number of phases $W$ grows. With few phases it is noisy: on Exchange ($W = 7$) a variable without
+a weekly pattern can receive a share well above 0, which the corrections then have to undo. The split into odd and
+even weeks keeps the two halves interleaved in time, so a slow drift of the level affects both alike.
+
+\begin{proof}[Proof of \cref{prop:shrink}]
+  With $\delta_h \sim \mathcal{N}(0, \eta^2)$ and $\hat\delta_h \mid \delta_h \sim \mathcal{N}(\delta_h, \nu / n_h)$, the
+  posterior of $\delta_h$ is Gaussian with mean $\frac{\eta^2}{\eta^2 + \nu / n_h} \hat\delta_h = \frac{n_h}{n_h +
+  \nu / \eta^2} \hat\delta_h = w(h)\, \hat\delta_h$ for $\kappa = \nu / \eta^2$.
+\end{proof}
+Overlapping $h$-step windows are not independent: the $N - h + 1$ training windows of a lead $h$ hold about $N / h$
+non-overlapping moves, so the variance of an effect estimated from them falls as $h / N$ rather than $1 / N$, the
+argument of~\citet{valkanov2003} and~\citet{boudoukh2008myth} for long-horizon regressions. \Cref{fig:weights} shows
+the weights for the training splits of three datasets.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.55\textwidth, height=5cm, xmin=1, xmax=720, ymin=0, ymax=1.02, xlabel={lead time $h$},
+                 ylabel={weight $w(h)$}, legend pos=south west, legend style={font=\small}, tick label style={font=\small},
+                 label style={font=\small}, xtick={1, 96, 192, 336, 720}, grid=major, grid style={gray!20}]
+      \addplot[thick, blue!70!black, domain=1:720, samples=240] {(34560/x)/((34560/x) + 15)};
+      \addlegendentry{$N = 34{,}560$ (ETTm1, ETTm2)}
+      \addplot[thick, orange!80!black, dashed, domain=1:720, samples=240] {(8640/x)/((8640/x) + 15)};
+      \addlegendentry{$N = 8{,}640$ (ETTh1, ETTh2)}
+      \addplot[thick, red!70!black, dotted, domain=1:720, samples=240] {(5311/x)/((5311/x) + 15)};
+      \addlegendentry{$N = 5{,}311$ (Exchange)}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Lead-time weights $w(h) = n_h / (n_h + \kappa)$ of \cref{eq:shrink}, $n_h = N / h$, $\kappa = 15$, for the
+  numbers of training steps $N$ of three datasets.}
+  \label{fig:weights}
+\end{figure}
+
+\paragraph{Observed and predicted parts of the transfer.} With $x^{o}_j(t) = \xt_j(\min(t, T))$, the window held at
+its last value, and $\delta_j(t) = 0$ for $t \le T$ and $u^0_j(t - T) - \xt_j(T)$ for $t > T$, $\bar{x}_j = x^o_j +
+\delta_j$ and \cref{eq:transfer} splits into
+\begin{equation}
+  f^{\mathrm{obs}}_i(h) = \sum_{j \in \N(i)} \sum_{\tau = 0}^{L} K_{ij}(\tau) \bigl[x^o_j(T + h - \tau) - \xt_j(T - \tau)\bigr],
+  \qquad
+  f^{\mathrm{pred}}_i(h) = \sum_{j \in \N(i)} \sum_{\tau = 0}^{h - 1} K_{ij}(\tau) \bigl[u^0_j(h - \tau) - \xt_j(T)\bigr] .
+  \label{eq:parts}
+\end{equation}
+$f^{\mathrm{pred}}$ is a causal convolution of the forecast moves of the leaders. $f^{\mathrm{obs}}$ is constant from
+$h = L$ on, where every term reads the held value, so it is computed for the first $\min(H, L)$ steps only. Both
+parts are linear in the coefficients, which start at zero, so the transfer starts at zero; the gains start at 1.
+
+\section{Implementation details}
+\label{app:implementation}
+
+\begin{table}[ht]
+  \caption{The configuration of \model{}, the same on all datasets.}
+  \label{tab:hyper}
+  \centering
+  \footnotesize
+  \begin{tabular}{lp{0.42\textwidth}p{0.4\textwidth}}
+    \toprule
+    Part & Setting & Value \\
+    \midrule
+    Input & look-back $T$; normalisation & 96; per window, without affine parameters \\
+    Anchor & cycle & a week ($W = 7D$) shrunk toward a day by \cref{eq:cycle} \\
+     & ridge $\lambda$; pairs of windows and variables & $10^{-4} \times$ mean diagonal; at most $2 \times 10^6$ \\
+     & training of the anchor & fixed \\
+    Neighbours & $k$; maximum lag $L$; steps of the selection $n$ & $\min(8, C - 1)$; 48; the last 8{,}000 training steps \\
+    MLP & hidden layers; width; activation; dropout & 1; 256; GELU; 0.1 \\
+    Mixer & blocks; width $d$; heads; feed-forward width & 2; 256; 4; 256 \\
+     & core tokens; lag buckets & 1; 7 (lags $0, 1, 2$--$3, \ldots, 32$--$48$) and one for the variable itself \\
+     & periodic query; calendar features; all-variable attention & on; off; off \\
+    Transfer & lag profiles $R$; onsets & 7; $0, 1, 2, 4, 8, 16, 32$ \\
+     & coefficient network: summary width; hidden units & 16; 32 (GELU, last layer at zero) \\
+     & per-step gains & initialised at 1 \\
+    Shrinkage & $\kappa$ & 15 \\
+    Objective & $a$ (lag-aligned loss); $\beta$ (base forecast); $\gamma$ (FreDF) & 0.5; 0.5; 0.8 \\
+    Training & optimiser; learning rate; batch & Adam; $3 \times 10^{-3}$; 32 \\
+     & schedule & linear warm-up over epoch 1; halved after every epoch from epoch 3 \\
+     & validation; early stopping; epochs & every 50 steps and every epoch; patience 3 epochs; at most 20 \\
+     & seed & 2021 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{algorithm}[ht]
+  \caption{Training and inference of \model{}}
+  \label{alg:dltnet}
+  \begin{algorithmic}
+    \STATE {\bfseries Input:} standardised training, validation and test splits; $T$, $H$; the configuration of \cref{tab:hyper}
+    \STATE Fit the cycle $s_i$ of every variable by \cref{eq:cycle} on the training split
+    \STATE Fit the anchor map $A, b$ by \cref{eq:ridge-solution} on the training windows without the cycle
+    \STATE Select the neighbours $\N(i)$ and peak lags $d_{ij}$ by \cref{eq:ccf}; set $n_h = N / h$
+    \STATE Initialise the MLP's output layer, the mixer's head and the transfer coefficients at zero (the model is the anchor)
+    \REPEAT
+      \STATE Forecast a batch by \cref{eq:norm,eq:base,eq:transfer,eq:output} (no shrinkage)
+      \STATE Update every parameter but the cycle and the anchor map with the gradient of \cref{eq:loss}
+      \STATE Every 50 steps and every epoch: validate with the shrinkage of \cref{eq:shrink}; keep the best checkpoint
+    \UNTIL{3 epochs without a lower validation MSE, or 20 epochs}
+    \STATE Test the best checkpoint, with the shrinkage of \cref{eq:shrink}
+  \end{algorithmic}
+\end{algorithm}
+
+\paragraph{Optional temporal path.} With \texttt{--dn\_backbone mamba} the mixer tokens also receive temporal features:
+the window of every variable is cut into patches of 8 steps, embedded (width 64) and passed through a bidirectional
+Mamba-2 block~\citep{dao2024mamba2} (state 16) in its quadratic dual form; the flattened patch tokens enter the token and
+the horizon. The default configuration leaves this path out.
+
+\section{Baselines}
+\label{app:baselines}
+
+\begin{table}[ht]
+  \caption{Sources of the baseline results (look-back 96). n/r: datasets that the source does not report.}
+  \label{tab:baselines}
+  \centering
+  \footnotesize
+  \begin{tabular}{llp{0.4\textwidth}p{0.2\textwidth}}
+    \toprule
+    Model & Venue & Source of the results & n/r \\
+    \midrule
+    GTR & ICLR 2026 & \citet{cao2026gtr}, Tables 1 and 2 & Exchange \\
+    OLinear & NeurIPS 2025 & \citet{yue2025olinear}, Table 15 & -- \\
+    TimeFilter & ICML 2025 & \citet{hu2025timefilter}, Tables 1 and 8 & Exchange; PEMS at 96 steps (no PEMS average) \\
+    TQNet & ICML 2025 & \citet{lin2025tqnet}, Table 2; \citet{cao2026gtr} & Exchange \\
+    TimeMixer++ & ICLR 2025 & \citet{yue2025olinear}, Table 15 & -- \\
+    CycleNet & NeurIPS 2024 & \citet{cao2026gtr}, Tables 1 and 2 & Exchange \\
+    SOFTS & NeurIPS 2024 & \citet{cao2026gtr}, Tables 1 and 2 & Exchange \\
+    iTransformer & ICLR 2024 & \citet{cao2026gtr}; Exchange: \citet{yue2025olinear} & -- \\
+    S-Mamba & Neurocomputing 2025 & \citet{cao2026gtr}, Tables 1 and 2 & Exchange \\
+    PatchTST & ICLR 2023 & \citet{cao2026gtr}; Exchange and PEMS: \citet{yue2025olinear} & -- \\
+    DLinear & AAAI 2023 & \citet{cao2026gtr}; Exchange and PEMS: \citet{yue2025olinear} & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The baselines' numbers are copied from the tables of \cref{tab:baselines}; none was rerun. These papers select the
+learning rate, the width or the batch size per dataset or per group of datasets, and some train with other losses,
+whereas \model{} uses one configuration. \todo{fill the n/r cells from other published tables (e.g. the S-Mamba paper
+for Exchange) or leave them marked; add reruns with one configuration if they are made.}
+
+\section{Selection protocol}
+\label{app:selection}
+A configuration of \model{} is the same on every dataset: no per-dataset weights, switches or combinations fitted on
+validation data. A design decision keeps a change when the mean, over the settings run, of the relative change of the
+validation MSE is negative. The test periods of the benchmark were used while earlier versions of the model were
+developed, so we treat them as development data: the test errors of \cref{tab:main} are not those of an untouched
+hold-out. \todo{list the decisions of the final configuration with their validation changes over the 52 settings: the
+shrunk weekly cycle against the daily cycle, the attention over all variables (off), and $\kappa$.}
+
+\begin{table}[ht]
+  \caption{The options of the ablation variants of \cref{tab:ablation} (\texttt{run.py} of the code); every other
+  option keeps its default.}
+  \label{tab:ablation-options}
+  \centering
+  \small
+  \begin{tabular}{lll}
+    \toprule
+    & Variant & Options \\
+    \midrule
+    (a) & w/o closed-form anchor & \texttt{--dn\_anchor none} (cycle and map learned from random values; no shrinkage) \\
+    (b) & trainable anchor & \texttt{--dn\_anchor\_lr 1} \\
+    (c) & daily cycle & \texttt{--cycle\_week 0} \\
+    (d) & w/o cycle & \texttt{--dn\_cycle 0} \\
+    (e) & channel-independent & \texttt{--dn\_backbone ci} \\
+    (f) & w/o transfer & \texttt{--dn\_transfer none} \\
+    (g) & w/o lag embeddings & \texttt{--dn\_mixer\_lags 0} \\
+    (h) & transfer at lag 0 & \texttt{--dn\_transfer lag0} \\
+    (i) & random neighbours & \texttt{--dlt\_neighbours random} \\
+    (j) & $+$ attention over all variables & \texttt{--dn\_global 1} \\
+    (k) & w/o lead-time shrinkage & \texttt{--dn\_shrink 0} \\
+    (l) & MSE instead of $\Lcal_F$ & \texttt{--freq\_loss 0} \\
+    (m) & w/o $\Lcal_{\mathrm{lag}}$ & \texttt{--lag\_loss 0} \\
+    (n) & w/o supervision of $\hat{Y}^0$ & \texttt{--dn\_aux 0} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+\section{Reproducibility}
+\label{app:reproducibility}
+The code will be released at \todo{anonymous repository URL}. One command trains, validates and tests one setting, and
+a script runs every horizon of every dataset:
+\begin{verbatim}
+  bash scripts/download_data.sh
+  python run.py --dataset ETTh1 --pred_len 96 --device cuda  # one setting
+  bash scripts/train_all.sh                                   # all 52 settings
+  python scripts/results_table.py                             # result tables
+\end{verbatim}
+The defaults of \texttt{run.py} are the configuration of \cref{tab:hyper}.
+
+\section{Relation to companion manuscripts}
+\label{app:companion}
+Two manuscripts under review share parts with \model{}; anonymised copies are in the supplementary material. The
+distributed-lag transfer kernels of~\citet{anonymous2026dlt}, with lag profiles shared by all pairs, input-dependent
+coefficients and neighbours selected by the lagged cross-correlation of differences, are the basis of the transfer of
+\cref{sec:corrections}, which applies them to the forward moves of the leaders, split into an observed and a predicted
+part, with log-spaced initial lag profiles and per-step gains. \todo{state which of these the DLT manuscript already
+contains, and claim the rest.} The lag-aligned loss of \cref{eq:lagloss} is that of~\citet{anonymous2026dltmamba},
+which adds the transfer to a Mamba model. The closed-form anchor, the sparse delay-aware mixer, the lead-time shrinkage
+and the evaluation with one configuration are new in this paper.
+
+\clearpage
+\section{Full results}
+\label{app:full}
+\Cref{tab:full-a,tab:full-b} give the test errors at every horizon; the averages are those of \cref{tab:main}.
+
+\input{tables/full_a}
+\input{tables/full_b}

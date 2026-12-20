@@ -1,0 +1,90 @@
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Setup}
+\label{sec:setup}
+
+\paragraph{Datasets and protocol.} We use the thirteen datasets of the long-term forecasting
+benchmark~\citep{liu2024itransformer,wang2025smamba}: ETTh1, ETTh2, ETTm1 and ETTm2~\citep{zhou2021informer},
+Weather, ECL and Traffic~\citep{wu2021autoformer}, Exchange~\citep{lai2018lstnet}, Solar~\citep{lai2018lstnet} and the
+traffic flow of PEMS03, PEMS04, PEMS07 and PEMS08~\citep{guo2019astgcn}, with 7 to 883 variables and sampling intervals
+from 5 minutes to a day (\cref{tab:datasets}). The splits are those of iTransformer and S-Mamba: 12/4/4 months for ETT,
+7/1/2 for Weather, ECL, Traffic, Exchange and Solar, and 6/2/2 for PEMS. The look-back is $T = 96$; the horizons are
+$H \in \{96, 192, 336, 720\}$, and $\{12, 24, 48, 96\}$ on PEMS, which gives 52 settings. Every variable is standardised
+with the statistics of its training split, MSE and MAE are computed on that scale, and every test window is evaluated:
+no incomplete last batch is dropped~\citep{qiu2024tfb}.
+
+\paragraph{Baselines.} We compare with GTR~\citep{cao2026gtr}, OLinear~\citep{yue2025olinear},
+TimeFilter~\citep{hu2025timefilter}, TQNet~\citep{lin2025tqnet}, TimeMixer++~\citep{wang2025timemixerpp},
+CycleNet~\citep{lin2024cyclenet}, SOFTS~\citep{han2024softs}, iTransformer~\citep{liu2024itransformer},
+S-Mamba~\citep{wang2025smamba}, PatchTST~\citep{nie2023patchtst} and DLinear~\citep{zeng2023dlinear}, which cover
+channel-independent, channel-dependent, cycle-based and state-space forecasters. Their results are taken from the
+published tables with the same look-back (\cref{app:baselines}), where most of them were tuned per dataset.
+\todo{decide whether the strongest baselines are also rerun with one configuration, and say so here.}
+
+\paragraph{Implementation and selection.} \model{} is implemented in PyTorch and trained with
+Adam~\citep{kingma2015adam} at a learning rate of $3 \times 10^{-3}$ and a batch of 32. The rate rises linearly over
+the first epoch and is halved after every epoch from the third on. The model is validated every 50 steps and after
+every epoch, training stops after 3 epochs without a lower validation MSE or after 20 epochs, and the checkpoint with
+the lowest validation MSE is tested. All runs use one seed (2021). One configuration (\cref{tab:hyper}) serves all 52
+settings: the only quantities that differ between datasets are computed from the training split, namely the cycle
+(from the sampling interval and the training values), the neighbours and their lags, the anchor map and the
+shrinkage weights, and $k = \min(8, C - 1)$. Design decisions compare the mean relative change of the validation MSE
+over the settings; the test periods, used during the development of earlier versions of the model, are development
+data rather than an untouched hold-out (\cref{app:selection}). \todo{GPU type and run time.}
+
+\input{tables/main_results}
+
+\subsection{Main results}
+\label{sec:main-results}
+\Cref{tab:main} reports the test errors averaged over the four horizons, and \cref{tab:full-a,tab:full-b} those at
+every horizon. \todo{the results: where \model{} ranks first or second; how it compares with the strongest
+channel-dependent models (TQNet, TimeFilter, GTR) on the datasets with many variables (ECL, Traffic, Solar, PEMS) and
+with the linear and cycle models (OLinear, CycleNet) on ETT and Weather; the horizons where it trails.}
+
+\subsection{Ablation}
+\label{sec:ablation}
+
+\input{tables/ablation}
+
+\Cref{tab:ablation} removes or replaces one part at a time, with every other option at its default
+(\cref{tab:ablation-options}). The anchor variants (a)--(d) train the cycle and the linear map from random
+initialisation as in CycleNet, let the anchor train with the rest, keep the daily cycle only, or drop the cycle. The
+variants (e)--(j) test what the neighbours and their lags contribute: the channel-independent model without the mixer,
+the model without the transfer, the mixer without the lag embeddings (all $d_{ij} = 0$), the transfer with every leader
+at lag 0, neighbours drawn at random instead of by \cref{eq:ccf}, and attention over all variables added to every
+mixer block. (k) turns the lead-time shrinkage off, and (l)--(n) change the objective. \todo{the findings, with the
+validation change of every variant; in particular whether the lags add to the neighbours, (g) and (h) against the
+full model, and whether the shrinkage helps the long horizons of the small datasets.}
+
+\subsection{Analysis}
+\label{sec:analysis}
+
+\begin{figure}[t]
+  \centering
+  \fbox{\begin{minipage}[c][3.3cm][c]{0.94\columnwidth}\centering\scriptsize\color{gray}
+  (a) peak lags $d_{ij}$ and weekly shares $b_i$ per dataset\quad
+  (b) test MSE against $\kappa \in \{0, 5, 15, 50\}$ by horizon\quad
+  (c) the attention on every lag bucket\\[2mm]
+  \color{red}[TODO: generate from the runs]\end{minipage}}
+  \caption{Analysis. (a) Distribution of the peak lags of the selected pairs and of the weekly shares $b_i$ of
+  \cref{eq:cycle}. (b) Sensitivity of the test MSE to the shrinkage constant $\kappa$, by horizon. (c) Mean attention
+  weight of the mixer on the neighbours of every lag bucket and on the core token.}
+  \label{fig:analysis}
+\end{figure}
+
+\paragraph{What the neighbours and their lags carry.} \todo{from \cref{fig:analysis}(a, c): the share of the selected
+pairs with a peak lag above 0 on every dataset; the attention the mixer gives to leading neighbours; examples of
+pairs on PEMS (upstream and downstream sensors) and Weather.}
+
+\paragraph{The weekly cycle.} \todo{the shares $b_i$ of \cref{eq:cycle} per dataset (\cref{fig:analysis}a), the error
+of the anchor with the daily, weekly and shrunk weekly cycle (\texttt{scripts/cycle\_check.py}), and the trained model
+with the daily cycle (ablation c).}
+
+\paragraph{Lead-time shrinkage.} \todo{\cref{fig:analysis}(b): the error by horizon as $\kappa$ varies, from the saved
+checkpoints (\texttt{scripts/shrink\_check.py}); the validation curve that selects $\kappa$.}
+
+\paragraph{Efficiency.} \Cref{tab:efficiency} compares the cost of \model{} with that of models that mix all
+variables. \todo{the comparison.}
+
+\input{tables/efficiency}

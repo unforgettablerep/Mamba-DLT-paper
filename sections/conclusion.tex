@@ -1,0 +1,14 @@
+\section{Conclusion}
+\label{sec:conclusion}
+\model{} forecasts every variable from its own window, its neighbours and their lags. The neighbours and their peak
+lags, fixed once on the training split, enter a sparse delay-aware mixer and a forward lead-lag transfer; both are
+corrections that start at zero on a closed-form anchor, a weekly cycle shrunk toward the daily cycle by split-half
+reliability and a ridge map of the normalised window, and are shrunk toward it by lead time at inference. With one
+configuration on thirteen benchmarks, \todo{the main result}.
+
+\paragraph{Limitations.} The neighbours and their lags are fixed on the training split, so relations that appear
+later are seen only through the input-dependent coefficients of the transfer and the core token of the mixer. The
+cycle assumes the calendar of the sampling interval, a day and a week; other periods are left to the corrections. The
+lead-time weights assume that the noise of a correction grows with the lead time as the count of independent moves
+falls, which is an approximation. All results come from one seed. \todo{the variation between runs, and any dataset
+where the configuration is clearly not the best.}

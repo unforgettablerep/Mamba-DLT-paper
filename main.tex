@@ -1,0 +1,109 @@
+%% DLTNet: conference draft in the ICML format (icml2026.sty, the latest style file the ICML site offers; replace it with
+%% the 2027 style file once that is published: the class options and commands are the same from year to year).
+%% Build: latexmk -pdf main.tex   (or pdflatex, bibtex, pdflatex, pdflatex)
+%% Every number of results is left blank (\tbd in the tables, \todo in the text) until the GPU runs finish.
+
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{hyperref}
+
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% blind submission; [preprint] for arXiv, [accepted] for the camera-ready version
+\usepackage{icml2026}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{bm}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc, shapes.misc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% ------------------------------------------------------------------ notation and draft macros
+\newcommand{\model}{DLTNet}                                  % rename the method here
+\newcommand{\todo}[1]{{\color{red}[TODO: #1]}}               % for the authors; none may remain in the submission
+\newcommand{\tbd}{{\color{gray}--}}                          % a result cell that is still blank
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathcal{N}}
+\newcommand{\Lcal}{\mathcal{L}}
+\newcommand{\xt}{\tilde{x}}
+\newcommand{\yt}{\tilde{y}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\clip}{clip}
+
+\icmltitlerunning{\model{}: Lag-Aware Neighbour Corrections on a Closed-Form Anchor}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{\model{}: Lag-Aware Neighbour Corrections on a Closed-Form Anchor\\
+    for Multivariate Time Series Forecasting}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Author(s)}{anon}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{anon}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous Author(s)}{anonymous@example.com}
+
+  \icmlkeywords{Time series forecasting, multivariate forecasting, lead-lag relations, channel dependence, shrinkage}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+  Multivariate forecasters either mix all variables, at a cost quadratic in their number and with no notion of which
+  variable leads which, or forecast every variable on its own and leave what the other variables know unused. We
+  present \model{}, which forecasts every variable from its own window, a few neighbours selected by lagged
+  cross-correlation on the training split, and the delays at which those neighbours lead it. The neighbours and their
+  lags enter as two learned corrections: a sparse delay-aware mixer, in which every variable attends only to its
+  neighbours and a core token, with embeddings of their peak lags, and a distributed-lag transfer that moves every
+  variable over the horizon as its leaders moved. Both start at zero on top of a forecaster fitted in closed form, a
+  weekly cycle per variable shrunk toward its daily cycle by split-half reliability and a ridge map of the normalised
+  window, and at inference they are shrunk toward it by lead time, with weights set by the number of independent moves
+  of each length in the training data. One configuration, with no per-dataset setting, is used on all thirteen
+  benchmarks of long-term forecasting. \todo{one sentence on the results once the runs have finished.}
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/method}
+\input{sections/experiments}
+\input{sections/conclusion}
+
+\section*{Impact Statement}
+This paper presents work whose goal is to advance the field of machine learning, here the forecasting of multivariate
+time series such as traffic flow, electricity load and weather. Better forecasts of these quantities can support the
+operation of transport and power systems. \model{} is trained on public benchmark data that contain no personal
+information. Forecasts that are used for operational decisions should be monitored for distribution shift, which the
+shrinkage of \model{} toward its closed-form anchor mitigates at long lead times but does not remove. We see no other
+societal consequence that must be highlighted here.
+
+\bibliography{references}
+\bibliographystyle{icml2026}
+
+\newpage
+\appendix
+\onecolumn
+\input{sections/appendix}
+
+\end{document}

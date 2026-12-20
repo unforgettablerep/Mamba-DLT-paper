@@ -1,0 +1,39 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Channel independence and dependence.} Linear and MLP forecasters~\citep{zeng2023dlinear,li2023rlinear,
+das2023tide} and patch Transformers~\citep{nie2023patchtst} share one map across variables. CD models mix variables by
+attention over variate tokens~\citep{liu2024itransformer,wang2025smamba}, two-stage attention~\citep{zhang2023crossformer},
+channel-aligned attention~\citep{wang2024card}, a pooled series core~\citep{han2024softs}, periodic temporal
+queries~\citep{lin2025tqnet}, filtered patch graphs~\citep{hu2025timefilter}, clustering of channels~\citep{qiu2025duet},
+normalised linear mixing in an orthogonal basis~\citep{yue2025olinear}, multiscale mixing~\citep{wang2024timemixer,
+wang2025timemixerpp} or retrieval of global periods~\citep{cao2026gtr}. CI training is more robust and CD more
+expressive~\citep{han2024capacity}, and the benchmarks reward per-dataset tuning~\citep{abdelmalak2025bias,qiu2024tfb}.
+\model{} keeps a CI anchor and adds CD corrections over a few neighbours only, with one configuration.
+
+\paragraph{Lead--lag relations and delays.} Distributed-lag models~\citep{almon1965} and Granger
+causality~\citep{granger1969} describe how one series acts on another over lags. LIFT~\citep{zhao2024lift} shifts
+leading indicators by their estimated lags; VCformer~\citep{yang2024vcformer} computes lagged correlations inside
+attention; MillGNN~\citep{wu2025millgnn} learns lead--lag graphs at several scales; LagTS~\citep{liu2025lagts} adapts lag
+relations; DeMa~\citep{an2026dema} builds delays into a Mamba model; PDFormer~\citep{jiang2023pdformer} models
+propagation delays on road networks. These models search delays over all pairs or learn them densely. \model{} fixes
+the neighbours and their peak lags once on the training split, uses them as embeddings in sparse attention and as
+kernels in a forward transfer~\citep{anonymous2026dlt}, and pays $O(Ck)$ instead of $O(C^2)$. CvLoss~\citep{ding2026cvloss}
+ties the errors of variables in the loss; \model{} uses a lag-aligned form of it over the neighbours~\citep{anonymous2026dltmamba}.
+
+\paragraph{Cycles, linear maps and normalisation.} Calendar cycles are classical components of
+forecasters~\citep{box2015}; double-seasonal and multi-seasonal smoothing handle a day within a
+week~\citep{taylor2003double,delivera2011tbats}. CycleNet~\citep{lin2024cyclenet} learns a cycle per variable and forecasts
+the residual; TQNet~\citep{lin2025tqnet} uses the cycle as the query of its attention. Linear forecasters have closed-form
+least-squares solutions that match trained ones~\citep{toner2024linear}; RevIN~\citep{kim2022revin} normalises every window.
+\model{} computes its cycle and its linear map in closed form, the cycle with an empirical-Bayes
+shrinkage~\citep{efron1973stein}, and trains only the corrections.
+
+\paragraph{State space models.} Mamba~\citep{gu2023mamba} and Mamba-2~\citep{dao2024mamba2} brought selective state
+spaces to forecasting, along the time axis or across the variables~\citep{ahamed2024timemachine,liang2024bimamba,
+wang2025smamba,zeng2024cmamba,chen2026dmamba}. \model{} has an optional Mamba-2 temporal path, off in the default
+configuration.
+
+\paragraph{Objectives and long horizons.} FreDF~\citep{wang2025fredf} adds the error of the frequency components of the
+forecast to the loss, which we follow. Regressions over long horizons have few independent observations, so their
+estimates are noisy~\citep{valkanov2003,boudoukh2008myth}; our lead-time shrinkage applies this to learned corrections.

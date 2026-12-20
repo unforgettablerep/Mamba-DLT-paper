@@ -1,0 +1,68 @@
+% DLTNet architecture (Figure 1). Grey: fitted in closed form on the training split and fixed; blue: learned, output
+% at zero at the start; orange: learned, uses the neighbours and their lags. The bottom row: fitted before training.
+\begin{tikzpicture}[
+    font=\scriptsize,
+    >={Stealth[length=1.6mm]},
+    every node/.style={inner sep=2pt},
+    box/.style={draw, rounded corners=2pt, align=center, minimum height=7.5mm, line width=0.4pt},
+    fixed/.style={box, fill=gray!14},
+    learned/.style={box, fill=blue!9},
+    lagged/.style={box, fill=orange!18},
+    io/.style={align=center},
+    sum/.style={draw, circle, inner sep=0.6pt, font=\footnotesize},
+    prep/.style={draw, dashed, rounded corners=2pt, align=center, minimum height=7mm, fill=white},
+    flow/.style={->, line width=0.45pt},
+  ]
+  % ---------------------------------------------------------------- legend
+  \node[fixed, minimum height=2.6mm, minimum width=4mm, inner sep=0pt] (l1) at (0.05, 1.55) {};
+  \node[anchor=west] at (l1.east) {fitted in closed form, fixed};
+  \node[learned, minimum height=2.6mm, minimum width=4mm, inner sep=0pt] (l2) at (0.05, 1.15) {};
+  \node[anchor=west] at (l2.east) {learned, starts at 0};
+  \node[lagged, minimum height=2.6mm, minimum width=4mm, inner sep=0pt] (l3) at (0.05, 0.75) {};
+  \node[anchor=west] at (l3.east) {learned, neighbours and lags};
+
+  % ---------------------------------------------------------------- main flow
+  \node[io] (X) at (0, 0) {window\\$X \in \R^{C \times T}$};
+  \node[fixed, minimum width=12mm] (minus) at (1.75, 0) {$-\,s$\\(cycle)};
+  \node[fixed, minimum width=16mm] (norm) at (3.5, 0) {normalise\\$(\cdot - \mu) / \sigma$};
+  \coordinate (fork) at (4.65, 0);
+  \node[fixed, minimum width=29mm] (anc) at (6.5, 1.1) {anchor map $A\xt_i + b$\\(ridge, fixed)};
+  \node[learned, minimum width=29mm] (mlp) at (6.5, 0) {MLP of $\xt_i$\\(output starts at 0)};
+  \node[lagged, minimum width=29mm] (mix) at (6.5, -1.1) {sparse delay-aware mixer\\$i \to \{i\} \cup \N(i) \cup \{\text{core}\}$};
+  \node[sum] (s1) at (8.6, 0) {$+$};
+  \node[lagged, minimum width=33mm] (tr) at (11.15, 0) {forward lead-lag transfer\\$g^{\mathrm{obs}} \odot f^{\mathrm{obs}}_i + g^{\mathrm{pred}} \odot f^{\mathrm{pred}}_i$};
+  \node[sum] (s2) at (13.55, 0) {$+$};
+  \node[fixed, minimum width=29mm] (shr) at (15.75, 0) {lead-time shrinkage (inference)\\$u^{\mathrm{anc}} + w(h)\,(u - u^{\mathrm{anc}})$};
+  \node[fixed, minimum width=12mm] (den) at (18.25, 0) {$\times \sigma + \mu$\\$+\,s$};
+  \node[io, anchor=west] (Y) at (19.15, 0) {$\hat{Y}$};
+
+  \draw[flow] (X) -- (minus);
+  \draw[flow] (minus) -- (norm);
+  \draw[flow] (norm.east) -- node[above, pos=0.3] {$\xt$} (mlp.west);
+  \draw[flow] (fork) |- (anc.west);
+  \draw[flow] (fork) |- (mix.west);
+  \draw[flow] (anc.east) -| (s1.north);
+  \draw[flow] (mlp.east) -- (s1.west);
+  \draw[flow] (mix.east) -| (s1.south);
+  \draw[flow] (s1.east) -- node[below, pos=0.45] {$u^0$} (tr.west);
+  \draw[flow] ($(s1.east)+(0.3,0)$) -- ++(0,0.72) -| (s2.north);
+  \draw[flow] (tr.east) -- (s2.west);
+  \draw[flow] (s2.east) -- node[above, pos=0.4] {$u$} (shr.west);
+  \draw[flow] (shr.east) -- (den.west);
+  \draw[flow] (den.east) -- (Y.west);
+  % the windows of the leaders into the transfer
+  \draw[flow] (fork) -- ++(0,-1.85) -| (tr.south);
+  \node[above] at (8.75, -1.85) {windows of the leaders $\xt_j$, $j \in \N(i)$};
+  % the anchor's forecast into the shrinkage
+  \draw[flow, gray!70!black] (anc.north) -- ++(0, 0.35) -| node[pos=0.25, above] {$u^{\mathrm{anc}}$} (shr.north);
+
+  % ---------------------------------------------------------------- fitted once on the training split
+  \node[prep, minimum width=38mm] (pc) at (2.0, -2.75) {weekly cycle $s_i = d_i + b_i e_i$\\shrunk by split-half reliability $b_i$};
+  \node[prep, minimum width=24mm] (pr) at (5.65, -2.75) {ridge map $A, b$\\(weighted by $\sigma^2$)};
+  \node[prep, minimum width=40mm] (pn) at (9.75, -2.75) {neighbours $\N(i)$ and peak lags $d_{ij}$\\(cross-correlation of differences)};
+  \node[prep, minimum width=29mm] (pw) at (15.75, -2.75) {$w(h) = n / (n + \kappa)$, $n = N / h$\\($N$ training steps)};
+  \begin{scope}[on background layer]
+    \node[draw=gray!60, rounded corners=3pt, fill=gray!4, inner sep=3pt, fit=(pc) (pr) (pn) (pw)] (prepbox) {};
+  \end{scope}
+  \node[font=\scriptsize\itshape, text=gray!60!black, anchor=west, align=left] at ($(prepbox.east)+(0.1,0)$) {fitted once on the\\training split};
+\end{tikzpicture}

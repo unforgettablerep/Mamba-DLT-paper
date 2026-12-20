@@ -1,0 +1,41 @@
+% Table 2: ablation, test MSE averaged over the four horizons; the last column: the mean relative change of the
+% validation MSE over the 52 settings (or over the settings run). Blank until the runs finish; the options of every
+% variant are in Table 7 of the appendix (tab:ablation-options).
+\begin{table}[t]
+\caption{Ablation. Test MSE averaged over the four horizons; $\Delta_{\mathrm{val}}$: mean relative change of the
+validation MSE against \model{} over the settings run (\%). \Cref{tab:ablation-options} gives the option of every
+variant.}
+\label{tab:ablation}
+\centering
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+Variant & ETTh1 & ETTm1 & Weather & ECL & Traffic & Solar & PEMS04 & PEMS08 & $\Delta_{\mathrm{val}}$ \\
+\midrule
+\model{} & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & 0.0 \\
+\midrule
+\multicolumn{10}{l}{\textit{Anchor}} \\
+(a) w/o closed-form anchor & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+(b) trainable anchor & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+(c) daily cycle ($b_i = 0$) & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+(d) w/o cycle & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\midrule
+\multicolumn{10}{l}{\textit{Neighbours and lags}} \\
+(e) channel-independent (w/o mixer) & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+(f) w/o transfer & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+(g) w/o lag embeddings & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+(h) transfer at lag 0 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+(i) random neighbours & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+(j) $+$ attention over all variables & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\midrule
+\multicolumn{10}{l}{\textit{Shrinkage}} \\
+(k) w/o lead-time shrinkage ($\kappa = 0$) & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\midrule
+\multicolumn{10}{l}{\textit{Objective}} \\
+(l) MSE instead of $\Lcal_F$ & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+(m) w/o $\Lcal_{\mathrm{lag}}$ & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+(n) w/o supervision of $\hat{Y}^0$ & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\bottomrule
+\end{tabular}}
+\end{table}
