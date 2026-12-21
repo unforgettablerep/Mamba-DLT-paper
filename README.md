@@ -119,6 +119,11 @@ The README of the code repository (*The experiments of the paper*) gives their d
   on PEMS07 and Traffic. Table 3 still shows the earlier design, iTransformer, SOFTS, TQNet, S-Mamba and TimeFilter on
   Traffic and PEMS07; the framework holds iTransformer and S-Mamba but not SOFTS, TQNet or TimeFilter, and its
   efficiency runs do not cover Traffic or PEMS07.
+- Weather under the data rules of the code (its README, *The Weather file*), labels `sentinel` and `clock` in
+  `results_gpu_v4.tsv`: the four Weather settings with the values -9999 of the training split filled
+  (`--fill_sentinel 1`), then also with the phase from the time stamps (`--clock_phase 1`). A rule that lowers the mean
+  validation MSE of the four becomes a default, and its rows replace the Weather rows of `v4` in Table 1, Appendix H
+  and the ranks.
 
 ## TODO before submission
 
@@ -135,3 +140,9 @@ Every `\todo{...}` prints in red, and every `\tbd` as a grey dash; none may rema
 7. An anonymous link to the code (Appendix F), and anonymised copies of the two companion manuscripts.
 8. Hyperparameter sensitivity and robustness: their parts of Section 4 and of the appendix, from `sensitivity.tsv` and
    `robustness.tsv`.
+9. The Weather file (Appendix A): its 81 values -9999 in 80 rows of the training split (50 of OT, 30 of max. PAR, 1 of
+   wv), which raise the training standard deviation of OT from 18.18 to 383.96, and its repeated and nine missing time
+   stamps, which put the row numbers 8 steps behind the clock from 29 May 2020 on. Then what the results do with them:
+   the file as it is, as the published baselines, or the rules of the code if the runs above keep them, with the
+   reason the comparison stays fair (the test windows and the scale of the errors are the benchmark's). The sentence of
+   Appendix A on the phase ("the row of its first step") changes with `--clock_phase`.
