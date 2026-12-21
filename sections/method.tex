@@ -4,16 +4,17 @@
 \begin{figure*}[t]
   \centering
   \input{figures/architecture}
-  \caption{\model{}. (a) The weekly cycle $s$ is taken out of the window of every variable, which is then normalised. The
-  ridge anchor, an MLP and the sparse delay-aware mixer give the base forecast $u^0$; the forward lead-lag transfer adds
-  the moves of the leaders of every variable at their lags, from their windows (observed part) and from their base
-  forecasts (predicted part). At inference the learned corrections, $u - u^{\mathrm{anc}}$, are shrunk toward the
-  anchor's forecast $u^{\mathrm{anc}}$ by lead time, and the window statistics and the cycle are put back. Every learned
-  part starts with its output at zero, so the untrained model is the anchor. (b) In each mixer block, variable $i$ attends
-  to itself, its neighbours and a core token; the key and value of a neighbour carry the bucket of its peak lag (drawn
-  for $C = 10$, $k = 3$). (c) Leader $j$ at lag $\tau$ moves target $i$ from $T$ to $T + h$ as $j$ moved over the same
-  span shifted by $\tau$: before $T$ in its window, after $T$ in its base forecast. (d) The parts computed once on the
-  training split. The curves are schematic, except $w(h)$, drawn for ETTh1.}
+  \caption{\model{}. The weekly cycle $s$ (solid; dashed: the daily cycle) is taken out of the window of every
+  variable, which is then normalised. The ridge anchor, an MLP and the sparse delay-aware mixer give the base forecast
+  $u^0$. In each of the two mixer blocks, variable $i$ attends to $S_i = \{i\} \cup \N(i) \cup \{c\}$, itself, its
+  neighbours and a core token, and the key and value of a neighbour carry the bucket of its peak lag $d_{ij}$ (the mask
+  is drawn for $C = 10$, $k = 3$). The forward lead-lag transfer moves target $i$ from $T$ to $T + h$ as leader $j$
+  moved over the same span shifted by $\tau$, weighted by the kernel $K_{ij}(\tau)$: before $T$ in its window (blue),
+  after $T$ in its base forecast (yellow). At inference the learned corrections, $u - u^{\mathrm{anc}}$, are shrunk
+  toward the anchor's forecast $u^{\mathrm{anc}}$ by lead time, and the window statistics and the cycle are put back.
+  The cycle, the neighbours and their lags, the ridge map and the shrinkage weights are computed once on the training
+  split; every learned part starts with its output at zero, so the untrained model is the anchor. The curves are
+  schematic, except $w(h)$, drawn for ETTh1 ($N = 8640$, $\kappa = 15$).}
   \label{fig:arch}
 \end{figure*}
 

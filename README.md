@@ -28,11 +28,11 @@ the results file and the code commit they come from.
 - **Blind submission:** `\usepackage{icml2026}` hides the authors. `\usepackage[preprint]{icml2026}` gives the arXiv
   version, `\usepackage[accepted]{icml2026}` the camera-ready version.
 - **Length:** ICML allows 8 pages for the main body (9 in the camera-ready version); the Impact Statement, the
-  references and the appendix do not count. The main body of v0.2 ends low in the first column of page 8 (Figure 1
-  takes the top half of page 4). The text still to write (the other ablation variants, the attention on the lags, the
-  curve of `kappa`, the cost) has to fit in the rest of that page, about one column, or part of it moves to the
-  appendix. Table 1, Figure 2 and Table 3 are input a little before the text that cites them, so that they float to the
-  pages of that text.
+  references and the appendix do not count. The main body of v0.2 ends three quarters down the first column of page 8
+  (Figure 1 and its caption take the top 40% of page 4). The text still to write (the other ablation variants, the
+  attention on the lags, the curve of `kappa`, the cost) has to fit in the rest of that page, about 1.2 columns, or
+  part of it moves to the appendix. Table 1, Figure 2 and Table 3 are input a little before the text that cites them,
+  so that they float to the pages of that text.
 - **Required parts:** the Impact Statement (unnumbered, before the references) is there. Companion manuscripts under
   review are cited as *Anonymous (2026a, 2026b)*; ICML asks for anonymised copies of them in the supplementary
   material.
@@ -44,8 +44,8 @@ latexmk -pdf main.tex
 ```
 
 TeX Live 2023 or later (the packages of `texlive-latex-extra`, `texlive-science` and `texlive-pictures`; Figure 2 needs
-`pgfplots`). `main.pdf` is committed: 18 pages; the main body ends on page 8, then the Impact Statement, the
-references and, from page 12, the appendix (A–H).
+`pgfplots`). `main.pdf` is committed: 17 pages; the main body ends on page 8, then the Impact Statement, the
+references and, from page 11, the appendix (A–H).
 
 The tables of results and Figure 2 are written by a script; run it before the build when a results file changes:
 
@@ -64,7 +64,7 @@ python3 tables/src/make_tables.py
 | `sections/experiments.tex` | setup, main results (Table 1), ablation (Table 2), analysis (Figure 2) and cost (Table 3) |
 | `sections/conclusion.tex` | conclusion and limitations |
 | `sections/appendix.tex` | A datasets (Table 4) and their neighbours, lags and cycles (Table 5); B derivations (ridge weights, Lemma 1 on the split-half share, proof of Proposition 1, the two parts of the transfer, Figure 3); C implementation (Table 6, Algorithm 1); D sources of the baseline results (Table 7); E selection protocol, the decisions of the configuration and the options of the ablation variants (Table 8); F reproducibility; G relation to the companion manuscripts; H full results (Tables 9 and 10) |
-| `figures/architecture.tex` | Figure 1 (TikZ, drawn at the text width): (a) the pipeline, (b) the mixer, (c) the transfer, (d) the parts computed on the training split |
+| `figures/architecture.tex` | Figure 1 (TikZ, drawn at the text width): the whole pipeline in one figure, with the mixer and the transfer drawn open and the parts computed on the training split in grey |
 | `figures/analysis.tex` | Figure 2 (pgfplots), written by `tables/src/make_tables.py` |
 | `tables/*.tex` | Tables 1–3, 5, 9 and 10, written by `tables/src/make_tables.py` |
 | `tables/src/` | the script and its inputs ([Numbers](#numbers)) |
