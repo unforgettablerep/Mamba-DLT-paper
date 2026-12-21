@@ -132,8 +132,9 @@ Every `\todo{...}` prints in red, and every `\tbd` as a grey dash; none may rema
 1. Ablation (Section 4.3, Table 2): the variants other than (c) and (j).
 2. Lead-time shrinkage: the curve of `kappa` (Section 4.4, Appendix E) and its confirmation in Section 3.
 3. The attention of the mixer on the lag buckets (Section 4.4).
-4. Cost (Section 4.4, Table 3): Table 3 in the design of `efficiency.tsv` (above), then its numbers; the GPU type
-   (Section 4.1 and Table 3).
+4. Cost (Section 4.4, Table 3): Table 3 in the design of `efficiency.tsv` (above), then its numbers. The runs of the
+   paper are on an RTX 4090 (Section 4.1 and Table 3); the framework's records of the baselines were timed on an RTX
+   4090 D, so time them again on the 4090 (the README of the code, *Efficiency*) or name both cards.
 5. Baselines: decide whether the strongest are rerun with one configuration (Section 4.1); fill the n/r cells from
    other published tables (Appendix D); add the strongest baselines at every horizon (Appendix H).
 6. Appendix G: what the DLT manuscript already contains.
