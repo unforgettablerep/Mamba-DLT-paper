@@ -100,13 +100,25 @@ split of ETTh1, 883 × 10 attention pairs on PEMS07, and the weights of Figure 3
 
 ## The next runs
 
-The README of the code repository (*The runs the paper still needs*) gives the commands. When their files arrive:
+The README of the code repository (*The experiments of the paper*) gives their design and the commands
+(`scripts/experiments.py`); `scripts/experiment_tables.py` there turns their files into tables. When the files arrive:
 
-- `results_gpu_v5.tsv`, the ablation variants (labels `abl_a` to `abl_n`): copy it into `tables/src`, and in `GROUPS`
-  of `make_tables.py` give each variant its label in place of `None`, read from that file.
-- `shrink_v4.txt`: the variant without the lead-time shrinkage (k, `kappa` = 0) and the validation curve of `kappa`
+- `results_gpu_v5.tsv`, the ablation variants (labels `abl_a` to `abl_p`): copy it into `tables/src`, and in `GROUPS`
+  of `make_tables.py` give each variant its label in place of `None`, read from that file. Two variants are new and
+  still need their rows in Table 2 and in the table of the options in Appendix E: (o) without the neighbours, no path
+  between the variables, and (p) without the lags, the neighbours at lag 0 in the mixer and the transfer and no
+  lag-aligned loss.
+- `kappa_v4.tsv`: the variant without the lead-time shrinkage (k, `kappa` = 0) and the validation curve of `kappa`
   (Section 4.4, Appendix E, and the confirmation of `kappa` = 15 in Section 3).
 - `attention_v4.tsv`: the attention of the mixer on every lag bucket (Section 4.4).
+- `sensitivity.tsv`: one hyperparameter at a time at horizon 96 on ETTh1, ETTm1, Weather, ECL and PEMS08.
+- `robustness.tsv`: the runs of `v4`, and of (o) and (p), on test windows with noise, missing values, failed
+  variables and delayed clocks.
+- `efficiency.tsv`: the protocol of the paperlib framework (ETTm1 96, Weather 96, ECL 336 and PEMS08 12, batch 16)
+  beside the framework's records of its baselines, and the cost of DLTNet and three variants by the number of variables
+  on PEMS07 and Traffic. Table 3 still shows the earlier design, iTransformer, SOFTS, TQNet, S-Mamba and TimeFilter on
+  Traffic and PEMS07; the framework holds iTransformer and S-Mamba but not SOFTS, TQNet or TimeFilter, and its
+  efficiency runs do not cover Traffic or PEMS07.
 
 ## TODO before submission
 
@@ -115,9 +127,11 @@ Every `\todo{...}` prints in red, and every `\tbd` as a grey dash; none may rema
 1. Ablation (Section 4.3, Table 2): the variants other than (c) and (j).
 2. Lead-time shrinkage: the curve of `kappa` (Section 4.4, Appendix E) and its confirmation in Section 3.
 3. The attention of the mixer on the lag buckets (Section 4.4).
-4. Cost (Section 4.4, Table 3): the time per epoch and the peak memory of DLTNet and of the baselines; the GPU type
+4. Cost (Section 4.4, Table 3): Table 3 in the design of `efficiency.tsv` (above), then its numbers; the GPU type
    (Section 4.1 and Table 3).
 5. Baselines: decide whether the strongest are rerun with one configuration (Section 4.1); fill the n/r cells from
    other published tables (Appendix D); add the strongest baselines at every horizon (Appendix H).
 6. Appendix G: what the DLT manuscript already contains.
 7. An anonymous link to the code (Appendix F), and anonymised copies of the two companion manuscripts.
+8. Hyperparameter sensitivity and robustness: their parts of Section 4 and of the appendix, from `sensitivity.tsv` and
+   `robustness.tsv`.
