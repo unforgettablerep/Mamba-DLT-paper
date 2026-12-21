@@ -1,10 +1,10 @@
-% Table 2: ablation, test MSE averaged over the four horizons; the last column: the mean relative change of the
-% validation MSE over the 52 settings (or over the settings run). Blank until the runs finish; the options of every
-% variant are in Table 7 of the appendix (tab:ablation-options).
+% Table 2, written by tables/src/make_tables.py: test MSE averaged over the four horizons; the last column the mean
+% relative change of the validation MSE against DLTNet over the 52 settings. A grey dash: the variant has not
+% been run yet; the options of every variant are in tab:ablation-options of the appendix.
 \begin{table}[t]
 \caption{Ablation. Test MSE averaged over the four horizons; $\Delta_{\mathrm{val}}$: mean relative change of the
-validation MSE against \model{} over the settings run (\%). \Cref{tab:ablation-options} gives the option of every
-variant.}
+validation MSE against \model{} over the 52 settings (\%; positive: worse). \Cref{tab:ablation-options} gives
+the option of every variant; a grey dash marks a variant not run yet.}
 \label{tab:ablation}
 \centering
 \setlength{\tabcolsep}{2.4pt}
@@ -13,12 +13,12 @@ variant.}
 \toprule
 Variant & ETTh1 & ETTm1 & Weather & ECL & Traffic & Solar & PEMS04 & PEMS08 & $\Delta_{\mathrm{val}}$ \\
 \midrule
-\model{} & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & 0.0 \\
+\model{} & 0.437 & 0.375 & 0.254 & 0.161 & 0.452 & 0.206 & 0.086 & 0.119 & 0.00 \\
 \midrule
 \multicolumn{10}{l}{\textit{Anchor}} \\
 (a) w/o closed-form anchor & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
 (b) trainable anchor & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-(c) daily cycle ($b_i = 0$) & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+(c) daily cycle ($b_i = 0$) & 0.431 & 0.369 & 0.252 & 0.166 & 0.462 & 0.204 & 0.087 & 0.121 & +2.56 \\
 (d) w/o cycle & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
 \midrule
 \multicolumn{10}{l}{\textit{Neighbours and lags}} \\
@@ -27,7 +27,7 @@ Variant & ETTh1 & ETTm1 & Weather & ECL & Traffic & Solar & PEMS04 & PEMS08 & $\
 (g) w/o lag embeddings & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
 (h) transfer at lag 0 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
 (i) random neighbours & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-(j) $+$ attention over all variables & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+(j) $+$ attention over all variables & 0.436 & 0.372 & 0.258 & 0.158 & 0.447 & 0.202 & 0.087 & 0.119 & +0.39 \\
 \midrule
 \multicolumn{10}{l}{\textit{Shrinkage}} \\
 (k) w/o lead-time shrinkage ($\kappa = 0$) & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\

@@ -1,46 +1,44 @@
-% full_b: test MSE and MAE at every horizon. Blank until the runs finish.
-\begin{table*}[ht]
-\caption{Results at every horizon on Solar and PEMS (look-back 96; lower is better). Avg.: the mean over the four horizons, as in \cref{tab:main}.}
+% full_b, written by tables/src/make_tables.py: test MSE and MAE at every horizon.
+\begin{table}[ht]
+\caption{Test results of \model{} and of the two variants run on all 52 settings at every horizon on Solar and PEMS (look-back 96; lower is better; the lowest of the three in \textbf{bold}). Avg.: the mean over the four horizons, as in \cref{tab:main}.}
 \label{tab:full-b}
 \centering
-\setlength{\tabcolsep}{2pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llcccccccccccccccccccccccc}
+\small
+\begin{tabular}{llcccccc}
 \toprule
-\multicolumn{2}{l}{Model} & \multicolumn{2}{c}{\model{}} & \multicolumn{2}{c}{GTR} & \multicolumn{2}{c}{OLinear} & \multicolumn{2}{c}{TimeFilter} & \multicolumn{2}{c}{TQNet} & \multicolumn{2}{c}{TimeMixer++} & \multicolumn{2}{c}{CycleNet} & \multicolumn{2}{c}{SOFTS} & \multicolumn{2}{c}{iTrans.} & \multicolumn{2}{c}{S-Mamba} & \multicolumn{2}{c}{PatchTST} & \multicolumn{2}{c}{DLinear} \\
-\multicolumn{2}{l}{} & \multicolumn{2}{c}{(Ours)} & \multicolumn{2}{c}{\citeyearpar{cao2026gtr}} & \multicolumn{2}{c}{\citeyearpar{yue2025olinear}} & \multicolumn{2}{c}{\citeyearpar{hu2025timefilter}} & \multicolumn{2}{c}{\citeyearpar{lin2025tqnet}} & \multicolumn{2}{c}{\citeyearpar{wang2025timemixerpp}} & \multicolumn{2}{c}{\citeyearpar{lin2024cyclenet}} & \multicolumn{2}{c}{\citeyearpar{han2024softs}} & \multicolumn{2}{c}{\citeyearpar{liu2024itransformer}} & \multicolumn{2}{c}{\citeyearpar{wang2025smamba}} & \multicolumn{2}{c}{\citeyearpar{nie2023patchtst}} & \multicolumn{2}{c}{\citeyearpar{zeng2023dlinear}} \\
-\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8} \cmidrule(lr){9-10} \cmidrule(lr){11-12} \cmidrule(lr){13-14} \cmidrule(lr){15-16} \cmidrule(lr){17-18} \cmidrule(lr){19-20} \cmidrule(lr){21-22} \cmidrule(lr){23-24} \cmidrule(lr){25-26}
-\multicolumn{2}{l}{Metric} & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\
+\multicolumn{2}{l}{Variant} & \multicolumn{2}{c}{\model{}} & \multicolumn{2}{c}{(c) daily cycle} & \multicolumn{2}{c}{(j) $+$ attention over all variables} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8}
+\multicolumn{2}{l}{Metric} & MSE & MAE & MSE & MAE & MSE & MAE \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{Solar}} & 96 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 192 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 336 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 720 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & Avg. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\multirow{5}{*}{\rotatebox{90}{Solar}} & 96 & 0.173 & \textbf{0.232} & \textbf{0.171} & \textbf{0.232} & 0.181 & 0.234 \\
+ & 192 & \textbf{0.194} & \textbf{0.247} & \textbf{0.194} & 0.248 & 0.195 & \textbf{0.247} \\
+ & 336 & 0.228 & 0.263 & 0.225 & \textbf{0.261} & \textbf{0.219} & 0.263 \\
+ & 720 & 0.228 & 0.265 & 0.226 & 0.265 & \textbf{0.213} & \textbf{0.261} \\
+ & Avg. & 0.206 & 0.252 & 0.204 & \textbf{0.251} & \textbf{0.202} & \textbf{0.251} \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{PEMS03}} & 12 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 24 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 48 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 96 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & Avg. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\multirow{5}{*}{\rotatebox{90}{PEMS03}} & 12 & 0.063 & 0.163 & \textbf{0.060} & \textbf{0.161} & 0.064 & 0.163 \\
+ & 24 & 0.079 & 0.182 & \textbf{0.075} & \textbf{0.181} & 0.083 & 0.186 \\
+ & 48 & 0.111 & \textbf{0.211} & \textbf{0.100} & \textbf{0.211} & 0.115 & 0.216 \\
+ & 96 & 0.150 & \textbf{0.241} & \textbf{0.146} & 0.250 & 0.153 & 0.245 \\
+ & Avg. & 0.101 & \textbf{0.199} & \textbf{0.095} & 0.201 & 0.104 & 0.203 \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{PEMS04}} & 12 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 24 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 48 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 96 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & Avg. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\multirow{5}{*}{\rotatebox{90}{PEMS04}} & 12 & 0.069 & \textbf{0.165} & \textbf{0.066} & \textbf{0.165} & 0.069 & \textbf{0.165} \\
+ & 24 & 0.078 & \textbf{0.176} & \textbf{0.076} & 0.179 & 0.079 & \textbf{0.176} \\
+ & 48 & 0.092 & \textbf{0.191} & \textbf{0.091} & 0.199 & 0.094 & 0.194 \\
+ & 96 & \textbf{0.107} & \textbf{0.209} & 0.114 & 0.225 & 0.108 & 0.211 \\
+ & Avg. & \textbf{0.086} & \textbf{0.185} & 0.087 & 0.192 & 0.087 & 0.186 \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{PEMS07}} & 12 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 24 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 48 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 96 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & Avg. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\multirow{5}{*}{\rotatebox{90}{PEMS07}} & 12 & \textbf{0.052} & \textbf{0.137} & 0.053 & 0.144 & \textbf{0.052} & \textbf{0.137} \\
+ & 24 & \textbf{0.063} & \textbf{0.149} & 0.070 & 0.164 & \textbf{0.063} & 0.150 \\
+ & 48 & \textbf{0.081} & \textbf{0.166} & 0.100 & 0.190 & \textbf{0.081} & 0.167 \\
+ & 96 & \textbf{0.096} & \textbf{0.181} & 0.126 & 0.220 & 0.098 & 0.183 \\
+ & Avg. & \textbf{0.073} & \textbf{0.158} & 0.087 & 0.179 & 0.074 & 0.159 \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{PEMS08}} & 12 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 24 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 48 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 96 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & Avg. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\multirow{5}{*}{\rotatebox{90}{PEMS08}} & 12 & 0.071 & \textbf{0.159} & \textbf{0.067} & 0.162 & 0.072 & 0.162 \\
+ & 24 & 0.093 & 0.179 & \textbf{0.091} & 0.185 & \textbf{0.091} & \textbf{0.178} \\
+ & 48 & \textbf{0.129} & \textbf{0.200} & \textbf{0.129} & 0.211 & \textbf{0.129} & 0.203 \\
+ & 96 & \textbf{0.185} & \textbf{0.220} & 0.197 & 0.247 & 0.186 & 0.221 \\
+ & Avg. & \textbf{0.119} & \textbf{0.190} & 0.121 & 0.201 & \textbf{0.119} & 0.191 \\
 \bottomrule
-\end{tabular}}
-\end{table*}
+\end{tabular}
+\end{table}

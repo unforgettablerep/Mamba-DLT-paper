@@ -33,6 +33,12 @@ statistics of the training split, and the PEMS files give the traffic flow (feat
 its first step in the whole series, whose remainder modulo $W$ is the phase of the window in the week. The files with
 time stamps also give calendar features, which the default configuration does not use.
 
+\Cref{tab:datastats} gives, for every dataset, the neighbours and peak lags of \cref{eq:ccf} and the weekly shares of
+\cref{eq:cycle}, computed on the training split before training (\texttt{scripts/neighbour\_check.py}), and the effects
+of the cycle and of the corrections on the validation error that \cref{fig:analysis} plots.
+
+\input{tables/datastats}
+
 \section{Derivations}
 \label{app:derivations}
 
@@ -209,8 +215,14 @@ A configuration of \model{} is the same on every dataset: no per-dataset weights
 validation data. A design decision keeps a change when the mean, over the settings run, of the relative change of the
 validation MSE is negative. The test periods of the benchmark were used while earlier versions of the model were
 developed, so we treat them as development data: the test errors of \cref{tab:main} are not those of an untouched
-hold-out. \todo{list the decisions of the final configuration with their validation changes over the 52 settings: the
-shrunk weekly cycle against the daily cycle, the attention over all variables (off), and $\kappa$.}
+hold-out.
+
+The last two decisions were made on the GPU runs of all 52 settings, by this rule. (i) The shrunk weekly cycle against
+the daily cycle (\texttt{--cycle\_week 0}, ablation c): the daily cycle changes the validation MSE by $+2.56$\% on
+average and is lower on 21 of the 52 settings, so the week stays. (ii) Attention over all variables in every mixer
+block (\texttt{--dn\_global 1}, ablation j): $+0.39$\%, lower on 20 settings, so it stays off. Both variants are
+reported with their test errors in \cref{tab:ablation,tab:full-a,tab:full-b}. The shrinkage constant $\kappa = 15$ was
+set before these runs. \todo{its validation curve, from \texttt{scripts/shrink\_check.py} on the saved checkpoints.}
 
 \begin{table}[ht]
   \caption{The options of the ablation variants of \cref{tab:ablation} (\texttt{run.py} of the code); every other
@@ -267,7 +279,9 @@ and the evaluation with one configuration are new in this paper.
 \clearpage
 \section{Full results}
 \label{app:full}
-\Cref{tab:full-a,tab:full-b} give the test errors at every horizon; the averages are those of \cref{tab:main}.
+\Cref{tab:full-a,tab:full-b} give the test errors of \model{} and of the two variants run on all 52 settings at every
+horizon; the averages of \model{} are those of \cref{tab:main}. The baselines' results at every horizon are in their
+sources (\cref{tab:baselines}). \todo{add the strongest baselines at every horizon from their sources.}
 
 \input{tables/full_a}
 \input{tables/full_b}

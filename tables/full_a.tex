@@ -1,64 +1,62 @@
-% full_a: test MSE and MAE at every horizon. Blank until the runs finish.
-\begin{table*}[ht]
-\caption{Results at every horizon on ETT, Weather, ECL, Traffic and Exchange (look-back 96; lower is better). Avg.: the mean over the four horizons, as in \cref{tab:main}.}
+% full_a, written by tables/src/make_tables.py: test MSE and MAE at every horizon.
+\begin{table}[ht]
+\caption{Test results of \model{} and of the two variants run on all 52 settings (\cref{tab:ablation}) at every horizon on ETT, Weather, ECL, Traffic and Exchange (look-back 96; lower is better; the lowest of the three in \textbf{bold}). Avg.: the mean over the four horizons, as in \cref{tab:main}.}
 \label{tab:full-a}
 \centering
-\setlength{\tabcolsep}{2pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llcccccccccccccccccccccccc}
+\small
+\begin{tabular}{llcccccc}
 \toprule
-\multicolumn{2}{l}{Model} & \multicolumn{2}{c}{\model{}} & \multicolumn{2}{c}{GTR} & \multicolumn{2}{c}{OLinear} & \multicolumn{2}{c}{TimeFilter} & \multicolumn{2}{c}{TQNet} & \multicolumn{2}{c}{TimeMixer++} & \multicolumn{2}{c}{CycleNet} & \multicolumn{2}{c}{SOFTS} & \multicolumn{2}{c}{iTrans.} & \multicolumn{2}{c}{S-Mamba} & \multicolumn{2}{c}{PatchTST} & \multicolumn{2}{c}{DLinear} \\
-\multicolumn{2}{l}{} & \multicolumn{2}{c}{(Ours)} & \multicolumn{2}{c}{\citeyearpar{cao2026gtr}} & \multicolumn{2}{c}{\citeyearpar{yue2025olinear}} & \multicolumn{2}{c}{\citeyearpar{hu2025timefilter}} & \multicolumn{2}{c}{\citeyearpar{lin2025tqnet}} & \multicolumn{2}{c}{\citeyearpar{wang2025timemixerpp}} & \multicolumn{2}{c}{\citeyearpar{lin2024cyclenet}} & \multicolumn{2}{c}{\citeyearpar{han2024softs}} & \multicolumn{2}{c}{\citeyearpar{liu2024itransformer}} & \multicolumn{2}{c}{\citeyearpar{wang2025smamba}} & \multicolumn{2}{c}{\citeyearpar{nie2023patchtst}} & \multicolumn{2}{c}{\citeyearpar{zeng2023dlinear}} \\
-\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8} \cmidrule(lr){9-10} \cmidrule(lr){11-12} \cmidrule(lr){13-14} \cmidrule(lr){15-16} \cmidrule(lr){17-18} \cmidrule(lr){19-20} \cmidrule(lr){21-22} \cmidrule(lr){23-24} \cmidrule(lr){25-26}
-\multicolumn{2}{l}{Metric} & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\
+\multicolumn{2}{l}{Variant} & \multicolumn{2}{c}{\model{}} & \multicolumn{2}{c}{(c) daily cycle} & \multicolumn{2}{c}{(j) $+$ attention over all variables} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8}
+\multicolumn{2}{l}{Metric} & MSE & MAE & MSE & MAE & MSE & MAE \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{ETTh1}} & 96 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 192 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 336 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 720 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & Avg. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\multirow{5}{*}{\rotatebox{90}{ETTh1}} & 96 & 0.376 & 0.394 & \textbf{0.373} & \textbf{0.392} & 0.375 & 0.394 \\
+ & 192 & 0.422 & 0.421 & \textbf{0.418} & \textbf{0.419} & 0.425 & 0.423 \\
+ & 336 & 0.463 & 0.446 & \textbf{0.451} & \textbf{0.438} & 0.458 & 0.444 \\
+ & 720 & 0.484 & 0.481 & \textbf{0.481} & \textbf{0.479} & 0.488 & 0.486 \\
+ & Avg. & 0.437 & 0.436 & \textbf{0.431} & \textbf{0.432} & 0.436 & 0.437 \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{ETTh2}} & 96 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 192 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 336 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 720 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & Avg. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\multirow{5}{*}{\rotatebox{90}{ETTh2}} & 96 & 0.296 & 0.347 & \textbf{0.290} & \textbf{0.344} & 0.295 & 0.347 \\
+ & 192 & 0.376 & 0.397 & \textbf{0.367} & \textbf{0.390} & 0.376 & 0.397 \\
+ & 336 & 0.414 & 0.430 & \textbf{0.410} & \textbf{0.427} & 0.415 & 0.430 \\
+ & 720 & 0.417 & 0.443 & \textbf{0.413} & \textbf{0.441} & 0.417 & 0.443 \\
+ & Avg. & 0.376 & 0.404 & \textbf{0.370} & \textbf{0.400} & 0.376 & 0.404 \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{ETTm1}} & 96 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 192 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 336 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 720 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & Avg. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\multirow{5}{*}{\rotatebox{90}{ETTm1}} & 96 & 0.301 & 0.345 & \textbf{0.298} & \textbf{0.344} & 0.309 & 0.352 \\
+ & 192 & 0.356 & 0.377 & \textbf{0.355} & \textbf{0.375} & 0.357 & 0.381 \\
+ & 336 & 0.402 & 0.407 & \textbf{0.380} & \textbf{0.398} & 0.382 & 0.400 \\
+ & 720 & \textbf{0.440} & 0.438 & 0.442 & 0.439 & \textbf{0.440} & \textbf{0.436} \\
+ & Avg. & 0.375 & 0.392 & \textbf{0.369} & \textbf{0.389} & 0.372 & 0.392 \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{ETTm2}} & 96 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 192 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 336 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 720 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & Avg. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\multirow{5}{*}{\rotatebox{90}{ETTm2}} & 96 & 0.168 & 0.258 & \textbf{0.167} & \textbf{0.256} & \textbf{0.167} & \textbf{0.256} \\
+ & 192 & 0.236 & 0.303 & \textbf{0.229} & \textbf{0.297} & 0.235 & 0.302 \\
+ & 336 & 0.301 & 0.343 & \textbf{0.288} & \textbf{0.334} & 0.296 & 0.342 \\
+ & 720 & 0.396 & 0.399 & \textbf{0.386} & \textbf{0.392} & 0.396 & 0.398 \\
+ & Avg. & 0.275 & 0.326 & \textbf{0.268} & \textbf{0.320} & 0.273 & 0.325 \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{Weather}} & 96 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 192 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 336 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 720 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & Avg. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\multirow{5}{*}{\rotatebox{90}{Weather}} & 96 & \textbf{0.163} & \textbf{0.217} & 0.165 & 0.223 & 0.167 & 0.223 \\
+ & 192 & 0.214 & 0.265 & \textbf{0.212} & \textbf{0.264} & 0.216 & 0.268 \\
+ & 336 & 0.276 & 0.310 & \textbf{0.273} & \textbf{0.308} & 0.281 & 0.324 \\
+ & 720 & 0.364 & 0.375 & \textbf{0.359} & \textbf{0.367} & 0.367 & 0.378 \\
+ & Avg. & 0.254 & 0.292 & \textbf{0.252} & \textbf{0.290} & 0.258 & 0.298 \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{ECL}} & 96 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 192 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 336 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 720 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & Avg. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\multirow{5}{*}{\rotatebox{90}{ECL}} & 96 & \textbf{0.130} & \textbf{0.225} & 0.139 & 0.234 & 0.131 & \textbf{0.225} \\
+ & 192 & \textbf{0.148} & \textbf{0.242} & 0.154 & 0.247 & \textbf{0.148} & \textbf{0.242} \\
+ & 336 & 0.164 & 0.261 & 0.168 & 0.265 & \textbf{0.162} & \textbf{0.260} \\
+ & 720 & 0.201 & 0.297 & 0.202 & 0.298 & \textbf{0.191} & \textbf{0.289} \\
+ & Avg. & 0.161 & 0.256 & 0.166 & 0.261 & \textbf{0.158} & \textbf{0.254} \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{Traffic}} & 96 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 192 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 336 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 720 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & Avg. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\multirow{5}{*}{\rotatebox{90}{Traffic}} & 96 & 0.405 & 0.252 & 0.440 & 0.273 & \textbf{0.400} & \textbf{0.250} \\
+ & 192 & 0.424 & 0.261 & 0.446 & 0.278 & \textbf{0.419} & \textbf{0.260} \\
+ & 336 & 0.458 & 0.280 & 0.461 & 0.285 & \textbf{0.451} & \textbf{0.269} \\
+ & 720 & 0.520 & 0.291 & \textbf{0.503} & 0.308 & 0.517 & \textbf{0.290} \\
+ & Avg. & 0.452 & 0.271 & 0.462 & 0.286 & \textbf{0.447} & \textbf{0.267} \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{Exchange}} & 96 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 192 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 336 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & 720 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
- & Avg. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\multirow{5}{*}{\rotatebox{90}{Exchange}} & 96 & 0.082 & 0.198 & \textbf{0.081} & \textbf{0.197} & 0.082 & 0.198 \\
+ & 192 & 0.187 & 0.307 & \textbf{0.175} & \textbf{0.296} & 0.179 & 0.301 \\
+ & 336 & 0.331 & 0.414 & 0.354 & 0.428 & \textbf{0.324} & \textbf{0.410} \\
+ & 720 & 0.856 & 0.698 & \textbf{0.831} & \textbf{0.686} & 0.851 & 0.696 \\
+ & Avg. & 0.364 & 0.404 & 0.360 & 0.402 & \textbf{0.359} & \textbf{0.401} \\
 \bottomrule
-\end{tabular}}
-\end{table*}
+\end{tabular}
+\end{table}

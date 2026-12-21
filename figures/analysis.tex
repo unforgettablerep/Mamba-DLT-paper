@@ -1,0 +1,52 @@
+% Figure 2, written by tables/src/make_tables.py from tables/src/neighbours.tsv and tables/src/results_gpu_v4.tsv;
+% the values of (b) and (c) are also in Table tab:datastats of the appendix.
+\begin{figure*}[t]
+  \centering
+  \definecolor{lagzero}{HTML}{D9D9D9}
+  \definecolor{lagone}{HTML}{84B9F3}
+  \definecolor{lagshort}{HTML}{257DE0}
+  \definecolor{laglong}{HTML}{0F4A96}
+  \definecolor{seriesone}{HTML}{257DE0}
+  \definecolor{seriestwo}{HTML}{F47230}
+  \definecolor{ink}{HTML}{666666}
+  \definecolor{grid}{HTML}{E7E7E7}
+  \definecolor{axis}{HTML}{C2C2C2}
+  \pgfplotsset{dltpanel/.style={width=0.33\textwidth, height=5.2cm, y dir=reverse,
+    symbolic y coords={ETTh1,ETTh2,ETTm1,ETTm2,Weather,ECL,Traffic,Exchange,Solar,PEMS03,PEMS04,PEMS07,PEMS08}, ytick=data, enlarge y limits=0.05,
+    tick label style={font=\scriptsize, color=ink}, label style={font=\scriptsize, color=ink},
+    title style={font=\footnotesize}, axis line style={axis}, tick style={draw=none},
+    xmajorgrids, major grid style={grid, line width=0.4pt}, axis x line*=bottom, axis y line*=left, y axis line style={draw=none},
+    legend style={font=\scriptsize, draw=none, fill=none, text=ink, column sep=3pt}, legend cell align=left}}
+  \begin{tikzpicture}
+    \begin{axis}[dltpanel, name=pa, xbar stacked, bar width=5pt, xmin=0, xmax=100,
+      xlabel={selected pairs (\%)}, title={(a) Peak lag (steps)},
+      legend columns=2, legend style={at={(0.5,-0.2)}, anchor=north}]
+      \addplot[fill=lagzero, draw=white, line width=0.5pt] coordinates {(42.86,ETTh1) (66.67,ETTh2) (57.14,ETTm1) (66.67,ETTm2) (76.19,Weather) (76.36,ECL) (97.67,Traffic) (100.00,Exchange) (71.90,Solar) (81.18,PEMS03) (77.08,PEMS04) (79.60,PEMS07) (59.85,PEMS08)};
+      \addplot[fill=lagone, draw=white, line width=0.5pt] coordinates {(0.00,ETTh1) (0.00,ETTh2) (0.00,ETTm1) (2.38,ETTm2) (8.93,Weather) (2.80,ECL) (1.44,Traffic) (0.00,Exchange) (18.70,Solar) (16.83,PEMS03) (10.91,PEMS04) (15.70,PEMS07) (15.96,PEMS08)};
+      \addplot[fill=lagshort, draw=white, line width=0.5pt] coordinates {(11.90,ETTh1) (0.00,ETTh2) (2.38,ETTm1) (7.14,ETTm2) (10.12,Weather) (1.95,ECL) (0.10,Traffic) (0.00,Exchange) (9.40,Solar) (1.40,PEMS03) (7.29,PEMS04) (3.07,PEMS07) (10.44,PEMS08)};
+      \addplot[fill=laglong, draw=white, line width=0.5pt] coordinates {(45.24,ETTh1) (33.33,ETTh2) (40.48,ETTm1) (23.81,ETTm2) (4.76,Weather) (18.89,ECL) (0.80,Traffic) (0.00,Exchange) (0.00,Solar) (0.59,PEMS03) (4.72,PEMS04) (1.63,PEMS07) (13.75,PEMS08)};
+      \legend{lag 0,lag 1,lag 2--7,lag 8--48}
+    \end{axis}
+    \begin{axis}[dltpanel, name=pb, at={(pa.east)}, anchor=west, xshift=0.4cm, yticklabels={}, xbar, bar width=2.2pt,
+      xmin=-45, xmax=5, xlabel={validation MSE change (\%)},
+      title={(b) Weekly vs.\ daily cycle}, extra x ticks={0}, extra x tick style={grid=major, major grid style={axis, line width=0.6pt}, tick label style={opacity=0}},
+      legend columns=1, legend style={at={(0.5,-0.2)}, anchor=north}]
+      \addplot[fill=seriesone, draw=none] coordinates {(-0.20,ETTh1) (0.76,ETTh2) (-0.14,ETTm1) (1.63,ETTm2) (0.61,Weather) (-23.31,ECL) (-19.12,Traffic) (-0.00,Exchange) (0.01,Solar) (-43.69,PEMS03) (-31.67,PEMS04) (-30.73,PEMS07) (-18.64,PEMS08)};
+      \addplot[fill=seriestwo, draw=none] coordinates {(0.00,ETTh1) (0.96,ETTh2) (-0.12,ETTm1) (2.03,ETTm2) (1.15,Weather) (-6.93,ECL) (-4.90,Traffic) (0.09,Exchange) (-0.16,Solar) (-9.94,PEMS03) (-1.49,PEMS04) (-8.86,PEMS07) (-0.66,PEMS08)};
+      \legend{anchor alone, trained model}
+    \end{axis}
+    \begin{axis}[dltpanel, name=pc, at={(pb.east)}, anchor=west, xshift=0.4cm, yticklabels={}, xbar, bar width=5pt,
+      xmin=-20, xmax=5, xlabel={validation MSE change (\%)},
+      title={(c) Trained model vs.\ anchor}, extra x ticks={0}, extra x tick style={grid=major, major grid style={axis, line width=0.6pt}, tick label style={opacity=0}}]
+      \addplot[fill=seriesone, draw=none] coordinates {(-1.28,ETTh1) (-0.05,ETTh2) (-6.74,ETTm1) (-2.24,ETTm2) (-8.72,Weather) (-7.14,ECL) (-7.21,Traffic) (-4.52,Exchange) (-17.76,Solar) (-10.15,PEMS03) (-9.28,PEMS04) (-16.84,PEMS07) (-8.25,PEMS08)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{What the neighbours, the cycle and the corrections do on every dataset. (a) Peak lag, in steps, of the
+  selected neighbour pairs (\cref{eq:ccf}); one step is 5 minutes on PEMS, 10 on Weather and Solar, 15 on ETTm,
+  an hour on ETTh, ECL and Traffic and a day on Exchange. (b) Mean change of the validation MSE over the four
+  horizons when the shrunk weekly cycle of \cref{eq:cycle} replaces the daily cycle, for the anchor alone and for
+  the trained model (negative: the week is better). (c) Mean change of the validation MSE of the trained model
+  against its anchor, the forecast before training. The rows of (b) and (c) are those of (a); the values are in
+  \cref{tab:datastats}.}
+  \label{fig:analysis}
+\end{figure*}

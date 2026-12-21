@@ -31,16 +31,24 @@ settings: the only quantities that differ between datasets are computed from the
 (from the sampling interval and the training values), the neighbours and their lags, the anchor map and the
 shrinkage weights, and $k = \min(8, C - 1)$. Design decisions compare the mean relative change of the validation MSE
 over the settings; the test periods, used during the development of earlier versions of the model, are development
-data rather than an untouched hold-out (\cref{app:selection}). \todo{GPU type and run time.}
+data rather than an untouched hold-out (\cref{app:selection}). Training all 52 settings took 2.5 hours on one
+\todo{GPU type} GPU, validation included.
 
 \input{tables/main_results}
 
 \subsection{Main results}
 \label{sec:main-results}
-\Cref{tab:main} reports the test errors averaged over the four horizons, and \cref{tab:full-a,tab:full-b} those at
-every horizon. \todo{the results: where \model{} ranks first or second; how it compares with the strongest
-channel-dependent models (TQNet, TimeFilter, GTR) on the datasets with many variables (ECL, Traffic, Solar, PEMS) and
-with the linear and cycle models (OLinear, CycleNet) on ETT and Weather; the horizons where it trails.}
+\Cref{tab:main} reports the test errors averaged over the four horizons, and \cref{tab:full-a,tab:full-b} those of
+\model{} at every horizon. With one configuration, \model{} has the lowest MSE and MAE on PEMS04 and PEMS07 and the
+lowest MAE on PEMS08, where its MSE is second to OLinear. On these sensor networks, sampled every 5 minutes, 19 to 40\%
+of the selected neighbours lead their variable by one step or more (\cref{sec:analysis}). \model{} is third on ECL,
+1.7\% above TimeFilter, and fourth on ETTh1, ETTm1, Solar and PEMS03. It trails most on Weather and Traffic, eighth by
+MSE and 12.6\% and 11.0\% above the best result, and on ETTh2, 10.8\% above TimeMixer++. Over the thirteen datasets, its
+mean rank among the twelve models is 4.3 by MSE and 4.2 by MAE, counting on every dataset the models that report it.
+Two caveats hold for every comparison. The baselines' numbers are those of their papers, mostly with learning rates,
+widths or batch sizes chosen per dataset, while \model{} uses one configuration. And \model{}'s numbers come from one
+run: two GPU runs of an earlier configuration with the same seed differ in test MSE by 0.4\% per setting at the median
+and 2.0\% on average, and by up to 24\% on Exchange at 720 steps.
 
 \subsection{Ablation}
 \label{sec:ablation}
@@ -53,38 +61,55 @@ initialisation as in CycleNet, let the anchor train with the rest, keep the dail
 variants (e)--(j) test what the neighbours and their lags contribute: the channel-independent model without the mixer,
 the model without the transfer, the mixer without the lag embeddings (all $d_{ij} = 0$), the transfer with every leader
 at lag 0, neighbours drawn at random instead of by \cref{eq:ccf}, and attention over all variables added to every
-mixer block. (k) turns the lead-time shrinkage off, and (l)--(n) change the objective. \todo{the findings, with the
-validation change of every variant; in particular whether the lags add to the neighbours, (g) and (h) against the
-full model, and whether the shrinkage helps the long horizons of the small datasets.}
+mixer block. (k) turns the lead-time shrinkage off, and (l)--(n) change the objective.
+
+The variants (c) and (j) ran on all 52 settings, as part of the selection of the configuration
+(\cref{app:selection}). The daily cycle (c) raises the validation MSE by 2.56\% on average, and by 5 to 12\% on ECL,
+Traffic, PEMS03 and PEMS07, where the weekly share $b_i$ is near 1; it lowers it by 1 to 2\% on ETTh2, ETTm2 and
+Weather. On the test split it is 0.64\% worse on average, but there it lowers the MSE of the ETT datasets by 1 to 3\%,
+and on PEMS03 the two splits disagree: the daily cycle is 11.7\% worse on validation and 5.4\% better on test. The
+attention over all variables (j) changes the mean validation MSE by $+0.39$\% and the mean test MSE by $-0.05$\%. It
+lowers the test MSE of Traffic, ECL, Solar and Exchange by 1.1 to 2.0\% and raises that of PEMS03 by 3.0\%, so it stays off: the
+sparse neighbours carry the cross-variable information at a cost linear in $C$. \todo{the other variants, in particular
+whether the lags add to the neighbours, (g) and (h) against the full model; (k) needs no training
+(\texttt{scripts/shrink\_check.py} on the saved checkpoints).}
 
 \subsection{Analysis}
 \label{sec:analysis}
 
-\begin{figure}[t]
-  \centering
-  \fbox{\begin{minipage}[c][3.3cm][c]{0.94\columnwidth}\centering\scriptsize\color{gray}
-  (a) peak lags $d_{ij}$ and weekly shares $b_i$ per dataset\quad
-  (b) test MSE against $\kappa \in \{0, 5, 15, 50\}$ by horizon\quad
-  (c) the attention on every lag bucket\\[2mm]
-  \color{red}[TODO: generate from the runs]\end{minipage}}
-  \caption{Analysis. (a) Distribution of the peak lags of the selected pairs and of the weekly shares $b_i$ of
-  \cref{eq:cycle}. (b) Sensitivity of the test MSE to the shrinkage constant $\kappa$, by horizon. (c) Mean attention
-  weight of the mixer on the neighbours of every lag bucket and on the core token.}
-  \label{fig:analysis}
-\end{figure}
+\input{figures/analysis}
 
-\paragraph{What the neighbours and their lags carry.} \todo{from \cref{fig:analysis}(a, c): the share of the selected
-pairs with a peak lag above 0 on every dataset; the attention the mixer gives to leading neighbours; examples of
-pairs on PEMS (upstream and downstream sensors) and Weather.}
+\paragraph{What the neighbours and their lags carry.} \Cref{fig:analysis}(a) shows the peak lags of the selected
+pairs, and \cref{tab:datastats} their strength. On PEMS, sampled every 5 minutes, 19 to 40\% of the pairs peak one
+step or more apart, most of them within three steps: neighbouring sensors lead each other by minutes. Traffic records the same
+kind of sensors every hour, and there 98\% of the pairs peak at lag 0: the delays are shorter than a step, so the lag
+embeddings and the transfer have nothing to resolve, in line with the ranks of \cref{tab:main} (first on PEMS04 and
+PEMS07, eighth on Traffic). On ETT the cross-correlations are weak (a mean $|\rho|$ of 0.17 to 0.29 at the peak) and
+the peaks away from lag 0 are spread from 1 to 48 steps, which reads as the noise of a maximum over 49 lags rather than
+as leads; on Exchange every pair peaks at lag 0. \todo{the attention of the mixer on every lag bucket and on the core
+token, from the saved checkpoints.}
 
-\paragraph{The weekly cycle.} \todo{the shares $b_i$ of \cref{eq:cycle} per dataset (\cref{fig:analysis}a), the error
-of the anchor with the daily, weekly and shrunk weekly cycle (\texttt{scripts/cycle\_check.py}), and the trained model
-with the daily cycle (ablation c).}
+\paragraph{The weekly cycle.} The weekly shares $b_i$ of \cref{eq:cycle} are near 1 on ECL, Traffic and PEMS (medians
+0.87 to 0.99), about one half on ETT and near 0 on Weather, Solar and Exchange (medians 0.00), as the calendars of
+offices, roads and the sun suggest (\cref{tab:datastats}). Where $b_i$ is near 1, the shrunk week lowers the
+validation MSE of the anchor by 19 to 44\% against the daily cycle; elsewhere it changes it by less than 2\%
+(\cref{fig:analysis}b). Training makes up part of the difference: after training, the week lowers the validation MSE
+by 5 to 10\% on ECL, Traffic, PEMS03 and PEMS07, and changes it by 2\% or less elsewhere.
 
-\paragraph{Lead-time shrinkage.} \todo{\cref{fig:analysis}(b): the error by horizon as $\kappa$ varies, from the saved
-checkpoints (\texttt{scripts/shrink\_check.py}); the validation curve that selects $\kappa$.}
+\paragraph{The corrections.} \Cref{fig:analysis}(c) compares the trained model with its anchor, the forecast before
+training. Over the 52 settings, the corrections lower the validation MSE by 7.7\% on average, and on 49 settings;
+most on Solar (17.8\%) and PEMS07 (16.8\%), least on ETTh1 and ETTh2 (1.3\% and 0.1\%), where the closed-form anchor is
+almost as good as the trained model. On the three other settings (ETTh2 at 336 and 720 steps, Exchange at 720) the
+trained model is 0.4 to 3.2\% worse than its anchor on validation, since the checkpoint is chosen among the trained
+states.
+
+\paragraph{Lead-time shrinkage.} \todo{the validation and test MSE by horizon as $\kappa$ varies, from the saved
+checkpoints (\texttt{scripts/shrink\_check.py}), and the validation curve that selects $\kappa$.}
 
 \paragraph{Efficiency.} \Cref{tab:efficiency} compares the cost of \model{} with that of models that mix all
-variables. \todo{the comparison.}
+variables. \model{} has 1.13M parameters on Traffic and 2.77M on PEMS07 at $H = 96$, of which the fixed weekly cycle
+holds $C \cdot W$ (0.14M and 1.78M), and its mixer attends to $C(k + 2)$ pairs: 8,830 on PEMS07, against 779,689 for
+attention over all variables. \todo{the time per epoch and the peak memory of every model of \cref{tab:efficiency} on
+one GPU.}
 
 \input{tables/efficiency}

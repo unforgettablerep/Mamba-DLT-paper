@@ -1,10 +1,15 @@
-# DLTNet — conference draft v0.1 (results left blank)
+# DLTNet — conference draft v0.2 (main results filled in)
 
 Draft of **DLTNet: Lag-Aware Neighbour Corrections on a Closed-Form Anchor for Multivariate Time Series Forecasting**,
 in the format of ICML. DLTNet is the stand-alone forecaster of the code repository `unforgettablerep/Mamba-DLT`
 (branch `main`); this draft describes its configuration at commit `eaa137f` (20 December 2026), the one used on all
-thirteen datasets. The experiments are still running, so **every result is blank**: the cells of the tables print a
-grey dash (`\tbd`), and the text that will describe the results is a red `[TODO: ...]` that says what to write.
+thirteen datasets.
+
+v0.2 fills in the GPU runs of that configuration (`results_gpu_v4.tsv` of the code repository, seed 2021, all 52
+settings): the main comparison (Table 1), two of the ablation variants (Table 2), the analysis of the neighbours, lags
+and cycles (Figure 2, Table 5), the full results (Tables 9 and 10), the abstract, the contributions, the conclusion and
+the decisions of Appendix E. What still needs runs prints a grey dash (`\tbd`) in the tables, and the text still to
+write is a red `[TODO: ...]` that says what to write ([TODO before submission](#todo-before-submission)).
 
 The DLT-Mamba journal manuscript (formerly in `unforgettablerep/mambadltpaper`) is a different paper; this draft cites
 it anonymously for the lag-aligned loss (*Anonymous 2026b*).
@@ -23,8 +28,9 @@ the results file and the code commit they come from.
 - **Blind submission:** `\usepackage{icml2026}` hides the authors. `\usepackage[preprint]{icml2026}` gives the arXiv
   version, `\usepackage[accepted]{icml2026}` the camera-ready version.
 - **Length:** ICML allows 8 pages for the main body (9 in the camera-ready version); the Impact Statement, the
-  references and the appendix do not count. The main body of v0.1 ends on page 7 with the results blank, which leaves
-  about a page for the text of the results.
+  references and the appendix do not count. The main body of v0.2 ends in the first column of page 8. The text still
+  to write (the other ablation variants, the attention on the lags, the curve of `kappa`, the cost) has to fit in the
+  rest of that page, or part of it moves to the appendix.
 - **Required parts:** the Impact Statement (unnumbered, before the references) is there. Companion manuscripts under
   review are cited as *Anonymous (2026a, 2026b)*; ICML asks for anonymised copies of them in the supplementary
   material.
@@ -35,8 +41,15 @@ the results file and the code commit they come from.
 latexmk -pdf main.tex
 ```
 
-TeX Live 2023 or later (the packages of `texlive-latex-extra`, `texlive-science` and `texlive-pictures`). `main.pdf`
-is committed: 15 pages, of which 6.5 main body, then the Impact Statement, the references and the appendix (A–H).
+TeX Live 2023 or later (the packages of `texlive-latex-extra`, `texlive-science` and `texlive-pictures`; Figure 2 needs
+`pgfplots`). `main.pdf` is committed: 17 pages; the main body ends on page 8, then the Impact Statement, the
+references and, from page 11, the appendix (A–H).
+
+The tables of results and Figure 2 are written by a script; run it before the build when a results file changes:
+
+```
+python3 tables/src/make_tables.py
+```
 
 ## Files
 
@@ -46,11 +59,13 @@ is committed: 15 pages, of which 6.5 main body, then the Impact Statement, the r
 | `sections/introduction.tex` | motivation, approach, contributions |
 | `sections/related.tex` | channel independence and dependence, lead–lag models, cycles and linear maps, state space models, objectives |
 | `sections/method.tex` | setup; neighbours and lags (Eq. 1); the anchor: weekly cycle with split-half shrinkage (Eq. 2), normalisation (Eq. 3), ridge map (Eq. 4); the corrections: MLP, sparse delay-aware mixer (Eq. 6), forward lead-lag transfer (Eqs. 7–8); lead-time shrinkage (Eq. 9, Proposition 1); objective (Eqs. 10–11); complexity |
-| `sections/experiments.tex` | setup, main results, ablation, analysis (all results blank) |
+| `sections/experiments.tex` | setup, main results (Table 1), ablation (Table 2), analysis (Figure 2) and cost (Table 3) |
 | `sections/conclusion.tex` | conclusion and limitations |
-| `sections/appendix.tex` | A datasets; B derivations (ridge weights, Lemma 1 on the split-half share, proof of Proposition 1, the two parts of the transfer, Figure 3); C implementation (Table 5, Algorithm 1); D sources of the baseline results; E selection protocol and the options of the ablation variants; F reproducibility; G relation to the companion manuscripts; H full results |
+| `sections/appendix.tex` | A datasets (Table 4) and their neighbours, lags and cycles (Table 5); B derivations (ridge weights, Lemma 1 on the split-half share, proof of Proposition 1, the two parts of the transfer, Figure 3); C implementation (Table 6, Algorithm 1); D sources of the baseline results (Table 7); E selection protocol, the decisions of the configuration and the options of the ablation variants (Table 8); F reproducibility; G relation to the companion manuscripts; H full results (Tables 9 and 10) |
 | `figures/architecture.tex` | Figure 1 (TikZ) |
-| `tables/*.tex` | Tables 1–3, 8 and 9 with blank cells, written by `tables/src/make_tables.py` |
+| `figures/analysis.tex` | Figure 2 (pgfplots), written by `tables/src/make_tables.py` |
+| `tables/*.tex` | Tables 1–3, 5, 9 and 10, written by `tables/src/make_tables.py` |
+| `tables/src/` | the script and its inputs ([Numbers](#numbers)) |
 | `references.bib` | the entries of the DLT-Mamba manuscript plus those added for this draft |
 
 ## What the paper claims and what it cites
@@ -66,23 +81,43 @@ is committed: 15 pages, of which 6.5 main body, then the Impact Statement, the r
 
 ## Numbers
 
-No result is in the draft. The numbers that are there are configuration values (`T = 96`, `k = min(8, C - 1)`,
-`L = 48`, `kappa = 15`, the loss weights, the training schedule), dataset statistics (the table of the README of the
-code repository), the venues and table numbers of the baseline sources (`scripts/compare_latest.py` of the code
-repository), and arithmetic on them: 8,640 / 720 = 12 independent 720-step moves in the training split of ETTh1,
-883 × 10 attention pairs on PEMS07, and the weights of Figure 3 for the training splits of ETTm1 (34,560 steps), ETTh1
-(8,640) and Exchange (5,311), from the split rules of `src/data_provider/data_loader.py`.
+Every result in the draft comes from the files of `tables/src`. `python3 tables/src/make_tables.py` writes the tables
+and Figure 2 from them and prints the numbers the text quotes: the ranks and first places of Table 1, the changes of the
+variants, the corrections against the anchor, the variation between two runs and the training time.
+
+| File | Content | Source |
+| --- | --- | --- |
+| `results_gpu_v4.tsv` | the GPU runs of the configuration (`v4`), of the daily cycle (`day`, variant c) and of the attention over all variables (`global`, variant j), 52 settings each, seed 2021 | a copy of the file of the code repository (commit 23e8fa4; the runs of code eaa137f) |
+| `results_gpu_v3.tsv`, `results_gpu_v3b.tsv` | two GPU runs of an earlier configuration (codes 1004d69 and f0fe48b): the variation between runs | copies of the files of the code repository |
+| `neighbours.tsv` | the neighbours, peak lags and weekly shares of every dataset | `python scripts/neighbour_check.py --out neighbours.tsv` in the code repository |
+| `reported.py` | the results that the baselines' papers report, with their sources | `REPORTED` of `scripts/compare_latest.py` of the code repository |
+
+The other numbers are configuration values (`T = 96`, `k = min(8, C - 1)`, `L = 48`, `kappa = 15`, the loss weights,
+the training schedule), dataset statistics (the table of the README of the code repository), the venues and table
+numbers of the baseline sources, and arithmetic on them: 8,640 / 720 = 12 independent 720-step moves in the training
+split of ETTh1, 883 × 10 attention pairs on PEMS07, and the weights of Figure 3 for the training splits of ETTm1
+(34,560 steps), ETTh1 (8,640) and Exchange (5,311), from the split rules of `src/data_provider/data_loader.py`.
+
+## The next runs
+
+The README of the code repository (*The runs the paper still needs*) gives the commands. When their files arrive:
+
+- `results_gpu_v5.tsv`, the ablation variants (labels `abl_a` to `abl_n`): copy it into `tables/src`, and in `GROUPS`
+  of `make_tables.py` give each variant its label in place of `None`, read from that file.
+- `shrink_v4.txt`: the variant without the lead-time shrinkage (k, `kappa` = 0) and the validation curve of `kappa`
+  (Section 4.4, Appendix E, and the confirmation of `kappa` = 15 in Section 3).
+- `attention_v4.tsv`: the attention of the mixer on every lag bucket (Section 4.4).
 
 ## TODO before submission
 
-Every `\todo{...}` prints in red; none may remain in the submission.
+Every `\todo{...}` prints in red, and every `\tbd` as a grey dash; none may remain in the submission.
 
-1. The results: the abstract, the contributions, Section 4.2 (Table 1), Section 4.3 (Table 2), Section 4.4
-   (Figure 2, Table 3), the conclusion, and Tables 8 and 9.
-2. Baselines: fill their columns from the sources of Appendix D (Table 6); decide whether the strongest are rerun with
-   one configuration; fill or mark the datasets that a source does not report (n/r).
-3. Selection: the validation changes of the decisions of the final configuration over the 52 settings (the shrunk
-   weekly cycle against the daily cycle, the attention over all variables, `kappa` with `scripts/shrink_check.py`).
-4. The GPU type, the run time and the variation between runs (the draft says that all runs use seed 2021).
-5. Appendix G: what the DLT manuscript already contains.
-6. An anonymous link to the code (Appendix F), and anonymised copies of the two companion manuscripts.
+1. Ablation (Section 4.3, Table 2): the variants other than (c) and (j).
+2. Lead-time shrinkage: the curve of `kappa` (Section 4.4, Appendix E) and its confirmation in Section 3.
+3. The attention of the mixer on the lag buckets (Section 4.4).
+4. Cost (Section 4.4, Table 3): the time per epoch and the peak memory of DLTNet and of the baselines; the GPU type
+   (Section 4.1 and Table 3).
+5. Baselines: decide whether the strongest are rerun with one configuration (Section 4.1); fill the n/r cells from
+   other published tables (Appendix D); add the strongest baselines at every horizon (Appendix H).
+6. Appendix G: what the DLT manuscript already contains.
+7. An anonymous link to the code (Appendix F), and anonymised copies of the two companion manuscripts.
