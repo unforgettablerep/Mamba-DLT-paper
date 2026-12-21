@@ -1,6 +1,9 @@
 \section{Experiments}
 \label{sec:experiments}
 
+% Table 1 is input here, before the setup, so that it floats to the top of the page after the start of the section
+\input{tables/main_results}
+
 \subsection{Setup}
 \label{sec:setup}
 
@@ -34,7 +37,6 @@ over the settings; the test periods, used during the development of earlier vers
 data rather than an untouched hold-out (\cref{app:selection}). Training all 52 settings took 2.5 hours on one
 NVIDIA GeForce RTX 4090, validation included.
 
-\input{tables/main_results}
 
 \subsection{Main results}
 \label{sec:main-results}
@@ -49,6 +51,9 @@ Two caveats hold for every comparison. The baselines' numbers are those of their
 widths or batch sizes chosen per dataset, while \model{} uses one configuration. And \model{}'s numbers come from one
 run: two GPU runs of an earlier configuration with the same seed differ in test MSE by 0.4\% per setting at the median
 and 2.0\% on average, and by up to 24\% on Exchange at 720 steps.
+
+% Figure 2 is input here, before the analysis, so that it floats to the top of the page after the main results
+\input{figures/analysis}
 
 \subsection{Ablation}
 \label{sec:ablation}
@@ -77,7 +82,8 @@ whether the lags add to the neighbours, (g) and (h) against the full model; (k) 
 \subsection{Analysis}
 \label{sec:analysis}
 
-\input{figures/analysis}
+% Table 3, of the efficiency paragraph below, is input here so that it floats to the column after the start of the analysis
+\input{tables/efficiency}
 
 \paragraph{What the neighbours and their lags carry.} \Cref{fig:analysis}(a) shows the peak lags of the selected
 pairs, and \cref{tab:datastats} their strength. On PEMS, sampled every 5 minutes, 19 to 40\% of the pairs peak one
@@ -112,4 +118,3 @@ holds $C \cdot W$ (0.14M and 1.78M), and its mixer attends to $C(k + 2)$ pairs: 
 attention over all variables. \todo{the time per epoch and the peak memory of every model of \cref{tab:efficiency} on
 one GPU.}
 
-\input{tables/efficiency}
