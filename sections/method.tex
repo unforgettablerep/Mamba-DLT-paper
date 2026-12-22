@@ -22,9 +22,9 @@
 \label{sec:setup-notation}
 A multivariate series $x_t \in \R^C$, $t = 1, 2, \ldots$, is standardised per variable with the mean and standard
 deviation of its training split, which has $N$ steps. A window $X \in \R^{C \times T}$ holds steps $t - T + 1, \ldots,
-t$ and its target $Y \in \R^{C \times H}$ steps $t + 1, \ldots, t + H$; $x_i \in \R^T$ and $y_i \in \R^H$ are the rows of
-variable $i$. From the sampling interval, a day has $D$ steps and a week $W = 7D$; the phase of step $t$ in the week is
-$t \bmod W$. \model{} forecasts every variable in the space of its normalised window and maps the forecast back
+t$ and its target $Y \in \R^{C \times H}$ steps $t + 1, \ldots, t + H$; $x_i \in \R^T$ and $y_i \in \R^H$ are the rows
+of variable $i$. From the sampling interval, a day has $D$ steps and a week $W = 7D$; the phase of step $t$ in the week
+is $t \bmod W$. \model{} forecasts every variable in the space of its normalised window and maps the forecast back
 (\cref{fig:arch}); the learned parts are shared by all variables.
 
 \subsection{Neighbours and lags}
@@ -35,21 +35,23 @@ lagged correlations are
   \rho_{ij}(\tau) = \frac{1}{n - \tau} \sum_{t} \Delta x_i(t)\, \Delta x_j(t - \tau), \quad \tau = 0, \ldots, L .
   \label{eq:ccf}
 \end{equation}
-Variable $i$ keeps as neighbours $\N(i)$ the $k$ variables $j \ne i$ with the largest $\max_\tau |\rho_{ij}(\tau)|$, and
-$d_{ij} = \argmax_\tau |\rho_{ij}(\tau)|$ is the lag by which $j$ leads $i$ most strongly. Differences rather than levels
-keep shared trends from passing for lead--lag relations. The selection runs once, in $O(LC^2 n)$; the mixer,
-the transfer and the loss use the same pairs. We use $k = \min(8, C - 1)$ and $L = 48$ on every dataset.
+For every pair we take the peak $\max_\tau |\rho_{ij}(\tau)|$ and its lag $d_{ij} = \argmax_\tau |\rho_{ij}(\tau)|$,
+which may be 0, and variable $i$ keeps as neighbours $\N(i)$ the $k$ variables $j \ne i$ with the highest peaks. This
+screens for association, not for causes; differences rather than levels make it less likely that a shared trend passes
+for a lead--lag relation. The selection runs once, in $O(LC^2 n)$; the mixer, the transfer and the loss use the same
+pairs. We use $k = \min(8, C - 1)$ and $L = 48$ on every dataset, so on ETT and Exchange every other variable is a
+neighbour.
 
 \subsection{Closed-form anchor}
 \label{sec:anchor}
 
-\paragraph{A weekly cycle shrunk toward the daily cycle.} Whether the days of the week differ depends on the variable:
-traffic and office load do, solar radiation and exchange rates do not, and a cycle period chosen per dataset would be
-a per-dataset setting. \model{} therefore lets the training data decide, per variable. Let $d_i \in \R^D$ hold the
-mean of variable $i$ over the training split at every phase of the day, $w_i \in \R^W$ its mean at every phase of the
-week, and $e_i(p) = w_i(p) - d_i(p \bmod D)$ the deviation of the week from the day. The same deviation computed on the
-odd training weeks alone, $e_i^{\mathrm{odd}}$, and on the even ones, $e_i^{\mathrm{even}}$, gives two estimates of the
-weekly pattern with independent noise. The cycle keeps the share of the deviation that repeats between them:
+\paragraph{A weekly cycle shrunk toward the daily cycle.} Whether the days of the week differ depends on the variable,
+and a cycle length chosen per dataset would be a per-dataset setting. \model{} therefore lets the training data decide,
+per variable. Let $d_i \in \R^D$ hold the mean of variable $i$ over the training split at every phase of the day, $w_i
+\in \R^W$ its mean at every phase of the week, and $e_i(p) = w_i(p) - d_i(p \bmod D)$ the deviation of the week from the
+day. The same deviation computed on the odd training weeks alone, $e_i^{\mathrm{odd}}$, and on the even ones,
+$e_i^{\mathrm{even}}$, gives two estimates of the weekly pattern with independent noise. The cycle keeps the share of
+the deviation that repeats between them:
 \begin{equation}
 \begin{gathered}
   b_i = \clip\Bigl(\frac{\langle e_i^{\mathrm{odd}}, e_i^{\mathrm{even}} \rangle}{\langle e_i, e_i \rangle}, 0, 1\Bigr), \\
@@ -88,8 +90,9 @@ matrix. The cycle and the ridge map stay fixed in training.
 
 \subsection{Lag-aware corrections}
 \label{sec:corrections}
-Three learned corrections add to the anchor. Each starts with its output at zero, so the untrained model is the
-anchor (as zero-initialised residual branches start as the identity~\citep{bachlechner2021rezero}).
+Three learned corrections add to the anchor: an MLP, which reads the variable's own window, and a mixer and a transfer,
+which read other variables. Each starts with its output at zero, so the untrained model is the anchor (as
+zero-initialised residual branches start as the identity~\citep{bachlechner2021rezero}).
 
 \paragraph{Base forecast.} With an MLP of the window (one hidden layer of 256 GELU units, shared by the variables) and
 the mixer $M_i$ below,
@@ -99,10 +102,10 @@ the mixer $M_i$ below,
 \end{equation}
 
 \paragraph{Sparse delay-aware mixer.} Every variable is a token $z_i = W_x \xt_i + W_q q_i$, where $q_i =
-s_i^{\mathrm{win}}$ is its cycle at the phases of the window: the periodic query of TQNet~\citep{lin2025tqnet}, which
-tells the mixer where in its week a variable is. A block normalises the tokens, $h = \mathrm{LN}(z)$, pools a core
-token $c = \sum_i \mathrm{softmax}_i(w_c^\top h_i)\, h_i$, the attention-weighted mean of all variables as in
-SOFTS~\citep{han2024softs}, and lets every variable attend to itself, its neighbours and the core:
+s_i^{\mathrm{win}}$ is its cycle at the phases of the window, a computed counterpart of the periodic queries of
+TQNet~\citep{lin2025tqnet} that tells the mixer where in its week a variable is. A block normalises the tokens, $h =
+\mathrm{LN}(z)$, pools a core token $c = \sum_i \mathrm{softmax}_i(w_c^\top h_i)\, h_i$, the attention-weighted mean of
+all variables as in SOFTS~\citep{han2024softs}, and lets every variable attend to itself, its neighbours and the core:
 \begin{equation}
 \begin{aligned}
   \bar{k}_{ij} &= W_K h_j + E^K_{\beta_{ij}}, \qquad \bar{v}_{ij} = W_V h_j + E^V_{\beta_{ij}}, \\
@@ -110,30 +113,32 @@ SOFTS~\citep{han2024softs}, and lets every variable attend to itself, its neighb
 \end{aligned}
   \label{eq:mixer}
 \end{equation}
-per head, over $S_i = \{i\} \cup \N(i) \cup \{c\}$, with $\bar{k}_{ic} = W_K c$ and $\bar{v}_{ic} = W_V c$ for the core. The embeddings $E^K, E^V$ encode the bucket of the
-peak lag, $\beta_{ij} = 0$ for $d_{ij} = 0$ and $1 + \lfloor \log_2 d_{ij} \rfloor$ above (lags $0, 1, 2$--$3, 4$--$7,
-\ldots$ up to $L$), with a bucket of its own for the variable itself: a neighbour that leads by an hour is read
-differently from a simultaneous one, as delay-aware models argue~\citep{an2026dema,jiang2023pdformer}. The block adds
-$W_O o_i$ and a feed-forward layer to the token, both residual. After two blocks a linear head, initialised at zero,
-maps every token to the horizon. Attention costs $C(k+2)$ pairs per block instead of the $C^2$ of attention over all
-variables: for the 883 variables of PEMS07, $883 \times 10$ pairs instead of $883^2$.
+per head, over $S_i = \{i\} \cup \N(i) \cup \{c\}$, with $\bar{k}_{ic} = W_K c$ and $\bar{v}_{ic} = W_V c$ for the core.
+The embeddings $E^K, E^V$ encode the bucket of the peak lag, $\beta_{ij} = 0$ for $d_{ij} = 0$ and $1 + \lfloor \log_2
+d_{ij} \rfloor$ above (lags $0, 1, 2$--$3, 4$--$7, \ldots$ up to $L$), with a bucket of its own for the variable itself,
+so that a neighbour that peaks an hour earlier can be read differently from a simultaneous one, as in delay-aware
+models~\citep{an2026dema,jiang2023pdformer}. The block adds $W_O o_i$ and a feed-forward layer to the token, both
+residual. After two blocks a linear head, initialised at zero, maps every token to the horizon. A window costs $C(k+2)$
+attention scores per block and head instead of the $C^2$ of attention over all variables: $883 \times 10$ instead of
+$883^2$ on PEMS07.
 
 \paragraph{Forward lead-lag transfer.} The transfer uses the distributed-lag kernels of~\citet{anonymous2026dlt} to move
-every variable as its leaders moved. Let $\bar{x}_j \in \R^{T + H}$ be the normalised window of $j$ continued by its base
-forecast $u^0_j$. Leader $j$ at lag $\tau$ moves $i$ from the last observed step $T$ to $T + h$ as $j$ moved over the same
-span shifted by $\tau$:
+every variable as its neighbours moved, which we call its leaders here, whatever their peak lag. Let $\bar{x}_j \in
+\R^{T + H}$ be the normalised window of $j$ continued by its base forecast $u^0_j$, as LIFT~\citep{zhao2024lift}
+completes its shifted indicators; no true future value enters. Leader $j$ at lag $\tau$ moves $i$ from the last observed
+step $T$ to $T + h$ as $j$ moved over the same span shifted by $\tau$:
 \begin{equation}
   f_i(h) = \sum_{j \in \N(i)} \sum_{\tau = 0}^{L} K_{ij}(\tau) \bigl[\bar{x}_j(T {+} h {-} \tau) - \bar{x}_j(T {-} \tau)\bigr]
   \label{eq:transfer}
 \end{equation}
-for $h = 1, \ldots, H$.
-Splitting $\bar{x}_j$ at $T$ into the window held at its last value and the forecast move $u^0_j - \xt_j(T)$ splits
-$f_i = f_i^{\mathrm{obs}} + f_i^{\mathrm{pred}}$: for $\tau \ge h$ the move of the leader lies in its observed window, for
-$\tau = 0$ entirely in its forecast. The kernels combine $R$ learned lag profiles shared by all pairs, $K_{ij}(\tau) =
-\sum_{r} \alpha_{ijr}(X)\, \phi_r(\tau)$, initialised as decaying exponentials with onsets $0, 1, 2, 4, \ldots, 2^{\lfloor
-\log_2 L \rfloor}$ ($R = 7$ for $L = 48$), and the coefficients depend on the windows of the pair, $\alpha_{ijr}(X) =
-\alpha_{ijr} (1 + \tanh g_r([\varsigma_i; \varsigma_j]))$ with summaries $\varsigma_i = W_\varsigma \xt_i$ and a small
-network $g$ whose last layer starts at zero~\citep{anonymous2026dlt}. With $\alpha$ initialised at zero,
+for $h = 1, \ldots, H$. Splitting $\bar{x}_j$ at $T$ into the window held at its last value and the forecast move $u^0_j
+- \xt_j(T)$ splits $f_i = f_i^{\mathrm{obs}} + f_i^{\mathrm{pred}}$: for $\tau \ge h$ the move of the leader lies in its
+observed window, for $\tau = 0$ entirely in its forecast. The kernels do not depend on the peak lag $d_{ij}$. They
+combine $R$ learned lag profiles shared by all pairs, $K_{ij}(\tau) = \sum_{r} \alpha_{ijr}(X)\, \phi_r(\tau)$,
+initialised as decaying exponentials with onsets $0, 1, 2, 4, \ldots, 2^{\lfloor \log_2 L \rfloor}$ ($R = 7$ for $L =
+48$), and the coefficients depend on the windows of the pair, $\alpha_{ijr}(X) = \alpha_{ijr} (1 + \tanh
+g_r([\varsigma_i; \varsigma_j]))$ with summaries $\varsigma_i = W_\varsigma \xt_i$ and a small network $g$ whose last
+layer starts at zero~\citep{anonymous2026dlt}. With $\alpha$ initialised at zero,
 \begin{equation}
   u_i = u^0_i + g^{\mathrm{obs}} \odot f_i^{\mathrm{obs}} + g^{\mathrm{pred}} \odot f_i^{\mathrm{pred}} ,
   \label{eq:output}
@@ -142,9 +147,9 @@ where the per-step gains $g^{\mathrm{obs}}, g^{\mathrm{pred}} \in \R^H$ start at
 
 \subsection{Lead-time shrinkage}
 \label{sec:shrinkage}
-A correction at lead time $h$ is learned from $h$-step moves, and $N$ training steps hold only $n_h = N / h$ of them
-that do not overlap~\citep{valkanov2003,boudoukh2008myth}: at $h = 720$, the $8{,}640$ training steps of ETTh1 hold 12. At
-inference, \model{} therefore shrinks the corrections toward the anchor:
+A correction at lead time $h$ is learned from $h$-step moves, and $N$ training steps hold only about $n_h = N / h$ of
+them that do not overlap~\citep{valkanov2003,boudoukh2008myth}: at $h = 720$, the $8{,}640$ training steps of ETTh1 hold
+12. At inference, \model{} therefore shrinks the corrections toward the anchor:
 \begin{equation}
 \begin{gathered}
   u_i(h) \leftarrow u_i^{\mathrm{anc}}(h) + w(h) \bigl[u_i(h) - u_i^{\mathrm{anc}}(h)\bigr], \\
@@ -158,10 +163,11 @@ inference, \model{} therefore shrinks the corrections toward the anchor:
   \delta_h \sim \mathcal{N}(\delta_h, \nu / n_h)$ from $n_h$ independent moves. Then $\mathbb{E}[\delta_h \mid
   \hat{\delta}_h] = w(h)\, \hat{\delta}_h$ with $\kappa = \nu / \eta^2$.
 \end{proposition}
-The proof is the conjugate Gaussian update (\cref{app:derivations}). One $\kappa$ serves all datasets because $n_h$
-carries what differs between them, the length of the training split and the lead time; we use $\kappa = 15$
-\todo{confirm on the validation splits of the final runs, \texttt{scripts/shrink\_check.py}}. The weights are not applied in training, where the network would only learn corrections larger
-by $1 / w(h)$.
+The proof is the conjugate Gaussian update (\cref{app:derivations}). It assumes that the
+$n_h$ spans are independent, and what it makes a posterior mean is the weighted correction, not the weight. One $\kappa$
+for all datasets further assumes the same $\nu / \eta^2$ on them. We use $\kappa = 15$ \todo{confirm on the validation splits of the final
+runs, \texttt{scripts/shrink\_check.py}}. The weights are not applied in training, where the network would only learn
+corrections larger by $1 / w(h)$.
 
 \subsection{Training objective}
 \label{sec:objective}
@@ -170,17 +176,19 @@ With the error $\varepsilon = \hat{Y} - Y$, \model{} is trained on
   \Lcal = (1 - a)\, \Lcal_F(\hat{Y}, Y) + a\, \Lcal_{\mathrm{lag}}(\hat{Y}, Y) + \beta\, \Lcal_F(\hat{Y}^0, Y) ,
   \label{eq:loss}
 \end{equation}
-where $\Lcal_F = (1 - \gamma)\, \mathrm{MSE} + \gamma \cdot \mathrm{mean} |\mathcal{F}\varepsilon|$ adds the error of the
-orthonormal Fourier coefficients of the forecast over the horizon (FreDF~\citep{wang2025fredf}, $\gamma = 0.8$);
+where $\Lcal_F = (1 - \gamma)\, \mathrm{MSE} + \gamma \cdot \mathrm{mean} |\mathcal{F}\varepsilon|$ adds the error of
+the orthonormal Fourier coefficients of the forecast over the horizon (FreDF~\citep{wang2025fredf}, $\gamma = 0.8$);
 \begin{equation}
   \Lcal_{\mathrm{lag}} = \frac{1}{|P|} \sum_{(i, j, t) \in P} \bigl| \varepsilon_i(t) - \varepsilon_j(t - d_{ij}) \bigr| ,
   \label{eq:lagloss}
 \end{equation}
 over the lagged pairs $P = \{(i, j, t) : j \in \N(i),\ d_{ij} < t \le H\}$, aligns the error of every variable with the
-lagged errors of its neighbours: the penalty of CvLoss~\citep{ding2026cvloss} on the differences between the errors of
-all pairs of variables, restricted to the neighbours and taken at their peak lags; and the last term supervises the base
-forecast $\hat{Y}^0$, \cref{eq:base} mapped back by \cref{eq:norm}, so that $u^0$, which the predicted part of the
-transfer reads, stays a forecast of its own~\citep{lee2015dsn}. We use $a = 0.5$ and $\beta = 0.5$.
+lagged errors of its neighbours. It is the penalty of CvLoss~\citep{ding2026cvloss} on the differences between the errors of pairs of
+variables, there over synchronous and asynchronous pairs of patches, here over the selected pairs, each at its peak lag
+and step by step where the shifted horizons overlap. The last term
+supervises the base forecast $\hat{Y}^0$, \cref{eq:base} mapped back by \cref{eq:norm}, so that $u^0$, which the
+predicted part of the transfer reads, stays a forecast of its own~\citep{lee2015dsn}. We use $a = 0.5$ and $\beta =
+0.5$.
 
 \paragraph{Complexity.} Before training, the cycle costs $O(NC)$, the ridge map one pass over the training windows
 and a $(T{+}1)$-dimensional solve, and the neighbour selection $O(LC^2n)$. Per window, the anchor and the MLP cost

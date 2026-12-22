@@ -1,20 +1,19 @@
 \section{Conclusion}
 \label{sec:conclusion}
-\model{} forecasts every variable from its own window, its neighbours and their lags. The neighbours and their peak
-lags, fixed once on the training split, enter a sparse delay-aware mixer and a forward lead-lag transfer; both are
-corrections that start at zero on a closed-form anchor, a weekly cycle shrunk toward the daily cycle by split-half
-reliability and a ridge map of the normalised window, and are shrunk toward it by lead time at inference. With one
-configuration on thirteen benchmarks, it has the lowest errors on PEMS04 and PEMS07, where neighbouring sensors lead
-each other by minutes, and a mean rank of 4.2 among twelve models, and its corrections lower the validation error of
-the anchor by 7.8\% on average. Where the sampling interval is longer than the delays, as on Traffic, the lags carry
-nothing, and there the model trails those that mix all variables.
+\model{} corrects a forecaster fitted in closed form, a cycle and a ridge regression on the normalised residual window,
+with an MLP of the variable's own window, a sparse mixer over the variable, its neighbours and a core token, and a
+transfer that carries over the moves of the neighbours, observed in the window and forecast beyond it. The neighbours
+and their peak lags are fixed on the training split; the corrections start at zero and weigh less at longer lead times.
+With one configuration on thirteen benchmarks, \model{} has a lower MSE and MAE than the published results on PEMS04 and
+PEMS07 and a mean rank of 4.2 by MSE among the six to twelve models reported on each dataset, and its three corrections
+together lower the validation MSE of the anchor by 7.8\% on average. \todo{what the ablation says about the share of the
+neighbours and of their lags.}
 
-\paragraph{Limitations.} The neighbours and their lags are fixed on the training split, so relations that appear
-later are seen only through the input-dependent coefficients of the transfer and the core token of the mixer. The
+\paragraph{Limitations.} The neighbours and their lags are associations fixed on the training split, so relations that
+appear later are seen only through the input-dependent coefficients of the transfer and the core token of the mixer. The
 cycle assumes the calendar of the sampling interval, a day and a week; other periods are left to the corrections. The
-lead-time weights assume that the noise of a correction grows with the lead time as the count of independent moves
-falls, which is an approximation. All results come from one seed: two GPU runs of an earlier configuration differ
-by 2.0\% per setting on average and by up to 24\% on Exchange, the shortest dataset. The one configuration has
-the lowest MSE on two of the thirteen datasets only, and is 15.7\%, 11.0\%, 10.8\% and 7.8\% above the best reported MSE
-on PEMS03, Traffic, ETTh2 and Weather. The checkpoint is chosen among the trained states, so that on three settings the
-model ends slightly worse than its anchor on validation.
+lead-time weights take the spans of the training split as independent and use one $\kappa$ for all datasets, both
+approximations. The baselines' results are published ones, with other tuning budgets, and those of \model{} come from
+one seed, while a rerun can change a setting by several percent (\cref{sec:main-results}). \model{} has the lowest MSE
+on two of the thirteen datasets only, and is up to 15.7\% above the best reported MSE, on PEMS03. On three settings it
+ends worse than its anchor on validation.

@@ -26,27 +26,27 @@
   \end{tabular}
 \end{table}
 
-The loaders follow iTransformer and S-Mamba. The validation and test windows of ETT, Weather, ECL, Traffic, Exchange
-and Solar take their look-back from the split before; on PEMS every window lies inside its split. Training drops only
-its last incomplete batch; validation and test use every window. Values are standardised per variable with the
-statistics of the training split, and the PEMS files give the traffic flow (feature 0). Every window carries the steps
-from the first time stamp of the series to its first step (its row number on Solar and PEMS, whose files have no time
-stamps); their remainder modulo $W$ is the phase of the window in the week. The files with time stamps also give calendar
-features, which the default configuration does not use.
+The loaders follow iTransformer and S-Mamba. The validation and test windows of ETT, Weather, ECL, Traffic, Exchange and
+Solar take their look-back from the split before; on PEMS every window lies inside its split. Training drops only its
+last incomplete batch; validation and test use every window. Values are standardised per variable with the statistics of
+the training split, and the PEMS files give the traffic flow (feature 0). Every window carries the steps from the first
+time stamp of the series to its first step (its row number on Solar and PEMS, whose files have no time stamps); their
+remainder modulo $W$ is the phase of the window in the week. The files with time stamps also give calendar features,
+which the default configuration does not use.
 
 \paragraph{Missing values and time stamps.} The Weather file has three defects, all in the training split
 (\texttt{scripts/data\_check.py} finds none in the other files). In 80 rows it holds 81 values of $-9999$, the code of a
-missing value: 50 of the variable OT, 30 of max.\ PAR and one of wv. One time stamp is repeated, and nine are missing, so
-that from 29 May 2020 on, in the last 42\% of the training rows and in all of validation and test, the row number runs 8
-steps (80 minutes) behind the clock. Two rules handle such defects in every file; on the other twelve datasets they
-change nothing. First, a value of $-9999$ is a missing value and is replaced by the last value before it. The replacement
-comes after the standardisation, whose statistics keep the $-9999$ as those of the benchmark do (they raise the standard
-deviation of OT from 18.18 to 383.96), so that all errors stay on the scale of the published results. Second, the phase
-of a window comes from its time stamp and not from its row number. The rules change the training data and the phase that
-\model{} reads, at test time too, but no value of a validation or test window: those splits hold no $-9999$. The standard
-loaders, and as far as we know those of the baselines, read the file as it is. Without the rules, \model{} has an MSE of
-0.254 and an MAE of 0.292 on Weather, against 0.244 and 0.278 with them (\cref{tab:main}); \cref{app:selection} gives
-the validation errors that made them part of the configuration.
+missing value: 50 of the variable OT, 30 of max.\ PAR and one of wv. One time stamp is repeated, and nine are missing,
+so that from 29 May 2020 on, in the last 42\% of the training rows and in all of validation and test, the row number
+runs 8 steps (80 minutes) behind the clock. Two rules handle such defects in every file; on the other twelve datasets
+they change nothing. First, a value of $-9999$ is a missing value and is replaced by the last value before it. The
+replacement comes after the standardisation, whose statistics keep the $-9999$ as those of the benchmark do (they raise
+the standard deviation of OT from 18.18 to 383.96), so that all errors stay on the scale of the published results.
+Second, the phase of a window comes from its time stamp and not from its row number. The rules change the training data
+and the phase that \model{} reads, at test time too, but no value of a validation or test window: those splits hold no
+$-9999$. The standard loaders, and as far as we know those of the baselines, read the file as it is. Without the rules,
+\model{} has an MSE of 0.254 and an MAE of 0.292 on Weather, against 0.244 and 0.278 with them (\cref{tab:main});
+\cref{app:selection} gives the validation errors that made them part of the configuration.
 
 \Cref{tab:datastats} gives, for every dataset, the neighbours and peak lags of \cref{eq:ccf} and the weekly shares of
 \cref{eq:cycle}, computed on the training split before training (\texttt{scripts/neighbour\_check.py}), and the effects
@@ -99,9 +99,11 @@ even weeks keeps the two halves interleaved in time, so a slow drift of the leve
   \nu / \eta^2} \hat\delta_h = w(h)\, \hat\delta_h$ for $\kappa = \nu / \eta^2$.
 \end{proof}
 Overlapping $h$-step windows are not independent: the $N - h + 1$ training windows of a lead $h$ hold about $N / h$
-non-overlapping moves, so the variance of an effect estimated from them falls as $h / N$ rather than $1 / N$, the
-argument of~\citet{valkanov2003} and~\citet{boudoukh2008myth} for long-horizon regressions. \Cref{fig:weights} shows
-the weights for the training splits of three datasets.
+moves that do not overlap. If these are taken as independent, the variance of an effect estimated from them falls as $h
+/ N$ rather than $1 / N$, the argument of~\citet{valkanov2003} and~\citet{boudoukh2008myth} for long-horizon
+regressions. Moves next to each other can still be correlated, so $N / h$ is an approximation, and outside the Gaussian
+model of \cref{prop:shrink} the weight $w(h)$ is a shrinkage factor without a posterior behind it. \Cref{fig:weights}
+shows the weights for the training splits of three datasets.
 
 \begin{figure}[ht]
   \centering
@@ -190,8 +192,8 @@ parts are linear in the coefficients, which start at zero, so the transfer start
 
 \paragraph{Optional temporal path.} With \texttt{--dn\_backbone mamba} the mixer tokens also receive temporal features:
 the window of every variable is cut into patches of 8 steps, embedded (width 64) and passed through a bidirectional
-Mamba-2 block~\citep{dao2024mamba2} (state 16) in its quadratic dual form; the flattened patch tokens enter the token and
-the horizon. The default configuration leaves this path out.
+Mamba-2 block~\citep{dao2024mamba2} (state 16) in its quadratic dual form; the flattened patch tokens enter the token
+and the horizon. The default configuration leaves this path out.
 
 \section{Baselines}
 \label{app:baselines}
@@ -222,28 +224,37 @@ the horizon. The default configuration leaves this path out.
 
 The baselines' numbers are copied from the tables of \cref{tab:baselines}; none was rerun. These papers select the
 learning rate, the width or the batch size per dataset or per group of datasets, and some train with other losses,
-whereas \model{} uses one configuration. \todo{fill the n/r cells from other published tables (e.g. the S-Mamba paper
+whereas \model{} uses one configuration. The tuning budgets differ and are not all reported, so the tables do not show
+what tuning is worth to either side. \todo{fill the n/r cells from other published tables (e.g. the S-Mamba paper
 for Exchange) or leave them marked; add reruns with one configuration if they are made.}
 
 \section{Selection protocol}
 \label{app:selection}
 A configuration of \model{} is the same on every dataset: no per-dataset weights, switches or combinations fitted on
 validation data. A design decision keeps a change when the mean, over the settings run, of the relative change of the
-validation MSE is negative. The test periods of the benchmark were used while earlier versions of the model were
-developed, so we treat them as development data: the test errors of \cref{tab:main} are not those of an untouched
-hold-out.
+validation MSE is negative.
 
-The last decisions were made on GPU runs, by this rule. The first two used all 52 settings, with the Weather file as it
-is. (i) The shrunk weekly cycle against the daily cycle (\texttt{--cycle\_week 0}, ablation c): the daily cycle changes
-the validation MSE by $+2.56$\% on average and is lower on 21 of the 52 settings, so the week stays. (ii) Attention over
-all variables in every mixer block (\texttt{--dn\_global 1}, ablation j): $+0.39$\%, lower on 20 settings, so it stays
-off. (iii) The two data rules of \cref{app:datasets}, on the four settings of Weather, the only ones that they change:
-filling the missing values (\texttt{--fill\_sentinel 1}) lowers the validation MSE by 1.46\% on average, and the phase
-from the time stamps (\texttt{--clock\_phase 1}) by another 1.45\%, each at all four horizons, so both joined the
-configuration. The results of \model{} on Weather are those with both rules. The first two decisions do not hang on
-Weather: over the other 48 settings the changes are $+2.87$\% and $+0.42$\%. The variants (c) and (j) are reported with
-their test errors in \cref{tab:ablation,tab:full-a,tab:full-b}. The shrinkage constant $\kappa = 15$ was set before these
-runs. \todo{its validation curve, from \texttt{scripts/shrink\_check.py} on the saved checkpoints.}
+\paragraph{Where test errors entered.} This rule holds since the closed-form anchor was introduced. The two versions of
+the model before that were judged by their test errors: the cycle and the mixer entered in this way, and the statistics
+of the window and calendar tokens were left out of the mixer for their test error on ETTh1 at 720 steps (the statistics
+were tried again later and stayed out by validation error; the calendar tokens were not). The weak points that later
+versions address, long lead times above all, were also found on test errors. We therefore treat the test periods as
+development data: the test errors of \cref{tab:main} are not those of an untouched hold-out.
+
+\paragraph{Decisions by validation error.} From the anchor on, the fixed anchor, the warm-up, the validation every 50
+steps, the frequency error of FreDF and $\kappa$ were chosen by this rule. The last decisions were made on GPU runs. The
+first two used all 52 settings, with the Weather file as it is. (i) The shrunk weekly cycle against the daily cycle
+(\texttt{--cycle\_week 0}, ablation c): the daily cycle changes the validation MSE by $+2.56$\% on average and is lower
+on 21 of the 52 settings, so the week stays. (ii) Attention over all variables in every mixer block
+(\texttt{--dn\_global 1}, ablation j): $+0.39$\%, lower on 20 settings, so it stays off. (iii) The two data rules of
+\cref{app:datasets}, on the four settings of Weather, the only ones that they change: filling the missing values
+(\texttt{--fill\_sentinel 1}) lowers the validation MSE by 1.46\% on average, and the phase from the time stamps
+(\texttt{--clock\_phase 1}) by another 1.45\%, each at all four horizons, so both joined the configuration. The results
+of \model{} on Weather are those with both rules. The first two decisions do not hang on Weather: over the other 48
+settings the changes are $+2.87$\% and $+0.42$\%. The variants (c) and (j) are reported with their test errors in
+\cref{tab:ablation,tab:full-a,tab:full-b}. The shrinkage constant $\kappa = 15$ was set before these runs, on the
+validation errors of 15 settings. \todo{its validation curve, from \texttt{scripts/shrink\_check.py} on the saved
+checkpoints.}
 
 \begin{table}[ht]
   \caption{The options of the ablation variants of \cref{tab:ablation} (\texttt{run.py} of the code); every other
@@ -288,14 +299,23 @@ The defaults of \texttt{run.py} are the configuration of \cref{tab:hyper}.
 
 \section{Relation to a companion manuscript}
 \label{app:companion}
-A manuscript under review shares a part with \model{}; an anonymised copy is in the supplementary material. The
-distributed-lag transfer kernels of~\citet{anonymous2026dlt}, with lag profiles shared by all pairs, input-dependent
-coefficients and neighbours selected by the lagged cross-correlation of differences, are the basis of the transfer of
-\cref{sec:corrections}, which applies them to the forward moves of the leaders, split into an observed and a predicted
-part, with log-spaced initial lag profiles and per-step gains. \todo{state which of these the DLT manuscript already
-contains, and claim the rest.} The closed-form anchor, the sparse delay-aware mixer, the lag-aligned form of
-CvLoss~\citep{ding2026cvloss} in \cref{eq:lagloss}, the lead-time shrinkage and the evaluation with one configuration are
-new in this paper.
+A manuscript under review shares a part with \model{}; an anonymised copy is in the supplementary material.
+
+\paragraph{Taken from it.} From~\citet{anonymous2026dlt} come the selection of the neighbours by the lagged
+cross-correlation of differences (\cref{eq:ccf}) and the kernels of the transfer: lag profiles shared by all pairs, with
+a coefficient per pair and profile that depends on the input. The code of that study also has a variant that runs the
+kernels over the observed window continued by the forecast of a backbone, and LIFT~\citep{zhao2024lift} completes its
+shifted indicators with preliminary predictions. Reading preliminary forecasts beyond the window is therefore not
+claimed here. \todo{authors: does the DLT manuscript report that variant, and where?}
+
+\paragraph{Added to its kernels.} The transfer of \cref{sec:corrections} applies the kernels to moves relative to the
+aligned step, $\bar{x}_j(T + h - \tau) - \bar{x}_j(T - \tau)$, instead of levels, splits them into an observed and a
+predicted part with a gain per step each, and starts from lag profiles with log-spaced onsets, where that code spaces
+the onsets evenly up to $0.6 L$. \todo{authors: confirm against the final version of the DLT manuscript that it contains
+none of the three; what it contains is cited, not claimed.}
+
+\paragraph{New in this paper.} The closed-form anchor, the sparse delay-aware mixer, the lag-aligned form of
+CvLoss~\citep{ding2026cvloss} in \cref{eq:lagloss}, the lead-time shrinkage and the evaluation with one configuration.
 
 \clearpage
 \section{Full results}

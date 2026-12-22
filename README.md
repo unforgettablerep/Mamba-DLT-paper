@@ -1,4 +1,4 @@
-# DLTNet — conference draft v0.3 (Weather under the data rules)
+# DLTNet — conference draft v0.4 (abstract, introduction and related work revised)
 
 Draft of **DLTNet: Lag-Aware Neighbour Corrections on a Closed-Form Anchor for Multivariate Time Series Forecasting**,
 in the format of ICML. DLTNet is the stand-alone forecaster of the code repository `unforgettablerep/Mamba-DLT`
@@ -8,7 +8,7 @@ manuscript of this repository.
 v0.2 filled in the GPU runs of that configuration (`results_gpu_v4.tsv` of the code repository, seed 2021, all 52
 settings): the main comparison (Table 1), two of the ablation variants (Table 2), the analysis of the neighbours, lags
 and cycles (Figure 2, Table 5), the full results (Tables 9 and 10), the abstract, the contributions, the conclusion and
-the decisions of Appendix E. v0.3 follows two changes of 22 December 2026:
+the decisions of Appendix E. v0.3 followed two changes of 22 December 2026:
 
 - **The data rules are part of the configuration.** The missing values of the Weather file are filled and the phase of
   the cycle comes from the time stamps (`--fill_sentinel 1 --clock_phase 1`, defaults of the code now). Table 1, Table 5,
@@ -18,6 +18,26 @@ the decisions of Appendix E. v0.3 follows two changes of 22 December 2026:
 - **The DLT-Mamba journal manuscript is dropped.** This draft no longer cites it, and the lag-aligned loss (Eq. 11) is
   now a contribution of this paper, as a form of CvLoss. If that manuscript is submitted anywhere after all, the
   citation has to come back (Section 3, Appendix G).
+
+v0.4 rewrites the abstract, the introduction and the related work after a review of the same day (63 comments), each
+checked against the code, the data and the cited papers, and carries the corrections into the other sections:
+
+- **What the model is.** Three learned corrections, not two: the MLP on the variable's own window, the sparse mixer over
+  the variable itself, its neighbours *and* a core token of all variables, and the transfer, which reads the neighbours'
+  windows up to the forecast time and the model's own preliminary forecasts after it. The peak lag is a bucket in the
+  mixer and an offset in the loss; it is not the kernel of the transfer.
+- **What is no longer said.** That the ranks on PEMS and Traffic come from the lags of the sensors; that the anchor and
+  the shrinkage keep the corrections from doing harm (3 of 52 settings end above the anchor on validation); that a
+  closed-form fit cannot overfit; that other models owe their results to tuning per dataset; that the neighbours are
+  causes. The 7.8% against the anchor is the joint effect of the three corrections. What the neighbours and their lags
+  add is left to the ablation.
+- **What is disclosed.** The first two versions of the model were judged by test errors, all decisions since the anchor
+  by validation errors (Section 4.1, Appendix E). The baselines' results are published ones, with other tuning budgets
+  (Section 4.1). Ranks are given with the number of models that report a dataset (12, 11 on PEMS, 6 on Exchange).
+- **What belongs to whom.** S-Mamba, LIFT, CvLoss, LagTS, DeMa, PDFormer, PRReg and the closed forms of Toner and Darlow
+  are described by what they do. Appendix G separates what comes from the DLT manuscript, what is added to its kernels
+  and what is new; reading preliminary forecasts beyond the window is not claimed, since LIFT and the code of the DLT
+  study do it too.
 
 What still needs runs prints a grey dash (`\tbd`) in the tables, and the text still to write is a red `[TODO: ...]`
 that says what to write ([TODO before submission](#todo-before-submission)).
@@ -36,11 +56,11 @@ the results file and the code commit they come from.
 - **Blind submission:** `\usepackage{icml2026}` hides the authors. `\usepackage[preprint]{icml2026}` gives the arXiv
   version, `\usepackage[accepted]{icml2026}` the camera-ready version.
 - **Length:** ICML allows 8 pages for the main body (9 in the camera-ready version); the Impact Statement, the
-  references and the appendix do not count. The main body of v0.3 ends at the top of the second column of page 8
+  references and the appendix do not count. The main body of v0.4 ends three quarters down the second column of page 8
   (Figure 1 and its caption take the top 40% of page 4). The text still to write (the other ablation variants, the
-  attention on the lags, the curve of `kappa`, the cost) has to fit in the rest of that page, about one column, or
-  part of it moves to the appendix. Table 1, Figure 2 and Table 3 are input a little before the text that cites them,
-  so that they float to the pages of that text.
+  attention on the lags, the curve of `kappa`, the cost) replaces its `\todo` notes, about 25 lines, and has the 14
+  lines below them; if it needs more, the numbers of (c) and (j) in Section 4.3 can move to Appendix E. Table 1, Figure
+  2 and Table 3 are input a little before the text that cites them, so that they float to the pages of that text.
 - **Required parts:** the Impact Statement (unnumbered, before the references) is there. The DLT manuscript under review
   is cited as *Anonymous (2026)*; ICML asks for an anonymised copy of it in the supplementary material.
 
@@ -65,12 +85,12 @@ python3 tables/src/make_tables.py
 | File | Content |
 | --- | --- |
 | `main.tex` | preamble, title, abstract, Impact Statement; inputs the sections |
-| `sections/introduction.tex` | motivation, approach, contributions |
-| `sections/related.tex` | channel independence and dependence, lead–lag models, cycles and linear maps, state space models, objectives |
+| `sections/introduction.tex` | what a variable's forecast may read of the others; what a lag offers at which lead time (a hypothetical example); the model in the order of its forecast; contributions; evaluation |
+| `sections/related.tex` | how variables share information; when neighbours are chosen and how lags enter; cycles and linear forecasts; objectives and long horizons |
 | `sections/method.tex` | setup; neighbours and lags (Eq. 1); the anchor: weekly cycle with split-half shrinkage (Eq. 2), normalisation (Eq. 3), ridge map (Eq. 4); the corrections: MLP, sparse delay-aware mixer (Eq. 6), forward lead-lag transfer (Eqs. 7–8); lead-time shrinkage (Eq. 9, Proposition 1); objective (Eqs. 10–11); complexity |
 | `sections/experiments.tex` | setup, main results (Table 1), ablation (Table 2), analysis (Figure 2) and cost (Table 3) |
 | `sections/conclusion.tex` | conclusion and limitations |
-| `sections/appendix.tex` | A datasets (Table 4), the data rules, and the neighbours, lags and cycles (Table 5); B derivations (ridge weights, Lemma 1 on the split-half share, proof of Proposition 1, the two parts of the transfer, Figure 3); C implementation (Table 6, Algorithm 1); D sources of the baseline results (Table 7); E selection protocol, the decisions of the configuration and the options of the ablation variants (Table 8); F reproducibility; G relation to the companion manuscript (DLT); H full results (Tables 9 and 10) |
+| `sections/appendix.tex` | A datasets (Table 4), the data rules, and the neighbours, lags and cycles (Table 5); B derivations (ridge weights, Lemma 1 on the split-half share, proof of Proposition 1, the two parts of the transfer, Figure 3); C implementation (Table 6, Algorithm 1); D sources of the baseline results (Table 7); E selection protocol, where test errors entered, the decisions of the configuration and the options of the ablation variants (Table 8); F reproducibility; G relation to the companion manuscript (DLT); H full results (Tables 9 and 10) |
 | `figures/architecture.tex` | Figure 1 (TikZ, drawn at the text width): the whole pipeline in one figure, with the mixer and the transfer drawn open and the parts computed on the training split in grey |
 | `figures/analysis.tex` | Figure 2 (pgfplots), written by `tables/src/make_tables.py` |
 | `tables/*.tex` | Tables 1–3, 5, 9 and 10, written by `tables/src/make_tables.py` |
@@ -80,14 +100,15 @@ python3 tables/src/make_tables.py
 ## What the paper claims and what it cites
 
 - **Claimed:** the closed-form anchor (a weekly cycle shrunk toward the daily cycle by split-half reliability, a ridge
-  map fitted under the window normalisation) with corrections that start at zero; the sparse delay-aware neighbour
-  mixer; the lag-aligned form of CvLoss over the neighbours; the lead-time shrinkage; the evaluation with one
-  configuration on all datasets.
+  map fitted under the window normalisation), on which the corrections start at zero; the use of one neighbour graph with
+  its peak lags in a sparse delay-aware mixer, in the transfer and in a lag-aligned form of CvLoss; the lead-time
+  shrinkage. The evaluation with one configuration on all datasets is a protocol, not a method.
 - **Cited, not claimed:** the distributed-lag kernels of the transfer, their input-dependent coefficients and the
-  selection of neighbours by lagged cross-correlation (the DLT manuscript, *Anonymous 2026*); the penalty on the
-  differences between the errors of variables (CvLoss). Appendix G lists what DLTNet adds to the kernels (the forward
-  moves of the leaders split into an observed and a predicted part, log-spaced initial profiles, per-step gains); a TODO
-  asks the authors to state which of these the DLT manuscript already contains, so that the rest can be claimed.
+  selection of neighbours by lagged cross-correlation (the DLT manuscript, *Anonymous 2026*); preliminary forecasts beyond
+  the window (LIFT, and a variant in the code of the DLT study); the penalty on the differences between the errors of
+  variables (CvLoss). Appendix G lists what DLTNet adds to the kernels (moves relative to the aligned step instead of
+  levels, the split into an observed and a predicted part with per-step gains, log-spaced initial profiles); two TODOs ask
+  the authors to check the list against the DLT manuscript.
 
 ## Numbers
 
@@ -105,8 +126,10 @@ variants, the corrections against the anchor, the variation between two runs and
 The other numbers are configuration values (`T = 96`, `k = min(8, C - 1)`, `L = 48`, `kappa = 15`, the loss weights,
 the training schedule), dataset statistics (the table of the README of the code repository), the venues and table
 numbers of the baseline sources, and arithmetic on them: 8,640 / 720 = 12 independent 720-step moves in the training
-split of ETTh1, 883 × 10 attention pairs on PEMS07, and the weights of Figure 3 for the training splits of ETTm1
-(34,560 steps), ETTh1 (8,640) and Exchange (5,311), from the split rules of `src/data_provider/data_loader.py`.
+split of ETTh1, 883 × 10 attention scores on PEMS07, and the weights of Figure 3 for the training splits of ETTm1
+(34,560 steps), ETTh1 (8,640) and Exchange (5,311), from the split rules of `src/data_provider/data_loader.py`. The
+72% of Section 2 is the share of settings in which the closed-form solutions of Toner and Darlow (2024) forecast better
+than the trained models, from their paper.
 
 ## The next runs
 
@@ -147,7 +170,9 @@ Every `\todo{...}` prints in red, and every `\tbd` as a grey dash; none may rema
    4090 D, so time them again on the 4090 (the README of the code, *Efficiency*) or name both cards.
 5. Baselines: decide whether the strongest are rerun with one configuration (Section 4.1); fill the n/r cells from
    other published tables (Appendix D); add the strongest baselines at every horizon (Appendix H).
-6. Appendix G: what the DLT manuscript already contains.
+6. Appendix G: whether the DLT manuscript reports the kernels on a window continued by a backbone's forecast, and whether
+   it contains any of the three additions listed there. What it contains is cited, not claimed (also in the second
+   contribution of the introduction).
 7. An anonymous link to the code (Appendix F), and an anonymised copy of the DLT manuscript.
 8. Hyperparameter sensitivity and robustness: their parts of Section 4 and of the appendix, from `sensitivity.tsv` and
    `robustness.tsv`.

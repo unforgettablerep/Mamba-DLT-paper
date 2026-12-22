@@ -48,6 +48,7 @@
 \newcommand{\yt}{\tilde{y}}
 \DeclareMathOperator*{\argmax}{arg\,max}
 \DeclareMathOperator{\clip}{clip}
+\hyphenation{DLTNet}
 
 \icmltitlerunning{\model{}: Lag-Aware Neighbour Corrections on a Closed-Form Anchor}
 
@@ -72,20 +73,19 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-  Multivariate forecasters either mix all variables, at a cost quadratic in their number and with no notion of which
-  variable leads which, or forecast every variable on its own and leave what the other variables know unused. We
-  present \model{}, which forecasts every variable from its own window, a few neighbours selected by lagged
-  cross-correlation on the training split, and the delays at which those neighbours lead it. The neighbours and their
-  lags enter as two learned corrections: a sparse delay-aware mixer, in which every variable attends only to its
-  neighbours and a core token, with embeddings of their peak lags, and a distributed-lag transfer that moves every
-  variable over the horizon as its leaders moved. Both start at zero on top of a forecaster fitted in closed form, a
-  weekly cycle per variable shrunk toward its daily cycle by split-half reliability and a ridge map of the normalised
-  window, and at inference they are shrunk toward it by lead time, with weights set by the number of independent moves
-  of each length in the training data. One configuration, with no per-dataset setting, is used on all thirteen
-  benchmarks of long-term forecasting. Against eleven recent forecasters whose reported results were mostly tuned per
-  dataset, \model{} has the lowest MSE and MAE on PEMS04 and PEMS07, where neighbouring sensors lead each other by
-  minutes, and a mean rank of 4.2 among the twelve models; its learned corrections lower the validation error of the
-  closed-form forecaster by 7.8\% on average.
+  When one variable leads another by a few steps, what the lag offers a forecast depends on the lead time: up to the
+  lag, the moves of the leader that matter have been observed; beyond it, they have to be forecast first. We present
+  \model{}, which fits an anchor in closed form on the training split (a cycle per variable and a ridge regression from
+  the normalised window to the horizon) and learns three corrections to it. An MLP shared by the variables reads each
+  variable's own window. The other two use other variables: in a sparse mixer, every variable attends to itself, to
+  neighbours selected by lagged cross-correlation, with embeddings of their peak lags, and to a core token that pools
+  all variables; a distributed-lag transfer carries over the moves of the neighbours, observed within the window and
+  taken from the model's own preliminary forecasts beyond it. The anchor stays fixed in training, the outputs of the
+  corrections start at zero, and at inference they weigh less the longer the lead time. One set of model and training
+  hyperparameters serves all thirteen benchmarks; the cycle length, the neighbours and the anchor's coefficients are
+  computed for each dataset. Averaged over four horizons, \model{} has a lower MSE and MAE on PEMS04 and PEMS07 than the
+  ten baselines with published results there. Together, the three corrections lower
+  the validation MSE of the anchor by 7.8\% on average over 52 settings, and on 49 of these.
 \end{abstract}
 
 \input{sections/introduction}
@@ -98,9 +98,9 @@
 This paper presents work whose goal is to advance the field of machine learning, here the forecasting of multivariate
 time series such as traffic flow, electricity load and weather. Better forecasts of these quantities can support the
 operation of transport and power systems. \model{} is trained on public benchmark data that contain no personal
-information. Forecasts that are used for operational decisions should be monitored for distribution shift, which the
-shrinkage of \model{} toward its closed-form anchor mitigates at long lead times but does not remove. We see no other
-societal consequence that must be highlighted here.
+information. Forecasts that are used for operational decisions should be monitored for distribution shift; the smaller
+weight of the corrections of \model{} at long lead times does not replace this. We see no other societal consequence
+that must be highlighted here.
 
 \bibliography{references}
 \bibliographystyle{icml2026}
