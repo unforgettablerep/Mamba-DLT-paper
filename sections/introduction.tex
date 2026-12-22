@@ -26,8 +26,8 @@ part of it is observed and part is itself a forecast, and how much weight such c
 We present \model{}, which corrects a fixed forecaster (\cref{fig:arch}). Its \emph{anchor} is fitted in closed form on
 the training split and not trained further: a cycle per variable and, on what the cycle leaves, a ridge regression that
 predicts the normalised horizon from the normalised window. A \emph{shared MLP} corrects the anchor from the variable's
-own window. Two more corrections use other variables, through neighbours that are also fixed before training: for every
-pair of variables we take the peak of the absolute cross-correlation of their first differences over the lags $0,
+own window. Two more corrections use other variables, through neighbours that are also fixed on the training split: for
+every pair of variables we take the peak of the absolute cross-correlation of their first differences over the lags $0,
 \ldots, L$, and every variable keeps the $k$ others with the highest peaks and the lags of these peaks, which may be 0.
 In the \emph{sparse delay-aware mixer}, every variable attends to itself, to its neighbours, whose keys and values carry
 an embedding of the bucket of their peak lag, and to a core token that pools all variables. Anchor, MLP and mixer give a
