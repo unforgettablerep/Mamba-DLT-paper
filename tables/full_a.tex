@@ -1,6 +1,6 @@
 % full_a, written by tables/src/make_tables.py: test MSE and MAE at every horizon.
 \begin{table}[ht]
-\caption{Test results of \model{} and of the two variants run on all 52 settings (\cref{tab:ablation}) at every horizon on ETT, Weather, ECL, Traffic and Exchange (look-back 96; lower is better; the lowest of the three in \textbf{bold}). Avg.: the mean over the four horizons, as in \cref{tab:main}.}
+\caption{Test results of \model{} and of the variants (c) and (j) of \cref{tab:ablation} at every horizon on ETT, Weather, ECL, Traffic and Exchange (look-back 96; lower is better; the lowest of the three in \textbf{bold}; a grey dash marks a result still to be run). Avg.: the mean over the four horizons, as in \cref{tab:main}.}
 \label{tab:full-a}
 \centering
 \small
@@ -34,11 +34,11 @@
  & 720 & 0.396 & 0.399 & \textbf{0.386} & \textbf{0.392} & 0.396 & 0.398 \\
  & Avg. & 0.275 & 0.326 & \textbf{0.268} & \textbf{0.320} & 0.273 & 0.325 \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{Weather}} & 96 & \textbf{0.163} & \textbf{0.217} & 0.165 & 0.223 & 0.167 & 0.223 \\
- & 192 & 0.214 & 0.265 & \textbf{0.212} & \textbf{0.264} & 0.216 & 0.268 \\
- & 336 & 0.276 & 0.310 & \textbf{0.273} & \textbf{0.308} & 0.281 & 0.324 \\
- & 720 & 0.364 & 0.375 & \textbf{0.359} & \textbf{0.367} & 0.367 & 0.378 \\
- & Avg. & 0.254 & 0.292 & \textbf{0.252} & \textbf{0.290} & 0.258 & 0.298 \\
+\multirow{5}{*}{\rotatebox{90}{Weather}} & 96 & 0.154 & 0.202 & \tbd & \tbd & \tbd & \tbd \\
+ & 192 & 0.203 & 0.251 & \tbd & \tbd & \tbd & \tbd \\
+ & 336 & 0.269 & 0.302 & \tbd & \tbd & \tbd & \tbd \\
+ & 720 & 0.349 & 0.356 & \tbd & \tbd & \tbd & \tbd \\
+ & Avg. & 0.244 & 0.278 & \tbd & \tbd & \tbd & \tbd \\
 \midrule
 \multirow{5}{*}{\rotatebox{90}{ECL}} & 96 & \textbf{0.130} & \textbf{0.225} & 0.139 & 0.234 & 0.131 & \textbf{0.225} \\
  & 192 & \textbf{0.148} & \textbf{0.242} & 0.154 & 0.247 & \textbf{0.148} & \textbf{0.242} \\

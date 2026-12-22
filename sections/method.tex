@@ -176,8 +176,9 @@ orthonormal Fourier coefficients of the forecast over the horizon (FreDF~\citep{
   \Lcal_{\mathrm{lag}} = \frac{1}{|P|} \sum_{(i, j, t) \in P} \bigl| \varepsilon_i(t) - \varepsilon_j(t - d_{ij}) \bigr| ,
   \label{eq:lagloss}
 \end{equation}
-over the lagged pairs $P = \{(i, j, t) : j \in \N(i),\ d_{ij} < t \le H\}$, aligns the error of every variable with the lagged errors of its neighbours (the lag-aligned form of
-CvLoss~\citep{ding2026cvloss} introduced in~\citet{anonymous2026dltmamba}); and the last term supervises the base
+over the lagged pairs $P = \{(i, j, t) : j \in \N(i),\ d_{ij} < t \le H\}$, aligns the error of every variable with the
+lagged errors of its neighbours: the penalty of CvLoss~\citep{ding2026cvloss} on the differences between the errors of
+all pairs of variables, restricted to the neighbours and taken at their peak lags; and the last term supervises the base
 forecast $\hat{Y}^0$, \cref{eq:base} mapped back by \cref{eq:norm}, so that $u^0$, which the predicted part of the
 transfer reads, stays a forecast of its own~\citep{lee2015dsn}. We use $a = 0.5$ and $\beta = 0.5$.
 

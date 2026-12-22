@@ -19,7 +19,8 @@ relations; DeMa~\citep{an2026dema} builds delays into a Mamba model; PDFormer~\c
 propagation delays on road networks. These models search delays over all pairs or learn them densely. \model{} fixes
 the neighbours and their peak lags once on the training split, uses them as embeddings in sparse attention and as
 kernels in a forward transfer~\citep{anonymous2026dlt}, and pays $O(Ck)$ instead of $O(C^2)$. CvLoss~\citep{ding2026cvloss}
-ties the errors of variables in the loss; \model{} uses a lag-aligned form of it over the neighbours~\citep{anonymous2026dltmamba}.
+penalises the differences between the error patches of all pairs of variables; \model{} restricts the penalty to the
+neighbours and takes every pair at its peak lag.
 
 \paragraph{Cycles, linear maps and normalisation.} Calendar cycles are classical components of
 forecasters~\citep{box2015}; double-seasonal and multi-seasonal smoothing handle a day within a

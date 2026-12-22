@@ -15,7 +15,10 @@ from 5 minutes to a day (\cref{tab:datasets}). The splits are those of iTransfor
 7/1/2 for Weather, ECL, Traffic, Exchange and Solar, and 6/2/2 for PEMS. The look-back is $T = 96$; the horizons are
 $H \in \{96, 192, 336, 720\}$, and $\{12, 24, 48, 96\}$ on PEMS, which gives 52 settings. Every variable is standardised
 with the statistics of its training split, MSE and MAE are computed on that scale, and every test window is evaluated:
-no incomplete last batch is dropped~\citep{qiu2024tfb}.
+no incomplete last batch is dropped~\citep{qiu2024tfb}. The training split of Weather holds 81 missing values coded as
+$-9999$ and lacks nine time stamps. Two rules, the same for every dataset, fill missing values from the last value before
+them and read the phase of the cycle from the time stamps; they change nothing on the other datasets, and neither the
+test windows nor the scale of the errors on Weather (\cref{app:datasets}).
 
 \paragraph{Baselines.} We compare with GTR~\citep{cao2026gtr}, OLinear~\citep{yue2025olinear},
 TimeFilter~\citep{hu2025timefilter}, TQNet~\citep{lin2025tqnet}, TimeMixer++~\citep{wang2025timemixerpp},
@@ -44,13 +47,16 @@ NVIDIA GeForce RTX 4090, validation included.
 \model{} at every horizon. With one configuration, \model{} has the lowest MSE and MAE on PEMS04 and PEMS07 and the
 lowest MAE on PEMS08, where its MSE is second to OLinear. On these sensor networks, sampled every 5 minutes, 19 to 40\%
 of the selected neighbours lead their variable by one step or more (\cref{sec:analysis}). \model{} is third on ECL,
-1.7\% above TimeFilter, and fourth on ETTh1, ETTm1, Solar and PEMS03. It trails most on Weather and Traffic, eighth by
-MSE and 12.6\% and 11.0\% above the best result, and on ETTh2, 10.8\% above TimeMixer++. Over the thirteen datasets, its
-mean rank among the twelve models is 4.3 by MSE and 4.2 by MAE, counting on every dataset the models that report it.
-Two caveats hold for every comparison. The baselines' numbers are those of their papers, mostly with learning rates,
-widths or batch sizes chosen per dataset, while \model{} uses one configuration. And \model{}'s numbers come from one
-run: two GPU runs of an earlier configuration with the same seed differ in test MSE by 0.4\% per setting at the median
-and 2.0\% on average, and by up to 24\% on Exchange at 720 steps.
+1.7\% above TimeFilter, and fourth on ETTh1, ETTm1, Solar and PEMS03. It ranks lowest on Traffic, eighth by MSE and
+11.0\% above TimeFilter, and on Weather, seventh and 7.8\% above TimeMixer++. The gap to the best result is widest on
+PEMS03, 15.7\% above GTR; on ETTh2 it is 10.8\%.
+Over the thirteen datasets, its mean rank among the twelve models is 4.2 by MSE and 4.1 by MAE, counting on every dataset
+the models that report it. Two caveats hold for every comparison. The baselines' numbers are those of their papers,
+mostly with learning rates, widths or batch sizes chosen per dataset, while \model{} uses one configuration. And
+\model{}'s numbers come from one run: two GPU runs of an earlier configuration with the same seed differ in test MSE by
+0.4\% per setting at the median and 2.0\% on average, and by up to 24\% on Exchange at 720 steps. A third holds on
+Weather, where the baselines, as far as we know, trained with the missing values in place: without its two data rules,
+\model{} scores an MSE of 0.254 there instead of 0.244 and is eighth.
 
 % Figure 2 is input here, before the analysis, so that it floats to the top of the page after the main results
 \input{figures/analysis}
@@ -68,16 +74,17 @@ the model without the transfer, the mixer without the lag embeddings (all $d_{ij
 at lag 0, neighbours drawn at random instead of by \cref{eq:ccf}, and attention over all variables added to every
 mixer block. (k) turns the lead-time shrinkage off, and (l)--(n) change the objective.
 
-The variants (c) and (j) ran on all 52 settings, as part of the selection of the configuration
-(\cref{app:selection}). The daily cycle (c) raises the validation MSE by 2.56\% on average, and by 5 to 12\% on ECL,
-Traffic, PEMS03 and PEMS07, where the weekly share $b_i$ is near 1; it lowers it by 1 to 2\% on ETTh2, ETTm2 and
-Weather. On the test split it is 0.64\% worse on average, but there it lowers the MSE of the ETT datasets by 1 to 3\%,
-and on PEMS03 the two splits disagree: the daily cycle is 11.7\% worse on validation and 5.4\% better on test. The
-attention over all variables (j) changes the mean validation MSE by $+0.39$\% and the mean test MSE by $-0.05$\%. It
-lowers the test MSE of Traffic, ECL, Solar and Exchange by 1.1 to 2.0\% and raises that of PEMS03 by 3.0\%, so it stays off: the
-sparse neighbours carry the cross-variable information at a cost linear in $C$. \todo{the other variants, in particular
-whether the lags add to the neighbours, (g) and (h) against the full model; (k) needs no training
-(\texttt{scripts/shrink\_check.py} on the saved checkpoints).}
+The variants (c) and (j) ran as part of the selection of the configuration (\cref{app:selection}); their numbers here
+are over the 48 settings of the other twelve datasets, since on Weather they ran before the data rules.
+\todo{(c) and (j) on Weather with the rules: labels \texttt{day} and \texttt{global}.} The daily cycle (c) raises the
+validation MSE by 2.87\% on average, and by 5 to 12\% on ECL, Traffic, PEMS03 and PEMS07, where the weekly share $b_i$ is
+near 1; it lowers it by 1 to 2\% on ETTh2 and ETTm2. On the test split it is 0.74\% worse on average, but there it lowers
+the MSE of the ETT datasets by 1 to 3\%, and on PEMS03 the two splits disagree: the daily cycle is 11.7\% worse on
+validation and 5.4\% better on test. The attention over all variables (j) changes the mean validation MSE by $+0.42$\%
+and the mean test MSE by $-0.18$\%. It lowers the test MSE of Traffic, ECL, Solar and Exchange by 1.1 to 2.0\% and raises
+that of PEMS03 by 3.0\%, so it stays off: the sparse neighbours carry the cross-variable information at a cost linear in
+$C$. \todo{the other variants, in particular whether the lags add to the neighbours, (g) and (h) against the full model;
+(k) needs no training (\texttt{scripts/shrink\_check.py} on the saved checkpoints).}
 
 \subsection{Analysis}
 \label{sec:analysis}
@@ -100,10 +107,11 @@ token, from the saved checkpoints.}
 offices, roads and the sun suggest (\cref{tab:datastats}). Where $b_i$ is near 1, the shrunk week lowers the
 validation MSE of the anchor by 19 to 44\% against the daily cycle; elsewhere it changes it by less than 2\%
 (\cref{fig:analysis}b). Training makes up part of the difference: after training, the week lowers the validation MSE
-by 5 to 10\% on ECL, Traffic, PEMS03 and PEMS07, and changes it by 2\% or less elsewhere.
+by 5 to 10\% on ECL, Traffic, PEMS03 and PEMS07, and changes it by 2\% or less on the other datasets that have run
+\todo{Weather}.
 
 \paragraph{The corrections.} \Cref{fig:analysis}(c) compares the trained model with its anchor, the forecast before
-training. Over the 52 settings, the corrections lower the validation MSE by 7.7\% on average, and on 49 settings;
+training. Over the 52 settings, the corrections lower the validation MSE by 7.8\% on average, and on 49 settings;
 most on Solar (17.8\%) and PEMS07 (16.8\%), least on ETTh1 and ETTh2 (1.3\% and 0.1\%), where the closed-form anchor is
 almost as good as the trained model. On the three other settings (ETTh2 at 336 and 720 steps, Exchange at 720) the
 trained model is 0.4 to 3.2\% worse than its anchor on validation, since the checkpoint is chosen among the trained
