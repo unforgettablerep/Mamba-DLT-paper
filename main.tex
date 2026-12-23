@@ -72,21 +72,20 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-  When one variable leads another by a few steps, what the lag offers a forecast depends on the lead time: up to the
-  lag, the moves of the leader that matter have been observed; beyond it, they have to be forecast first. We present
-  \model{}, which fits an anchor in closed form on the training split (a cycle per variable and a ridge regression from
-  the normalised window to the horizon) and learns three corrections to it. An MLP shared by the variables reads each
-  variable's own window. The other two use other variables: in a sparse mixer, every variable attends to itself, to
-  neighbours selected by lagged cross-correlation, with embeddings of their peak lags, and to a core token that pools
-  all variables; a distributed-lag transfer carries over the moves of the neighbours, observed within the window and
-  taken from the model's own preliminary forecasts beyond it. The anchor stays fixed in training, the outputs of the
-  corrections start at zero, and at inference they weigh less the longer the lead time. One set of model and training
-  hyperparameters serves all thirteen benchmarks. Averaged over four horizons, \model{} has a lower MSE and MAE on
-  PEMS04 and PEMS07 than the ten baselines with published results there, and the corrections lower the validation MSE of
-  the anchor by 7.8\% on average over 52 settings. An ablation on all settings credits the anchor, the neighbours in the
-  mixer (without neighbours the error rises by 4.3\%) and a loss that aligns the errors of neighbouring variables. The
-  explicit lags bring no measurable gain: most selected pairs peak at lag 0, and the transfer raises the error by about
-  1\%.
+  A neighbouring series can improve a forecast even when the delay between the two series is unknown.
+  How much more can a forecaster gain by modelling that delay explicitly?
+  We study this question with \model{}, which learns corrections to a fixed forecast obtained from a seasonal cycle
+  and a closed-form ridge regression.
+  A sparse attention module mixes information from neighbouring series, while a distributed-lag module transfers
+  changes in their values across multiple delays.
+  At short lead times, the relevant changes may already be observed. At longer lead times, the transfer increasingly
+  relies on preliminary forecasts.
+  Across 13 datasets and four horizons per dataset, \model{} reduces validation mean squared error (MSE) by
+  7.8\% on average relative to the fixed forecast.
+  Removing both cross-variable modules increases validation MSE by 4.3\% relative to the full model.
+  In contrast, validation MSE falls by 0.1\% without lag embeddings and by 0.8\% without the transfer module.
+  These results support mixing information across series but provide little evidence that explicit delay modelling
+  improves forecasts on these benchmarks.
 \end{abstract}
 
 \input{sections/introduction}
