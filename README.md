@@ -142,15 +142,19 @@ than the trained models, from their paper.
 
 The commands are those of the code repository (its README, *What is left to run*).
 
+- **(r), a lighter transfer** (`experiments.py ablation --variants r`): one tap per pair at its peak lag, in place of
+  seven kernels per pair. It keeps the lags of the transfer. On four settings run on the CPU its validation MSE is lower
+  than that of the configuration on three, and than that of (f) on three. Of the configuration, (f), (h) and (r), the
+  rule of Appendix E takes the one with the lowest mean validation MSE.
 - **(q), the lag-aligned loss on the same pairs at lag 0** (`experiments.py ablation --variants q`): the control that
   Section 4.3 leaves open. With its rows in `results_gpu_v5.tsv` add `("q", ..., "abl_q")` to the objective group of
   `GROUPS` in `make_tables.py`, and its options to Table 9. If (q) does as well as DLTNet, the loss does not need the
   lags either, and the title and the second contribution have to change.
 - **The error by lead time** (`experiments.py analysis`, no training): whether the lags help at the first steps, which a
   mean over the horizon hides; for the first paragraph of Section 4.4.
-- **The configuration without the transfer**, if the authors take it out: `abl_f` has its 52 runs; the variants that
-  keep the mixer, the curve of `kappa`, the attention, the sensitivity, the robustness and the cost then have to run
-  again on that base.
+- **The rest again on the new configuration**, if the transfer goes or is replaced: its 52 runs are there (`abl_f`, or
+  `abl_r` once it has run); the variants that keep the mixer, the curve of `kappa`, the attention, the sensitivity, the
+  robustness and the cost then have to run again.
 - **The baselines on the same card:** the framework that holds their records timed them on an RTX 4090 D, and our runs
   are on an RTX 4090.
 - **Other seeds** (optional): the spread of Table 1.
@@ -159,7 +163,7 @@ The commands are those of the code repository (its README, *What is left to run*
 
 Every `\todo{...}` prints in red; none may remain in the submission.
 
-1. **The transfer** (Section 4.3, Appendix E): in or out of the configuration. If it goes, Figure 1, Sections 3.4 and
+1. **The transfer** (Section 4.3, Appendix E): in, out or replaced by (r). If it goes, Figure 1, Sections 3.4 and
    3.6, the contributions, Appendices B, C and G and every result change with it.
 2. The control of the lag-aligned loss, variant (q) (Section 4.3).
 3. Cost of the baselines on the same card (Section 4.4, Appendix I).
