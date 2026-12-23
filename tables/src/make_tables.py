@@ -15,6 +15,7 @@ Reads, in tables/src (copies of the result files of the code repository, unforge
 - sensitivity.tsv: one hyperparameter at a time at horizon 96 (scripts/experiments.py sensitivity).
 - robustness.tsv: the runs v4, abl_o and abl_p on perturbed test windows (scripts/robustness_check.py).
 - efficiency.tsv: the cost (scripts/efficiency.py).
+- leads.tsv: the errors of the runs v4, abl_o, abl_p, abl_f, abl_h, abl_r and abl_q by lead time (scripts/lead_check.py).
 - reported.py: the baseline results reported by their sources (REPORTED of scripts/compare_latest.py of the code).
 - neighbours.tsv: the neighbours, peak lags and weekly shares of every dataset (scripts/neighbour_check.py of the code).
 - results_gpu_v3.tsv and results_gpu_v3b.tsv: two GPU runs of an earlier configuration, the third version (code 1004d69,
@@ -22,14 +23,15 @@ Reads, in tables/src (copies of the result files of the code repository, unforge
   quote.
 
 Writes tables/main_results.tex (Table 1), tables/ablation.tex (Table 2), tables/efficiency.tex (Table 3) and, for the
-appendix, tables/datastats.tex, tables/attention.tex, tables/kappa.tex, tables/ablation_full.tex, tables/sensitivity.tex,
-tables/robustness.tex, tables/efficiency_full.tex, tables/full_a.tex and tables/full_b.tex, and figures/analysis.tex
-(Figure 2). The rows of a label are read as scripts/results_table.py of the code reads them: joint training, on the GPU,
+appendix, tables/datastats.tex, tables/attention.tex, tables/kappa.tex, tables/ablation_full.tex, tables/leads.tex,
+tables/sensitivity.tex, tables/robustness.tex, tables/efficiency_full.tex, tables/full_a.tex and tables/full_b.tex, and
+figures/analysis.tex (Figure 2). The rows of a label are read as scripts/results_table.py of the code reads them: joint training, on the GPU,
 the last row of every setting. A baseline result that its source does not report prints a dash. Means over the four
 horizons are taken before rounding; results print with three decimals, as the sources print theirs, and the marks of the
 best and second-best results compare the printed values. A change between two runs is the mean over the settings of the
 relative change of the validation (or test) MSE, the rule by which the configuration was selected; its standard error is
-that of the mean over the thirteen dataset means, since the four horizons of a dataset share their data.
+that of the mean over the thirteen dataset means, since the four horizons of a dataset share their data. A change at a
+lead time is the mean over the datasets of the mean over the horizons that reach it.
 """
 import csv
 import json
@@ -61,8 +63,9 @@ GROUPS = [
                 ("d", "w/o cycle", "abl_d")]),
     ("Neighbours", [("e", "w/o mixer", "abl_e"), ("f", "w/o transfer", "abl_f"), ("o", "w/o neighbours", "abl_o"),
                     ("i", "random neighbours", "abl_i"), ("j", "$+$ attention over all", GLOBAL)]),
-    ("Lags", [("g", "w/o lag embeddings", "abl_g"), ("h", "transfer at lag 0", "abl_h"),
-              ("m", "w/o $\\Lcal_{\\mathrm{lag}}$", "abl_m"), ("p", "w/o lags", "abl_p")]),
+    ("Lags", [("g", "w/o lag embeddings", "abl_g"), ("h", "transfer at lag 0", "abl_h"), ("q", "$\\Lcal_{\\mathrm{lag}}$ at lag 0", "abl_q"),
+              ("r", "transfer at $d_{ij}$ only", "abl_r"), ("m", "w/o $\\Lcal_{\\mathrm{lag}}$", "abl_m"),
+              ("p", "w/o lags and $\\Lcal_{\\mathrm{lag}}$", "abl_p")]),
     ("Shrinkage and objective", [("k", "w/o shrinkage", NO_SHRINK), ("l", "MSE instead of $\\Lcal_F$", "abl_l"),
                                  ("n", "w/o supervision of $\\hat{Y}^0$", "abl_n")]),
 ]
@@ -319,6 +322,77 @@ def ablation_full():
     write("tables/ablation_full.tex", rows)
 
 
+# ---------------------------------------------------------------- the error by lead time
+LEADS = {(r["label"], r["dataset"], int(r["pred_len"]), r["split"], int(r["first"])): r for r in tsv("leads.tsv")}
+LEAD_LABELS = (OURS, "abl_o", "abl_p", "abl_f", "abl_h", "abl_r", "abl_q")
+BANDS = sorted({(int(r["first"]), max(int(x["last"]) for x in LEADS.values() if x["first"] == r["first"])) for r in LEADS.values()})
+for _lab in LEAD_LABELS:                                       # the runs scored by lead time are those of the tables
+    for (_d, _h) in SETTINGS:
+        if abs(float(LEADS[(_lab, _d, _h, "test", 1)]["test_mse"]) / value(_lab, _d, _h, "mse") - 1) > 1e-6:
+            raise SystemExit("leads.tsv: {} {} {} is not the run of the tables".format(_lab, _d, _h))
+
+
+def band_name(band):
+    return str(band[0]) if band[0] == band[1] else "{}--{}".format(*band)
+
+
+def at_lead(label, first, split="val", key="mse", datasets=DATASETS, base=OURS):
+    """{dataset: the change of the error of label against base (%) in the band of the lead time that starts at first, the mean
+    over the horizons that reach it}; key mse_led: over the variables with an observed leader only"""
+    out = {}
+    for d in datasets:
+        pairs = [(LEADS.get((label, d, h, split, first)), LEADS.get((base, d, h, split, first))) for h in HOR[d]]
+        changes = [100 * (float(a[key]) / float(b[key]) - 1) for a, b in pairs if a and a[key] and b[key]]
+        if changes:
+            out[d] = statistics.fmean(changes)
+    return out
+
+
+def spread(per):
+    """(the mean over the datasets, its standard error)"""
+    return statistics.fmean(per.values()), statistics.stdev(per.values()) / math.sqrt(len(per))
+
+
+def led_share(first):
+    """the share of the errors of a band that belong to a variable with an observed leader (%), the mean over the datasets"""
+    per = {d: [float(LEADS[(OURS, d, h, "val", first)]["led"]) for h in HOR[d] if (OURS, d, h, "val", first) in LEADS] for d in DATASETS}
+    return 100 * statistics.fmean(statistics.fmean(v) for v in per.values() if v)
+
+
+# (column, label, base): the last isolates the lag of the transfer, one tap per pair at its peak lag or at lag 0
+LEAD_COLUMNS = (("(o)", "abl_o", OURS), ("(h)", "abl_h", OURS), ("(q)", "abl_q", OURS), ("(r) vs.\\ (h)", "abl_r", "abl_h"))
+
+
+def leads():
+    names = " & ".join("\\multicolumn{1}{c}{" + t + "}" for t, _, _ in LEAD_COLUMNS)
+    rows = [comment("the error by lead time") + " from leads.tsv.",
+            "\\begin{table}[!ht]",
+            "\\caption{The error by lead time $h$: mean relative change of the MSE (\\%, $\\pm$ its standard error over the datasets)",
+            "against \\model{} without the neighbours (o), with the transfer at lag 0 (h) and with the loss at lag 0 (q), and of one",
+            "tap per pair at its peak lag (r) against one at lag 0 (h); positive: worse. Left: all variables of the eight datasets with",
+            "$C \\ge 21$ (\\cref{fig:analysis}c; beyond 96 steps the four without PEMS). Right: the led variables, those with a",
+            "neighbour whose peak lag is at least $h$, so that its move has been observed, on the datasets that have them, and their",
+            "share of the errors at $h$, the mean over the datasets.}",
+            "\\label{tab:leads}",
+            "\\centering",
+            "\\footnotesize",
+            "\\setlength{\\tabcolsep}{4pt}",
+            "\\begin{tabular}{l" + "r" * 9 + "}",
+            "\\toprule",
+            " & \\multicolumn{4}{c}{All variables, $C \\ge 21$} & \\multicolumn{5}{c}{Led variables} \\\\",
+            "\\cmidrule(lr){2-5} \\cmidrule(lr){6-10}",
+            "$h$ & " + names + " & Share & " + names + " \\\\"]
+    for split, what in (("val", "Validation MSE"), ("test", "Test MSE")):
+        rows += ["\\midrule", "\\multicolumn{{10}}{{l}}{{\\textit{{{}}}}} \\\\".format(what)]
+        for band in BANDS:
+            share = led_share(band[0])
+            cells = [with_se(*spread(at_lead(lab, band[0], split, "mse", MANY, base))) for _, lab, base in LEAD_COLUMNS]
+            led = [with_se(*spread(at_lead(lab, band[0], split, "mse_led", base=base))) if share > 0 else NR for _, lab, base in LEAD_COLUMNS]
+            rows.append("{} & {} & {} & {} \\\\".format(band_name(band), " & ".join(cells), "{:.0f}\\%".format(share), " & ".join(led)))
+    rows += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
+    write("tables/leads.tex", rows)
+
+
 # ---------------------------------------------------------------- Table 3 and its appendix: the cost
 COST = {(r["label"], r["dataset"], int(r["n_vars"]), int(r["batch_size"])): r for r in tsv("efficiency.tsv")}
 COST_ROWS = [("\\model{} ($k = 8$)", "dltnet"), ("(j) $+$ attention over all", "global"), ("all variables as neighbours", "dense"),
@@ -535,8 +609,8 @@ def robustness():
             "the whole window with probability $p$, filled with their training mean; the clock of every variable late by 0 to $s$",
             "steps, drawn at random. The targets stay clean. Left: mean relative change of the test MSE against the clean windows over",
             "the 52 settings (\\%), for failed variables also over the variables that did not fail. Right: the test MSE of \\model{}",
-            "against that of (o), without the neighbours, and of (p), without the lags, on the same windows (\\%; negative: \\model{} is",
-            "better).}",
+            "against that of (o), without the neighbours, and of (p), without the lags and $\\Lcal_{\\mathrm{lag}}$, on the same windows",
+            "(\\%; negative: \\model{} is better).}",
             "\\label{tab:robustness}",
             "\\centering",
             "\\small",
@@ -567,7 +641,7 @@ CYCLE_ANCHOR = by_dataset(relative(OURS, DAY, "anchor_val_mse"))               #
 CYCLE_MODEL = by_dataset(relative(OURS, DAY))                                  # the same, the trained model
 CORRECTIONS = by_dataset(relative(OURS, OURS, "val_mse", "anchor_val_mse"))    # the trained model against its anchor
 NEIGHBOURS = by_dataset(relative("abl_o", OURS))                               # without the neighbours
-LAGS = by_dataset(relative("abl_p", OURS))                                     # without the lags
+LAGS = by_dataset(relative("abl_p", OURS))                                     # without the lags and the lag-aligned loss
 
 
 def datastats():
@@ -578,9 +652,9 @@ def datastats():
             "above 0; Lag: the mean peak lag of all selected pairs, in minutes; $|\\rho|$: mean absolute cross-correlation of the",
             "differences of the selected pairs at their peak lag; $b_i$: median (quartiles) over the variables of the weekly",
             "share of \\cref{eq:cycle}. The last five columns are mean relative changes of the validation MSE over the four",
-            "horizons (\\%): the shrunk weekly cycle against the daily cycle, for the anchor alone and for the trained model",
-            "(\\cref{fig:analysis}b), the trained model against its anchor, and the variants without the neighbours (o) and without",
-            "the lags (p) against \\model{} (\\cref{fig:analysis}c).}",
+            "horizons (\\%): the shrunk weekly cycle against the daily cycle, for the anchor alone and for the trained model; the",
+            "trained model against its anchor; and the variants without the neighbours (o) and without the lags and",
+            "$\\Lcal_{\\mathrm{lag}}$ (p) against \\model{} (\\cref{fig:analysis}b).}",
             "\\label{tab:datastats}",
             "\\centering",
             "\\footnotesize",
@@ -612,32 +686,56 @@ def coords(values):
     return " ".join("({:.2f},{})".format(v, d) for d, v in values.items())
 
 
-def panel(letter, left, title, pair, names, colours, step):
-    """a panel of grouped bars: two changes of the validation MSE per dataset"""
+def by_dataset_panel(letter, left, title, pair, names, colours, step):
+    """a panel of grouped bars: two changes of the validation MSE per dataset, the first above the second (the last plot of a
+    reversed axis lies on top, so the plots and the legend run backwards)"""
     values = [v for part in pair for v in part.values()]
     lo, hi = step * math.floor(min(values) / step), step * math.ceil(max(values) / step)
-    lines = ["    \\begin{axis}[dltpanel, name=p" + letter + ", at={(" + left + ".east)}, anchor=west, xshift=0.4cm, yticklabels={}, xbar,",
-             "      bar width=2.2pt, xmin={}, xmax={}, xlabel={{validation MSE change (\\%)}}, ymajorgrids,".format(lo, hi),
+    lines = ["    \\begin{axis}[dltpanel, name=p" + letter + ", at={(" + left + ".east)}, anchor=west, xshift=0.6cm, yticklabels={}, xbar,",
+             "      bar width=2.2pt, xmin={}, xmax={}, xlabel={{validation MSE change (\\%)}}, ymajorgrids, reverse legend,".format(lo, hi),
              "      title={(" + letter + ") " + title + "}, legend image code/.code={\\draw[#1] (0cm,-0.07cm) rectangle (0.22cm,0.07cm);}]",
              "      \\draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});"]
-    lines += ["      \\addplot[fill=" + c + ", draw=" + c + ", line width=0.1pt] coordinates {" + coords(part) + "};" for part, c in zip(pair, colours)]
-    return lines + ["      \\legend{" + ", ".join(names) + "}", "    \\end{axis}"]
+    lines += ["      \\addplot[fill=" + c + ", draw=" + c + ", line width=0.1pt] coordinates {" + coords(part) + "};"
+              for part, c in reversed(list(zip(pair, colours)))]
+    return lines + ["      \\legend{" + ", ".join(reversed(names)) + "}", "    \\end{axis}"]
+
+
+# (label, name, colour, mark) of the variants that Figure 2c follows over the lead time
+LEAD_LINES = (("abl_o", "(o) w/o neighbours", "seriesthree", "*"), ("abl_h", "(h) transfer at lag 0", "seriestwo", "square*"),
+              ("abl_q", "(q) $\\Lcal_{\\mathrm{lag}}$ at lag 0", "seriesone", "triangle*"))
+
+
+def by_lead_panel(letter, left, title):
+    """a panel of lines: the change of the validation MSE by lead time on the datasets with many variables, with its standard error"""
+    shown = [b for b in BANDS if b[1] <= 96]
+    lines = ["    \\begin{axis}[dltaxes, name=p" + letter + ", at={(" + left + ".east)}, anchor=west, xshift=1.05cm, width=0.36\\textwidth,",
+             "      xmin=0.6, xmax={}.4, ymin=-3, ymax=15, ytick={{0,5,10,15}}, xtick={{1,...,{}}}, ymajorgrids,".format(len(shown), len(shown)),
+             "      xticklabels={" + ",".join(band_name(b) for b in shown) + "}, x tick label style={rotate=45, anchor=north east, inner sep=1pt},",
+             "      xlabel={lead time $h$ (steps)}, ylabel={validation MSE change (\\%)}, ylabel shift=-4pt, title={(" + letter + ") " + title + "},",
+             "      legend columns=1, legend style={at={(0.01,1.0)}, anchor=north west, font=\\scriptsize, draw=none, fill=none, text=ink, row sep=-1.5pt}]",
+             "      \\draw[axis, line width=0.6pt] ({rel axis cs:0,0} |- {axis cs:1,0}) -- ({rel axis cs:1,0} |- {axis cs:1,0});"]
+    for label, _, colour, mark in LEAD_LINES:
+        stats = [spread(at_lead(label, b[0], "val", "mse", MANY)) for b in shown]
+        lines.append("      \\addplot[draw={0}, line width=0.9pt, mark={1}, mark size=1.5pt, mark options={{fill={0}, draw=white, line width=0.3pt}},".format(colour, mark))
+        lines.append("        error bars/.cd, y dir=both, y explicit, error mark=none, error bar style={{draw={}, line width=0.5pt}}]".format(colour))
+        lines.append("        coordinates {" + " ".join("({},{:.2f}) +- (0,{:.2f})".format(i + 1, m, se) for i, (m, se) in enumerate(stats)) + "};")
+    return lines + ["      \\legend{" + ", ".join(n for _, n, _, _ in LEAD_LINES) + "}", "    \\end{axis}"]
 
 
 def figure():
     ys = ",".join(DATASETS)
-    lines = ["% Figure 2, written by tables/src/make_tables.py from neighbours.tsv, results_gpu_v4.tsv and results_gpu_v5.tsv;",
-             "% the values of (b) and (c) are also in Table tab:datastats of the appendix.",
+    lines = ["% Figure 2, written by tables/src/make_tables.py from neighbours.tsv, results_gpu_v4.tsv, results_gpu_v5.tsv and leads.tsv;",
+             "% the values of (b) are also in Table tab:datastats and those of (c) in Table tab:leads of the appendix.",
              "\\begin{figure*}[t]",
              "  \\centering"]
     lines += ["  \\definecolor{{{}}}{{HTML}}{{{}}}".format(k, v) for k, v in COLOURS.items()]
-    lines += ["  \\pgfplotsset{dltpanel/.style={width=0.33\\textwidth, height=5.2cm, y dir=reverse,",
-              "    symbolic y coords={" + ys + "}, ytick=data, enlarge y limits=0.05,",
+    lines += ["  \\pgfplotsset{dltaxes/.style={height=5.2cm,",
               "    tick label style={font=\\scriptsize, color=ink}, label style={font=\\scriptsize, color=ink},",
-              "    title style={font=\\footnotesize}, axis line style={axis}, tick style={draw=none},",
-              "    xmajorgrids, major grid style={draw=grid, line width=0.4pt}, axis x line*=bottom, axis y line*=left, y axis line style={draw=none},",
-              "    legend columns=2, legend style={at={(0.5,-0.2)}, anchor=north, font=\\scriptsize, draw=none, fill=none, text=ink, column sep=3pt},",
-              "    legend cell align=left}}",
+              "    title style={font=\\footnotesize}, axis line style={axis}, tick style={draw=none}, major grid style={draw=grid, line width=0.4pt},",
+              "    axis x line*=bottom, axis y line*=left, y axis line style={draw=none}, legend cell align=left}}",
+              "  \\pgfplotsset{dltpanel/.style={dltaxes, width=0.33\\textwidth, y dir=reverse, xmajorgrids,",
+              "    symbolic y coords={" + ys + "}, ytick=data, enlarge y limits=0.05,",
+              "    legend columns=2, legend style={at={(0.5,-0.2)}, anchor=north, font=\\scriptsize, draw=none, fill=none, text=ink, column sep=3pt}}}",
               "  \\begin{tikzpicture}",
               "    \\begin{axis}[dltpanel, name=pa, xbar stacked, bar width=5pt, xmin=0, xmax=100,",
               "      xlabel={selected pairs (\\%)}, title={(a) Peak lag (steps)}]"]
@@ -645,16 +743,17 @@ def figure():
         values = {d: 100 * sum(float(NB[d][k]) for k in keys) for d in DATASETS}
         lines.append("      \\addplot[fill={}, draw=white, line width=0.5pt] coordinates {{{}}};".format(colour, coords(values)))
     lines += ["      \\legend{" + ",".join("lag " + n for n, _, _ in LAG_CLASSES) + "}", "    \\end{axis}"]
-    lines += panel("b", "pa", "Weekly vs.\\ daily cycle", (CYCLE_ANCHOR, CYCLE_MODEL), ("anchor alone", "trained model"), ("seriesone", "seriestwo"), 5)
-    lines += panel("c", "pb", "Without neighbours or lags", (NEIGHBOURS, LAGS), ("w/o neighbours", "w/o lags"), ("seriesthree", "seriesfour"), 5)
+    lines += by_dataset_panel("b", "pa", "Without neighbours or lags", (NEIGHBOURS, LAGS),
+                              ("(o) w/o neighbours", "(p) w/o lags{,} $\\Lcal_{\\mathrm{lag}}$"), ("seriesthree", "seriesfour"), 5)
+    lines += by_lead_panel("c", "pb", "By lead time, $C \\ge 21$")
     lines += ["  \\end{tikzpicture}",
-              "  \\caption{What the neighbours, their lags and the cycle do on every dataset. (a) Peak lag, in steps, of the selected",
-              "  neighbour pairs (\\cref{eq:ccf}); one step is 5 minutes on PEMS, 10 on Weather and Solar, 15 on ETTm, an hour on ETTh,",
-              "  ECL and Traffic and a day on Exchange. (b) Mean change of the validation MSE over the four horizons when the shrunk",
-              "  weekly cycle of \\cref{eq:cycle} replaces the daily cycle, for the anchor alone and for the trained model (negative: the",
-              "  week is better). (c) Mean change of the validation MSE when \\model{} loses its neighbours, variant (o) of",
-              "  \\cref{tab:ablation}, or their lags, variant (p) (positive: the part helps). The rows of (b) and (c) are those of (a);",
-              "  the values are in \\cref{tab:datastats}.}",
+              "  \\caption{What the neighbours and their lags do. (a) Peak lag, in steps, of the selected neighbour pairs (\\cref{eq:ccf});",
+              "  one step is 5 minutes on PEMS, 10 on Weather and Solar, 15 on ETTm, an hour on ETTh, ECL and Traffic and a day on",
+              "  Exchange. (b) Mean change of the validation MSE over the four horizons when \\model{} loses its neighbours, variant (o) of",
+              "  \\cref{tab:ablation}, or their lags together with the loss that uses them, variant (p); the rows are those of (a), the",
+              "  values in \\cref{tab:datastats}. (c) The change by lead time on the eight datasets with at least 21 variables, the mean over",
+              "  them $\\pm$ its standard error, without the neighbours (o) and with the lags of the transfer (h) or of the loss (q) set to",
+              "  zero (\\cref{tab:leads}). Positive: the part helps.}",
               "  \\label{fig:analysis}",
               "\\end{figure*}"]
     write("figures/analysis.tex", lines)
@@ -724,7 +823,7 @@ def main():
          "Test results of \\model{} and of the variants (f) and (o) at every horizon on Solar and PEMS (look-back 96; "
          "lower is better; the lowest of the three in \\textbf{bold}). Avg.: the mean over the four horizons, as in "
          "\\cref{tab:main}.")
-    for make in (ablation, ablation_full, efficiency, efficiency_full, kappa_table, attention, sensitivity, robustness, datastats, figure):
+    for make in (ablation, ablation_full, leads, efficiency, efficiency_full, kappa_table, attention, sensitivity, robustness, datastats, figure):
         make()
     report()
     print("written")

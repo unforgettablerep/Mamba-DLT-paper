@@ -50,7 +50,7 @@ $-9999$. The standard loaders, and as far as we know those of the baselines, rea
 
 \Cref{tab:datastats} gives, for every dataset, the neighbours and peak lags of \cref{eq:ccf} and the weekly shares of
 \cref{eq:cycle}, computed on the training split before training (\texttt{scripts/neighbour\_check.py}), and the effects
-of the cycle and of the corrections on the validation error that \cref{fig:analysis} plots.
+of the cycle, of the corrections and of the neighbours on the validation error.
 
 \input{tables/datastats}
 
@@ -225,8 +225,7 @@ and the horizon. The default configuration leaves this path out.
 The baselines' numbers are copied from the tables of \cref{tab:baselines}; none was rerun. These papers select the
 learning rate, the width or the batch size per dataset or per group of datasets, and some train with other losses,
 whereas \model{} uses one configuration. The tuning budgets differ and are not all reported, so the tables do not show
-what tuning is worth to either side. \todo{fill the n/r cells from other published tables (e.g. the S-Mamba paper
-for Exchange) or leave them marked; add reruns with one configuration if they are made.}
+what tuning is worth to either side. Cells marked n/r are left open rather than filled from a further source.
 
 \section{Selection protocol}
 \label{app:selection}
@@ -261,14 +260,16 @@ on validation), ECL and ETTh2 (0.5\% each), and they hurt on Solar alone (0.3\%)
 \input{tables/kappa}
 
 \paragraph{What the ablation says about the configuration.} The ablation of \cref{tab:ablation} ran after the
-configuration was fixed. By the rule above, three variants would replace it: without the transfer (f, $-0.81$\%), the
-transfer at lag 0 (h, $-0.69$\%) and without the lag embeddings (g, $-0.09$\%). The transfer dates from the first
-version of the model, which had no mixer. In place of the mixer it lowers the validation MSE of the model without
-neighbours by $0.6 \pm 0.6$\% ((e) against (o)); beside the mixer, which reads the same windows, it raises it by $0.9
-\pm 0.4$\% (\model{} against (f)). Most of the harm comes with its lags: with every leader at lag 0, the transfer is
-neutral beside the mixer ((h) against (f), $+0.1 \pm 0.2$\%). \todo{authors: decide whether the transfer leaves the
-configuration or is replaced; the results of this draft are those of the configuration with it. Without it, the mean
-ranks in \cref{tab:main} would be 3.8 by MSE and 3.6 by MAE, with the lowest MSE on ECL, PEMS04 and PEMS07.}
+configuration was fixed, and we did not select again on it: \model{} keeps every use of the lags that this paper examines,
+and the ablation is the examination. By the rule above, four variants would replace it: without the transfer (f,
+$-0.81$\%), with one tap per pair at the peak lag (r, $-0.78$\%) or at lag 0 (h, $-0.69$\%), and without the lag
+embeddings (g, $-0.09$\%). The first three are level with one another: (r) and (h) differ from (f) by $0.0 \pm 0.2$ and
+$+0.1 \pm 0.2$\%. Hence a transfer beside the mixer brings nothing, and its kernels over many lags cost about 1\%. The
+transfer dates from the first version of the model, which had no mixer. In place of the mixer it lowers the validation MSE
+of the model without neighbours by $0.6 \pm 0.6$\% ((e) against (o)); beside the mixer, which reads the same windows, it
+raises it by $0.9 \pm 0.4$\% (\model{} against (f)). A forecaster built on these results would leave it out. Its mean ranks
+in \cref{tab:main} would be 3.8 by MSE and 3.6 by MAE, with the lowest MSE on ECL, PEMS04 and PEMS07;
+\cref{tab:full-a,tab:full-b} give its errors.
 
 \begin{table}[ht]
   \caption{The options of the ablation variants of \cref{tab:ablation} (\texttt{run.py} of the code); every other
@@ -287,7 +288,7 @@ ranks in \cref{tab:main} would be 3.8 by MSE and 3.6 by MAE, with the lowest MSE
     (e) & w/o mixer & \texttt{--dn\_backbone ci} (the transfer stays) \\
     (f) & w/o transfer & \texttt{--dn\_transfer none} \\
     (g) & w/o lag embeddings & \texttt{--dn\_mixer\_lags 0} \\
-    (h) & transfer at lag 0 & \texttt{--dn\_transfer lag0} \\
+    (h) & transfer at lag 0 & \texttt{--dn\_transfer lag0} (one tap per pair, at lag 0) \\
     (i) & random neighbours & \texttt{--dlt\_neighbours random} \\
     (j) & $+$ attention over all variables & \texttt{--dn\_global 1} \\
     (k) & w/o shrinkage & \texttt{--dn\_shrink 0} (the checkpoints of \model{}) \\
@@ -295,7 +296,9 @@ ranks in \cref{tab:main} would be 3.8 by MSE and 3.6 by MAE, with the lowest MSE
     (m) & w/o $\Lcal_{\mathrm{lag}}$ & \texttt{--lag\_loss 0} \\
     (n) & w/o supervision of $\hat{Y}^0$ & \texttt{--dn\_aux 0} \\
     (o) & w/o neighbours & \texttt{--dn\_backbone ci --dn\_transfer none} \\
-    (p) & w/o lags & \texttt{--dn\_mixer\_lags 0 --dn\_transfer lag0 --lag\_loss 0} \\
+    (p) & w/o lags and $\Lcal_{\mathrm{lag}}$ & \texttt{--dn\_mixer\_lags 0 --dn\_transfer lag0 --lag\_loss 0} \\
+    (q) & $\Lcal_{\mathrm{lag}}$ at lag 0 & \texttt{--lag\_loss\_lags zero} (the same pairs) \\
+    (r) & transfer at $d_{ij}$ only & \texttt{--dn\_transfer shift} (one tap per pair, at its peak lag) \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -303,8 +306,8 @@ ranks in \cref{tab:main} would be 3.8 by MSE and 3.6 by MAE, with the lowest MSE
 
 \section{Reproducibility}
 \label{app:reproducibility}
-The code will be released at \todo{anonymous repository URL}. One command trains, validates and tests one setting, and
-a script runs every horizon of every dataset:
+The code will be released with the paper. One command trains, validates and tests one setting, and a script runs every
+horizon of every dataset:
 \begin{verbatim}
   bash scripts/download_data.sh
   python run.py --dataset ETTh1 --pred_len 96 --device cuda  # one setting
@@ -322,13 +325,13 @@ cross-correlation of differences (\cref{eq:ccf}) and the kernels of the transfer
 a coefficient per pair and profile that depends on the input. The code of that study also has a variant that runs the
 kernels over the observed window continued by the forecast of a backbone, and LIFT~\citep{zhao2024lift} completes its
 shifted indicators with preliminary predictions. Reading preliminary forecasts beyond the window is therefore not
-claimed here. \todo{authors: does the DLT manuscript report that variant, and where?}
+claimed here.
 
-\paragraph{Added to its kernels.} The transfer of \cref{sec:corrections} applies the kernels to moves relative to the
-aligned step, $\bar{x}_j(T + h - \tau) - \bar{x}_j(T - \tau)$, instead of levels, splits them into an observed and a
-predicted part with a gain per step each, and starts from lag profiles with log-spaced onsets, where that code spaces
-the onsets evenly up to $0.6 L$. \todo{authors: confirm against the final version of the DLT manuscript that it contains
-none of the three; what it contains is cited, not claimed.}
+\paragraph{Where the transfer differs from that code.} The transfer of \cref{sec:corrections} applies the kernels to moves
+relative to the aligned step, $\bar{x}_j(T + h - \tau) - \bar{x}_j(T - \tau)$, where that code reads levels or first
+differences; it splits them into an observed and a predicted part with a gain per step each; and it starts from lag
+profiles with log-spaced onsets, where that code spaces the onsets evenly up to $0.6 L$. The ablation finds no gain from
+the transfer (\cref{sec:ablation}), so we claim none for these differences.
 
 \paragraph{New in this paper.} The closed-form anchor, the sparse delay-aware mixer, the lag-aligned form of
 CvLoss~\citep{ding2026cvloss} in \cref{eq:lagloss}, the lead-time shrinkage and the evaluation with one configuration.
@@ -337,8 +340,7 @@ CvLoss~\citep{ding2026cvloss} in \cref{eq:lagloss}, the lead-time shrinkage and 
 \label{app:full}
 \Cref{tab:full-a,tab:full-b} give the test errors of \model{} and of the variants without the transfer (f) and without the
 neighbours (o) at every horizon; the averages of \model{} are those of \cref{tab:main}. The baselines' results at every
-horizon are in their sources (\cref{tab:baselines}). \todo{add the strongest baselines at every horizon from their
-sources.}
+horizon are in their sources (\cref{tab:baselines}).
 
 \input{tables/full_a}
 \input{tables/full_b}
@@ -348,11 +350,23 @@ sources.}
 
 \paragraph{Ablation by dataset.} \Cref{tab:ablation-full} breaks \cref{tab:ablation} down. On ETT and Exchange every other
 variable is a neighbour, so the random neighbours of (i) are the same ones in another order, and the changes there are
-those of a second run: 0.3\% of the test MSE at the median of the 20 settings, and up to 12\%, on Exchange at 96 steps. The mixer alone, (f)
-against (o), lowers the validation MSE on the eight datasets with 21 or more variables by 6.8\% and the test MSE by 8.8\%,
-each on all 32 settings.
+those of a second run: 0.3\% of the test MSE at the median of the 20 settings, and up to 12\%, on Exchange at 96 steps.
+The mixer alone, (f) against (o), lowers the validation MSE on the eight datasets with 21 or more variables by 6.8\% and
+the test MSE by 8.8\%, each on all 32 settings.
 
 \input{tables/ablation_full}
+
+\paragraph{Error by lead time.} \Cref{tab:leads} scores the checkpoints again by lead time. (r) against (h) isolates the
+lag of the transfer: one tap per pair in both, at its peak lag or at lag 0. Over the led variables, where the lag shows a
+move that has been observed, it changes the validation MSE by at most 0.4\% on average, either way. Two datasets widen the
+standard errors on the right. On PEMS08 the led variables do better without the lags: from step 7 on, their validation MSE
+is 8 to 18\% lower with the transfer at lag 0 and 7 to 13\% lower without the transfer. On Weather the kernels over many
+lags do help, the one place where we find this. Three radiation variables are led there by up to 47 steps, through a
+correlation of 0.1 with the temperature of the logger. From step 7 on, their MSE is small, 0.03 to 0.05 on test. It is 3
+to 5\% higher on validation and 6 to 9\% on test without the transfer, 16 to 33\% on test with a single tap, (h) or (r),
+and two to four times as high on test without any neighbour (o).
+
+\input{tables/leads}
 
 \paragraph{Attention.} \Cref{tab:attention} gives the attention of the mixer behind \cref{sec:analysis}. A weight says what
 the mixer reads, not what it gains from it: without the lag embeddings (g), the errors are the same.
@@ -374,6 +388,6 @@ the model without neighbours almost as much. The lags bring no advantage under a
 \input{tables/robustness}
 
 \paragraph{Cost.} \Cref{tab:efficiency-full} gives the cost on Traffic and under a second protocol. The times are means
-over 100 steps after a warm-up. \todo{the baselines under the same protocol on the same card.}
+over 100 steps after a warm-up. The baselines were not timed.
 
 \input{tables/efficiency_full}

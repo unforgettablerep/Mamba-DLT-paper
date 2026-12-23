@@ -28,8 +28,7 @@ channel-independent, channel-dependent, cycle-based and state-space forecasters.
 tables with the same look-back; none was rerun (\cref{app:baselines}). The conditions are therefore not equal: the
 sources differ in tuning budget, most of them with settings chosen per dataset, and in the training loss, some
 evaluation code drops the last test batch~\citep{qiu2024tfb}, and a fixed look-back can favour some models over
-others~\citep{abdelmalak2025bias}. \todo{decide whether the strongest baselines are also rerun with one configuration,
-and say so here.}
+others~\citep{abdelmalak2025bias}.
 
 \paragraph{Implementation and selection.} \model{} is implemented in PyTorch and trained with
 Adam~\citep{kingma2015adam} at a learning rate of $3 \times 10^{-3}$ and a batch of 32. The rate rises linearly over the
@@ -52,7 +51,8 @@ lowest MAE on PEMS08, where its MSE is second to OLinear. By MSE it is third on 
 ETTh1, ETTm1, Solar and PEMS03, seventh on Weather, 7.8\% above TimeMixer++, and eighth on Traffic, 11.0\% above
 TimeFilter. The gap to the best result is widest on PEMS03, 15.7\% above GTR; on ETTh2 it is 10.8\%. Its mean rank over
 the thirteen datasets is 4.2 by MSE and 4.1 by MAE, taken on every dataset among the models that report it: twelve on
-eight datasets, eleven on PEMS and six on Exchange. Two caveats hold for every comparison: the baselines' numbers come
+eight datasets, eleven on PEMS and six on Exchange. Without the transfer, which raises the error (\cref{sec:ablation}), it
+would be 3.8 and 3.6. Two caveats hold for every comparison: the baselines' numbers come
 from published tables, with other tuning budgets, and those of \model{} from one run. Two GPU runs of an earlier
 configuration with the same seed differ in test MSE by 0.4\% per setting at the median and 2.0\% on average, and by up
 to 24\% on Exchange at 720 steps. A third holds on Weather, where the baselines, as far as we know, trained with the
@@ -67,10 +67,11 @@ eighth.
 
 \input{tables/ablation}
 
-\Cref{tab:ablation} changes one part at a time on all 52 settings (options in \cref{tab:ablation-options}); (o) and (p)
-remove the neighbours and the lags altogether, and (k) scores the checkpoints of \model{} without the weights by lead
-time. As in the selection of the configuration, the validation MSE decides (\cref{app:selection}). The standard errors
-take the datasets as the independent units, since the horizons of a dataset share their data.
+\Cref{tab:ablation} changes one part at a time on all 52 settings (options in \cref{tab:ablation-options}); (o) removes
+the neighbours altogether, (p) the lags together with the loss that uses them, and (k) scores the checkpoints of \model{}
+without the weights by lead time. The validation MSE decides, as in the selection of the configuration
+(\cref{app:selection}); the standard errors take the datasets as the independent units, since the horizons of a dataset
+share their data.
 
 \paragraph{What helps.} \emph{The anchor:} the validation MSE rises by 16.6\% without a cycle (d), by 8.3\% when the
 cycle and the linear map are learned from random values (a), and by 1.1\% when the anchor trains along (b). The daily
@@ -78,18 +79,18 @@ cycle (c) costs 5 to 12\% on ECL, Traffic, PEMS03 and PEMS07 and changes the oth
 validation (11.7\% worse) and test (5.4\% better) disagree. \emph{The neighbours:} without them (o), the validation and
 the test MSE both rise by 4.3\%. The gain comes from the eight datasets with 21 or more variables, 6.4\% on validation
 and on 31 of 32 settings; on ETT and Exchange, with 7 and 8 variables, neighbours make no clear difference
-(\cref{fig:analysis}c). Nearly all of it is the mixer's (e). \emph{The objective:} without the lag-aligned loss (m) the
-validation MSE rises by 1.3\% and the test MSE by 1.8\%, on 39 and 40 of the 52 settings. FreDF (l), the weights by lead
-time (k) and the supervision of the base forecast (n) add less.
+(\cref{fig:analysis}b). Nearly all of it is the mixer's (e). \emph{The objective:} without the lag-aligned loss (m) the
+validation MSE rises by 1.3\% and the test MSE by 1.8\%, on 39 and 40 of the 52 settings. FreDF (l), shrinkage (k) and
+base supervision (n) add less.
 
-\paragraph{What does not.} Without \emph{the transfer} (f) the validation MSE is $0.8 \pm 0.4$\% lower and the test MSE
-$1.4 \pm 0.6$\%, and with every leader at lag 0 (h) about as much. The \emph{lag embeddings} of the mixer (g) and
-attention over all variables on top of the neighbours (j) bring no measurable gain, and neighbours drawn at random (i) do
-on average as well as those of \cref{eq:ccf}, except on PEMS (1.4\% worse on validation, 1.0\% on test). Without any use of the
-lags (p) the errors change by $+0.3 \pm 0.5$\% on validation and $-0.3 \pm 0.6$\% on test: on these benchmarks the gain
-of \model{} comes from the anchor, the neighbours and the objective, not from modelling the lags. Whether the loss needs
-the lags or only the pairs is open. \todo{control: the loss on the same pairs at lag 0.} \todo{authors: the transfer fails
-the rule of \cref{app:selection}; decide there.}
+\paragraph{What the lags add.} \model{} uses the lags three times, and none of the three measurably lowers the error. With
+every lag at zero, the attention (g), the transfer (h) and the loss (q) change the validation MSE by $-0.1 \pm 0.1$, $-0.7
+\pm 0.5$ and $+0.1 \pm 0.1$\%: the loss needs the pairs, not their lags. The transfer is better left out: without it (f)
+the validation MSE is $0.8 \pm 0.4$\% lower and the test MSE $1.4 \pm 0.6$\%. Its kernels over many lags do the harm: one
+tap per pair is level with no transfer, at the peak lag (r) as at lag 0 (h), and these two, which differ by the lag alone,
+are $0.1 \pm 0.1$\% apart. Without the lags and the loss (p) the errors change by $+0.3 \pm 0.5$\% on validation and $-0.3
+\pm 0.6$\% on test. The choice of the variables matters little too: attention over all of them on top of the neighbours (j)
+brings no gain, and random neighbours (i) cost 1.4\% on PEMS (1.0\% on test) but nothing measurable on average.
 
 \subsection{Analysis}
 \label{sec:analysis}
@@ -102,14 +103,21 @@ the rule of \cref{app:selection}; decide there.}
 Exchange. The positive lags on PEMS are mostly one to three steps of 5 minutes, so the observed part of a leader's move
 reaches only the first steps of a horizon of 12 to 96. On ETT the correlations at the peak are weak (a mean $|\rho|$ of
 0.17 to 0.29) and the positive lags spread up to 48 steps, which reads as the noise of a maximum over 49 lags. The mixer
-does tell lagged neighbours apart: on eleven of the twelve datasets that have them, one receives 1.2 to 2.0 times the
-attention of a neighbour at lag 0 (\cref{tab:attention}), but by (g) this does not lower the error. The core token takes
-32 to 51\% of the attention on ECL, Traffic, Solar and PEMS, which may be why the choice of the neighbours matters little.
+does tell lagged neighbours apart, giving them 1.2 to 2.0 times the attention of a neighbour at lag 0 on eleven of twelve
+datasets (\cref{tab:attention}), but by (g) this does not lower the error. The core token takes 32 to 51\% of the attention
+on ECL, Traffic, Solar and PEMS, which may be why the choice of the neighbours matters little.
+
+\paragraph{When the neighbours help.} At lead $h$, the move of a leader has been observed only if its peak lag is at least
+$h$. If observed moves were what the neighbours contribute, their gain would be largest at the first steps. It grows instead
+(\cref{fig:analysis}c): on the eight datasets with at least 21 variables, removing the neighbours raises the validation MSE
+by 3.6\% at the first step and by 8.6\% at steps 25 to 48. Zero lags in the transfer or the loss change it by $-0.9$ to
+$+0.3$\% up to step 96, and raise it by at most 0.1\% on average over the variables with an observed leader
+(\cref{tab:leads}). The exception is Weather, where the transfer helps three such variables (\cref{app:further}).
 
 \paragraph{The weekly cycle.} The weekly shares $b_i$ of \cref{eq:cycle} are near 1 on ECL, Traffic and PEMS (medians
 0.87 to 0.99), about one half on ETT and 0 on Weather, Solar and Exchange. On the first group the shrunk week lowers the
 validation MSE of the anchor by 19 to 44\% against the daily cycle; elsewhere it changes it by less than 2\%
-(\cref{fig:analysis}b). Training makes up for part of the difference.
+(\cref{tab:datastats}). Training makes up for part of the difference.
 
 \paragraph{The corrections and their shrinkage.} The trained model lowers the validation MSE of its anchor by 7.8\% on
 average and on 49 of the 52 settings (\cref{tab:datastats}): most on Solar (17.8\%) and PEMS07 (16.8\%), least on ETTh1
@@ -121,7 +129,7 @@ average and 3.0\% at the longest horizons.
 \paragraph{Cost.} With the 883 variables of PEMS07, a training step takes 50 ms and 2.3 GB (\cref{tab:efficiency}); from
 200 variables on, both grow about linearly in $C$. Attention over all variables adds 35\% to the time, and with every
 variable as a lagged neighbour the model no longer fits into 24 GB at 400 variables. Neighbours are not free: without
-them a step takes 9 ms and 0.4 GB. \todo{the baselines on the same card.}
+them a step takes 9 ms and 0.4 GB. We did not time the baselines on this card.
 
 \paragraph{Robustness and sensitivity.} On perturbed test windows (\cref{tab:robustness}), the 3.7\% by which \model{}
 beats (o), the model without neighbours, shrink to 3.4\% under noise of $\sigma = 0.2$ and to 2.5\% with half of the
