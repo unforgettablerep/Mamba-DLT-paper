@@ -1,61 +1,73 @@
 \section{Introduction}
 \label{sec:intro}
 
-Multivariate long-term forecasting predicts the next $H$ steps of $C$ related series from their last $T$ steps. How
-much of the other variables' windows should the forecast of one variable use? A channel-independent (CI) model reads
-the window of that variable only~\citep{nie2023patchtst}. Its weights may be shared, so that all variables take part in
-training, but what the others have just done does not reach the forecast. A channel-dependent (CD) model reads their
-windows too, for example by attention over variate tokens~\citep{liu2024itransformer} or through a core pooled from all
-variables~\citep{han2024softs}. CD models have more capacity and are less robust when the distribution
-drifts~\citep{han2024capacity}; which kind forecasts better depends on how strongly the variables of a dataset depend on
-each other and on the length of the look-back~\citep{abdelmalak2025bias}.
+A rise in traffic flow at an upstream sensor may precede a similar rise downstream.
+Suppose the delay is three steps and the latest observation is at time $T$.
+For a downstream forecast at $T+2$, the corresponding upstream reading at $T-1$ is already available.
+For a forecast at $T+5$, the corresponding reading at $T+2$ must itself be predicted.
+This example raises two questions.
+How much does a target series benefit from access to other series, and how much does it gain from modelling their
+delays explicitly?
 
-When one variable leads another, the answer also depends on the lead time. Suppose, as an illustration, that sensor $i$
-tends to repeat what sensor $j$ recorded three steps earlier, and that the forecast is made at step $T$. For $i$ at $T +
-2$, the moves of $j$ that matter run from $T - 3$ to $T - 1$, and all of them have been observed. For $i$ at $T + 5$,
-they run from $T - 3$ to $T + 2$, and the last two steps have to be forecast first. The relation is a regularity of past
-data, not a certainty about the next steps.
+The first question concerns which observations enter the forecast.
+A channel-independent model can share parameters across variables, yet it predicts each variable from its own
+history alone~\citep{nie2023patchtst}.
+A channel-dependent model can also use recent observations of other variables, for example through attention over
+variate tokens~\citep{liu2024itransformer} or a shared core token~\citep{han2024softs}.
+Access to these observations can help when variables are strongly related, but the relationships may change under
+distribution shift~\citep{han2024capacity}.
+The relative performance of the two approaches also depends on the length of the observed
+history~\citep{abdelmalak2025bias}.
 
-Attention over variate tokens may learn such relations, since a token holds a whole window, but it has no explicit
-parameter for the lag. Lag-aware models have one. LIFT~\citep{zhao2024lift} estimates for every window which variables
-lead and by how many steps, shifts each of them by its leading step, completes it with preliminary predictions and
-refines the forecast with the result; VCformer~\citep{yang2024vcformer} aggregates the correlations of queries and keys
-over many lags into attention scores. Two questions follow: how to combine what a neighbour tells at several lags when
-part of it is observed and part is itself a forecast, and how much weight such corrections deserve at long lead times.
+The second question concerns how the model uses that history.
+Attention over entire windows can capture a delayed association without assigning it a specific lag.
+Other methods represent delays explicitly.
+VCformer aggregates query--key correlations across lags to compute attention scores~\citep{yang2024vcformer}.
+LIFT estimates a leading lag for each selected series in each window, shifts the series accordingly and fills
+the resulting gaps with preliminary forecasts~\citep{zhao2024lift}.
+Comparing either method with a channel-independent baseline changes both access to other series and the treatment
+of time, leaving the contribution of explicit lags unclear.
 
-We present \model{}, which corrects a fixed forecaster (\cref{fig:arch}). Its \emph{anchor} is fitted in closed form on
-the training split and not trained further: a cycle per variable and, on what the cycle leaves, a ridge regression that
-predicts the normalised horizon from the normalised window. A \emph{shared MLP} corrects the anchor from the variable's
-own window. Two more corrections use other variables, through neighbours that are also fixed on the training split: for
-every pair of variables we take the peak of the absolute cross-correlation of their first differences over the lags $0,
-\ldots, L$, and every variable keeps the $k$ others with the highest peaks and the lags of these peaks, which may be 0.
-In the \emph{sparse delay-aware mixer}, every variable attends to itself, to its neighbours, whose keys and values carry
-an embedding of the bucket of their peak lag, and to a core token that pools all variables. Anchor, MLP and mixer give a
-preliminary forecast. The \emph{forward lead-lag transfer}, built on the distributed-lag kernels
-of~\citet{anonymous2026dlt}, moves every variable as its neighbours moved over the same span at earlier positions, read
-from their windows up to $T$ and from their preliminary forecasts after it; its kernels combine shared lag profiles with
-coefficients that depend on the current windows. In training, a loss aligns the errors of the same pairs at their peak
-lags.
+To separate these effects, we introduce \model{} (\cref{fig:arch}).
+We first fit a seasonal cycle for each variable and a shared ridge regression on the normalised residuals.
+Together they form a fixed forecast, which we call the \emph{anchor}.
+A shared multilayer perceptron corrects the anchor using only the target's own history.
+We then add two cross-variable corrections that use the same neighbours.
+For each target, we select the series with the strongest absolute cross-correlations between first differences
+over a range of non-negative lags.
+We estimate these relationships on the training split and retain the peak lag for each pair, including peaks at zero.
 
-The outputs of the three corrections start at zero, so the first forecast is the anchor's: a starting point, not a
-guarantee, since 3 of the 52 settings end with a higher validation error than the anchor. At inference, the corrections
-at lead time $h$ are multiplied by $w(h) = n/(n+\kappa)$ with $n = N/h$, about the number of $h$-step spans of the $N$
-training steps that do not overlap, so they weigh less at long lead times and on short datasets. Our contributions are:
+The first correction uses a \emph{sparse delay-aware mixer} to combine the target's history with those of its
+neighbours and a core token pooled across all variables.
+Each neighbour's key and value encode its peak lag.
+The second correction, the \emph{forward lead-lag transfer}, combines changes in neighbouring series across multiple
+lags using input-dependent kernels~\citep{anonymous2026dlt}.
+For a lag $\tau$, the change relevant to lead time $h$ ends at $T+h-\tau$.
+When $h \leq \tau$, the entire change is observable.
+Otherwise, the transfer uses the preliminary forecast from the anchor, the perceptron and the mixer to complete the
+neighbour's trajectory.
+
+We evaluate one configuration on 13 datasets at four horizons each, with one run per setting.
+The corrections reduce validation MSE relative to the anchor in 49 of 52 settings, by 7.8\% on average across all 52.
+Removing both cross-variable corrections raises validation MSE by 6.4\% on the eight datasets with at least 21
+variables and by 0.9\% on the remaining five.
+Yet removing the transfer alone lowers validation MSE by 0.8\% overall.
+On 12 of the 13 datasets, most selected pairs peak at lag zero, limiting the scope for exploiting a positive
+delay (\cref{sec:analysis}).
+
+Our contributions are as follows.
 \begin{itemize}
-  \item \textbf{A closed-form anchor}, fixed in training: a ridge regression on the residual of a cycle that keeps, of
-  every variable's weekly deviation from its daily profile, the share that repeats between odd and even training weeks
-  (\cref{sec:anchor}).
-  \item \textbf{Lag-aware corrections on one neighbour graph}: the same pairs and peak lags mark the keys and values of
-  a sparse mixer, select the sources of a transfer with input-dependent multi-lag kernels over observed and preliminary
-  moves, and align the errors in the loss (\cref{sec:corrections,sec:objective}). An ablation of every part tells what
-  they are worth: the neighbours and the loss lower the error, the explicit lags do not (\cref{sec:ablation}).
-  \item \textbf{Shrinkage of the corrections by lead time}, with one constant $\kappa$ for all datasets; under the
-  Gaussian model of \cref{prop:shrink}, the weighted correction is a posterior mean (\cref{sec:shrinkage}).
+  \item Our closed-form anchor weights weekly deviations from the daily cycle by their reproducibility across odd
+  and even training weeks (\cref{sec:anchor}). All corrections start at zero.
+  \item We use one neighbour graph for attention, transfer and a loss that aligns neighbouring forecast errors
+  (\cref{sec:corrections,sec:objective}). We ablate each component across all 52 settings (\cref{sec:ablation}).
+  \item At inference, we shrink corrections towards the anchor as lead time increases (\cref{sec:shrinkage}).
+  The weight uses the number of non-overlapping training spans and one shared constant.
+  Under the Gaussian assumptions of \cref{prop:shrink}, the weighted correction is a posterior mean.
 \end{itemize}
 
-We evaluate \model{} on thirteen benchmarks at four horizons each, with one set of hyperparameters, one run per setting,
-and the published results of eleven baselines (\cref{sec:setup}). Averaged over the horizons, it has the lowest MSE and
-MAE on PEMS04 and PEMS07 and the lowest MAE on PEMS08 of the eleven models with results there; by MSE it is eighth on
-Traffic and seventh on Weather of twelve (\cref{sec:main-results}). The final cycle, attention and data rules were
-chosen by validation error, but early versions of the model were judged by test error, so the test periods are
-development data (\cref{app:selection}).
+On PEMS04 and PEMS07, \model{} achieves lower horizon-averaged MSE and MAE than all ten baselines with
+published results on both datasets (\cref{sec:main-results}).
+Its MSE ranks eighth of twelve on Traffic and seventh on Weather.
+These comparisons are descriptive. Baseline results come from published tables with differing tuning budgets,
+and test errors informed early design decisions (\cref{app:selection}).
