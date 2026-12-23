@@ -1,34 +1,36 @@
-% Table 4 (appendix), written by tables/src/make_tables.py from neighbours.tsv (scripts/neighbour_check.py of
+% neighbours, cycles and corrections by dataset, written by tables/src/make_tables.py from neighbours.tsv (scripts/neighbour_check.py of
 % the code) and the validation MSE of the runs.
-\begin{table}[ht]
+\begin{table}[!ht]
 \caption{Neighbours, cycle and corrections per dataset. Lag $> 0$: share of the selected pairs whose peak lag is
 above 0; Lag: the mean peak lag of all selected pairs, in minutes; $|\rho|$: mean absolute cross-correlation of the
 differences of the selected pairs at their peak lag; $b_i$: median (quartiles) over the variables of the weekly
-share of \cref{eq:cycle}. The last three columns are mean relative changes of the validation MSE over the four
+share of \cref{eq:cycle}. The last five columns are mean relative changes of the validation MSE over the four
 horizons (\%): the shrunk weekly cycle against the daily cycle, for the anchor alone and for the trained model
-(\cref{fig:analysis}b), and the trained model against its anchor (\cref{fig:analysis}c). A grey dash: the daily cycle still to be run.}
+(\cref{fig:analysis}b), the trained model against its anchor, and the variants without the neighbours (o) and without
+the lags (p) against \model{} (\cref{fig:analysis}c).}
 \label{tab:datastats}
 \centering
-\small
-\begin{tabular}{lrrrrrlrrr}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrrrlrrrrr}
 \toprule
- & & & \multicolumn{3}{c}{Neighbours} & & \multicolumn{2}{c}{Week vs.\ day} & Model vs. \\
-\cmidrule(lr){4-6} \cmidrule(lr){8-9}
-Dataset & $C$ & Step (min) & Lag $> 0$ & Lag (min) & $|\rho|$ & $b_i$ & Anchor & Model & anchor \\
+ & & & \multicolumn{3}{c}{Neighbours} & & \multicolumn{2}{c}{Week vs.\ day} & Model vs. & \multicolumn{2}{c}{Without} \\
+\cmidrule(lr){4-6} \cmidrule(lr){8-9} \cmidrule(lr){11-12}
+Dataset & $C$ & Step (min) & Lag $> 0$ & Lag (min) & $|\rho|$ & $b_i$ & Anchor & Model & anchor & neighb. & lags \\
 \midrule
-ETTh1 & 7 & 60 & 57\% & 801 & 0.23 & 0.46 (0.23--0.62) & $-$0.2 & 0.0 & $-$1.3 \\
-ETTh2 & 7 & 60 & 33\% & 544 & 0.29 & 0.53 (0.26--0.69) & +0.8 & +1.0 & $-$0.1 \\
-ETTm1 & 7 & 15 & 43\% & 128 & 0.17 & 0.51 (0.19--0.63) & $-$0.1 & $-$0.1 & $-$6.7 \\
-ETTm2 & 7 & 15 & 33\% & 119 & 0.22 & 0.56 (0.25--0.69) & +1.6 & +2.0 & $-$2.2 \\
-Weather & 21 & 10 & 18\% & 12 & 0.45 & 0.00 (0.00--0.20) & \tbd & \tbd & $-$9.3 \\
-ECL & 321 & 60 & 24\% & 326 & 0.62 & 0.95 (0.89--0.99) & $-$23.3 & $-$6.9 & $-$7.1 \\
-Traffic & 862 & 60 & 2\% & 10 & 0.68 & 0.99 (0.98--0.99) & $-$19.1 & $-$4.9 & $-$7.2 \\
-Exchange & 8 & 1440 & 0\% & 0 & 0.32 & 0.00 (0.00--0.10) & 0.0 & +0.1 & $-$4.5 \\
-Solar & 137 & 10 & 28\% & 5 & 0.23 & 0.00 (0.00--0.01) & 0.0 & $-$0.2 & $-$17.8 \\
-PEMS03 & 358 & 5 & 19\% & 1 & 0.40 & 0.95 (0.93--0.96) & $-$43.7 & $-$9.9 & $-$10.2 \\
-PEMS04 & 307 & 5 & 23\% & 6 & 0.21 & 0.87 (0.80--0.92) & $-$31.7 & $-$1.5 & $-$9.3 \\
-PEMS07 & 883 & 5 & 20\% & 2 & 0.46 & 0.95 (0.92--0.97) & $-$30.7 & $-$8.9 & $-$16.8 \\
-PEMS08 & 170 & 5 & 40\% & 13 & 0.29 & 0.90 (0.83--0.94) & $-$18.6 & $-$0.7 & $-$8.3 \\
+ETTh1 & 7 & 60 & 57\% & 801 & 0.23 & 0.46 (0.23--0.62) & $-$0.2 & 0.0 & $-$1.3 & $-$0.1 & $-$0.4 \\
+ETTh2 & 7 & 60 & 33\% & 544 & 0.29 & 0.53 (0.26--0.69) & +0.8 & +1.0 & $-$0.1 & $-$1.5 & $-$0.9 \\
+ETTm1 & 7 & 15 & 43\% & 128 & 0.17 & 0.51 (0.19--0.63) & $-$0.1 & $-$0.1 & $-$6.7 & +3.5 & +0.4 \\
+ETTm2 & 7 & 15 & 33\% & 119 & 0.22 & 0.56 (0.25--0.69) & +1.6 & +2.0 & $-$2.2 & $-$1.1 & $-$0.3 \\
+Weather & 21 & 10 & 18\% & 12 & 0.45 & 0.00 (0.00--0.20) & +0.7 & +0.3 & $-$9.3 & +6.3 & +0.9 \\
+ECL & 321 & 60 & 24\% & 326 & 0.62 & 0.95 (0.89--0.99) & $-$23.3 & $-$6.9 & $-$7.1 & +5.2 & +1.6 \\
+Traffic & 862 & 60 & 2\% & 10 & 0.68 & 0.99 (0.98--0.99) & $-$19.1 & $-$4.9 & $-$7.2 & +4.1 & $-$1.1 \\
+Exchange & 8 & 1440 & 0\% & 0 & 0.32 & 0.00 (0.00--0.10) & 0.0 & +0.1 & $-$4.5 & +3.6 & $-$2.0 \\
+Solar & 137 & 10 & 28\% & 5 & 0.23 & 0.00 (0.00--0.01) & 0.0 & $-$0.2 & $-$17.8 & +5.3 & +2.0 \\
+PEMS03 & 358 & 5 & 19\% & 1 & 0.40 & 0.95 (0.93--0.96) & $-$43.7 & $-$9.9 & $-$10.2 & +7.4 & +2.8 \\
+PEMS04 & 307 & 5 & 23\% & 6 & 0.21 & 0.87 (0.80--0.92) & $-$31.7 & $-$1.5 & $-$9.3 & +7.3 & +0.5 \\
+PEMS07 & 883 & 5 & 20\% & 2 & 0.46 & 0.95 (0.92--0.97) & $-$30.7 & $-$8.9 & $-$16.8 & +14.4 & +3.7 \\
+PEMS08 & 170 & 5 & 40\% & 13 & 0.29 & 0.90 (0.83--0.94) & $-$18.6 & $-$0.7 & $-$8.3 & +1.4 & $-$3.5 \\
 \bottomrule
 \end{tabular}
 \end{table}

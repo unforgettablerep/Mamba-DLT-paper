@@ -1,0 +1,46 @@
+% robustness, written by tables/src/make_tables.py from robustness.tsv.
+\begin{table}[!ht]
+\caption{Perturbed test windows, without training again: Gaussian noise of standard deviation $\sigma$ on the
+standardised values; values missing with probability $p$, filled with the last value before them; variables missing for
+the whole window with probability $p$, filled with their training mean; the clock of every variable late by 0 to $s$
+steps, drawn at random. The targets stay clean. Left: mean relative change of the test MSE against the clean windows over
+the 52 settings (\%), for failed variables also over the variables that did not fail. Right: the test MSE of \model{}
+against that of (o), without the neighbours, and of (p), without the lags, on the same windows (\%; negative: \model{} is
+better).}
+\label{tab:robustness}
+\centering
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{Change against clean windows} & \multicolumn{2}{c}{\model{} against} \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-7}
+Perturbation & Level & \model{} & (o) & (p) & (o) & (p) \\
+\midrule
+None & & 0.0 & 0.0 & 0.0 & $-$3.7 & +0.4 \\
+\midrule
+Noise, $\sigma$ & 0.1 & +0.9 & +1.1 & +1.4 & $-$3.8 & $-$0.1 \\
+ & 0.2 & +4.4 & +4.1 & +5.2 & $-$3.4 & $-$0.3 \\
+ & 0.3 & +10.4 & +8.7 & +11.3 & $-$2.2 & $-$0.3 \\
+ & 0.5 & +29.5 & +22.2 & +29.4 & +2.0 & +0.5 \\
+\midrule
+Missing values, $p$ & 0.1 & +0.4 & +0.5 & +0.7 & $-$3.8 & +0.1 \\
+ & 0.2 & +1.3 & +1.3 & +1.6 & $-$3.7 & +0.1 \\
+ & 0.3 & +2.7 & +2.5 & +3.1 & $-$3.4 & 0.0 \\
+ & 0.5 & +8.5 & +7.0 & +9.0 & $-$2.5 & $-$0.1 \\
+\midrule
+Failed variables, $p$ & 0.1 & +66.1 & +63.4 & +65.9 & $-$1.7 & +0.6 \\
+ & 0.2 & +130.9 & +126.1 & +130.7 & $-$0.7 & +0.7 \\
+ & 0.3 & +196.9 & +190.2 & +196.6 & +0.1 & +0.8 \\
+ & 0.5 & +324.9 & +315.6 & +325.1 & +0.9 & +0.8 \\
+\quad the other variables & 0.1 & +0.9 & 0.0 & +0.6 & & \\
+ & 0.2 & +1.8 & 0.0 & +1.2 & & \\
+ & 0.3 & +2.7 & 0.0 & +1.9 & & \\
+ & 0.5 & +4.7 & 0.0 & +3.4 & & \\
+\midrule
+Delayed clocks, $s$ & 1 & +3.5 & +3.1 & +3.7 & $-$3.3 & +0.2 \\
+ & 2 & +10.0 & +8.3 & +10.0 & $-$2.6 & +0.2 \\
+ & 4 & +26.4 & +21.8 & +26.3 & $-$1.4 & +0.1 \\
+ & 8 & +58.4 & +50.9 & +58.4 & $-$0.5 & +0.1 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -47,7 +47,8 @@ training steps that do not overlap, so they weigh less at long lead times and on
   (\cref{sec:anchor}).
   \item \textbf{Lag-aware corrections on one neighbour graph}: the same pairs and peak lags mark the keys and values of
   a sparse mixer, select the sources of a transfer with input-dependent multi-lag kernels over observed and preliminary
-  moves, and align the errors in the loss (\cref{sec:corrections,sec:objective}).
+  moves, and align the errors in the loss (\cref{sec:corrections,sec:objective}). An ablation of every part tells what
+  they are worth: the neighbours and the loss lower the error, the explicit lags do not (\cref{sec:ablation}).
   \item \textbf{Shrinkage of the corrections by lead time}, with one constant $\kappa$ for all datasets; under the
   Gaussian model of \cref{prop:shrink}, the weighted correction is a posterior mean (\cref{sec:shrinkage}).
 \end{itemize}

@@ -2,7 +2,7 @@
 %% the 2027 style file once that is published: the class options and commands are the same from year to year).
 %% Build: latexmk -pdf main.tex   (or pdflatex, bibtex, pdflatex, pdflatex)
 %% The results come from the GPU runs in tables/src (python3 tables/src/make_tables.py writes the tables and Figure 2);
-%% a grey dash (\tbd) marks a cell not run yet, and \todo the text still to write.
+%% \todo marks what is still open.
 
 \documentclass{article}
 
@@ -40,7 +40,6 @@
 % ------------------------------------------------------------------ notation and draft macros
 \newcommand{\model}{DLTNet}                                  % rename the method here
 \newcommand{\todo}[1]{{\color{red}[TODO: #1]}}               % for the authors; none may remain in the submission
-\newcommand{\tbd}{{\color{gray}--}}                          % a result cell that is still blank
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\N}{\mathcal{N}}
 \newcommand{\Lcal}{\mathcal{L}}
@@ -82,10 +81,12 @@
   all variables; a distributed-lag transfer carries over the moves of the neighbours, observed within the window and
   taken from the model's own preliminary forecasts beyond it. The anchor stays fixed in training, the outputs of the
   corrections start at zero, and at inference they weigh less the longer the lead time. One set of model and training
-  hyperparameters serves all thirteen benchmarks; the cycle length, the neighbours and the anchor's coefficients are
-  computed for each dataset. Averaged over four horizons, \model{} has a lower MSE and MAE on PEMS04 and PEMS07 than the
-  ten baselines with published results there. Together, the three corrections lower
-  the validation MSE of the anchor by 7.8\% on average over 52 settings, and on 49 of these.
+  hyperparameters serves all thirteen benchmarks. Averaged over four horizons, \model{} has a lower MSE and MAE on
+  PEMS04 and PEMS07 than the ten baselines with published results there, and the corrections lower the validation MSE of
+  the anchor by 7.8\% on average over 52 settings. An ablation on all settings credits the anchor, the neighbours in the
+  mixer (without neighbours the error rises by 4.3\%) and a loss that aligns the errors of neighbouring variables. The
+  explicit lags bring no measurable gain: most selected pairs peak at lag 0, and the transfer raises the error by about
+  1\%.
 \end{abstract}
 
 \input{sections/introduction}

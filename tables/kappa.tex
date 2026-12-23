@@ -1,0 +1,19 @@
+% the curve of kappa, written by tables/src/make_tables.py from kappa_v4.tsv.
+\begin{table}[!ht]
+\caption{The shrinkage constant $\kappa$ of \cref{eq:shrink}: mean relative change of the MSE against no shrinkage
+($\kappa = 0$) over the 52 settings (\%), and the number of settings with a lower MSE. The checkpoints are those of
+\model{}, chosen with $\kappa = 15$, and are only scored again.}
+\label{tab:kappa}
+\centering
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+$\kappa$ & 5 & 10 & 15 & 20 & 30 & 50 \\
+\midrule
+Validation & $-$0.22 & $-$0.32 & $-$0.37 & $-$0.39 & $-$0.38 & $-$0.29 \\
+\quad settings with a lower MSE & 43 & 43 & 43 & 43 & 41 & 38 \\
+Test & $-$0.59 & $-$0.95 & $-$1.19 & $-$1.37 & $-$1.60 & $-$1.82 \\
+\quad settings with a lower MSE & 52 & 51 & 51 & 49 & 46 & 44 \\
+\bottomrule
+\end{tabular}
+\end{table}

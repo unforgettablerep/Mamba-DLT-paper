@@ -1,0 +1,34 @@
+% the cost, second part, written by tables/src/make_tables.py from efficiency.tsv.
+\begin{table}[!ht]
+\caption{Cost, continued. Top: Traffic with its first 100, 200 and 400 variables and with all 862, as in
+\cref{tab:efficiency}. Bottom: \model{} at a batch of 16, the protocol of a benchmark framework (10 epochs, seed
+2023): parameters, those that are trained, the time of a training step and of the forward pass of a test batch, the peak
+memory in training, and the test MSE of that run.}
+\label{tab:efficiency-full}
+\centering
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & \multicolumn{4}{c}{Time per step (ms)} & \multicolumn{4}{c}{Peak memory (GB)} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9}
+Traffic, $C$ & 100 & 200 & 400 & 862 & 100 & 200 & 400 & 862 \\
+\midrule
+\model{} ($k = 8$) & 13.1 & 14.2 & 27.9 & 52.6 & 0.29 & 0.55 & 1.07 & 2.26 \\
+(j) $+$ attention over all & 13.7 & 16.5 & 31.2 & 67.6 & 0.33 & 0.62 & 1.21 & 2.56 \\
+all variables as neighbours & 56.1 & 161.5 & OOM & OOM & 1.98 & 7.65 & OOM & OOM \\
+(o) w/o neighbours & 4.3 & 4.9 & 7.5 & 12.1 & 0.06 & 0.11 & 0.19 & 0.39 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.8em}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Batch 16 & $C$ & $H$ & Parameters & Trained & Step (ms) & Test batch (ms) & Memory (GB) & Test MSE \\
+\midrule
+ETTm1 & 7 & 96 & 0.94M & 0.93M & 10.7 & 2.5 & 0.04 & 0.302 \\
+Weather & 21 & 96 & 0.96M & 0.93M & 8.6 & 2.4 & 0.06 & 0.153 \\
+ECL & 321 & 336 & 1.16M & 1.07M & 19.0 & 4.0 & 0.63 & 0.163 \\
+PEMS08 & 170 & 12 & 1.24M & 0.89M & 12.8 & 3.3 & 0.25 & 0.072 \\
+\bottomrule
+\end{tabular}
+\end{table}

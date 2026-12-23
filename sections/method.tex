@@ -165,9 +165,9 @@ them that do not overlap~\citep{valkanov2003,boudoukh2008myth}: at $h = 720$, th
 \end{proposition}
 The proof is the conjugate Gaussian update (\cref{app:derivations}). It assumes that the
 $n_h$ spans are independent, and what it makes a posterior mean is the weighted correction, not the weight. One $\kappa$
-for all datasets further assumes the same $\nu / \eta^2$ on them. We use $\kappa = 15$ \todo{confirm on the validation splits of the final
-runs, \texttt{scripts/shrink\_check.py}}. The weights are not applied in training, where the network would only learn
-corrections larger by $1 / w(h)$.
+for all datasets further assumes the same $\nu / \eta^2$ on them. We use $\kappa = 15$; on the validation splits every
+value from 10 to 30 does nearly as well (\cref{sec:analysis}). The weights are not applied in training, where the network
+would only learn corrections larger by $1 / w(h)$.
 
 \subsection{Training objective}
 \label{sec:objective}
