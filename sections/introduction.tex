@@ -52,6 +52,7 @@ The corrections reduce validation MSE relative to the anchor in 49 of 52 setting
 Removing both cross-variable corrections raises validation MSE by 6.4\% on the eight datasets with at least 21
 variables and by 0.9\% on the remaining five.
 Yet removing the transfer alone lowers validation MSE by 0.8\% overall.
+Setting the lags to zero in the attention, the transfer or the loss raises it by at most 0.1\%.
 On 12 of the 13 datasets, most selected pairs peak at lag zero, limiting the scope for exploiting a positive
 delay (\cref{sec:analysis}).
 

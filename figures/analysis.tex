@@ -1,5 +1,5 @@
-% Figure 2, written by tables/src/make_tables.py from neighbours.tsv, results_gpu_v4.tsv and results_gpu_v5.tsv;
-% the values of (b) and (c) are also in Table tab:datastats of the appendix.
+% Figure 2, written by tables/src/make_tables.py from neighbours.tsv, results_gpu_v4.tsv, results_gpu_v5.tsv and leads.tsv;
+% the values of (b) are also in Table tab:datastats and those of (c) in Table tab:leads of the appendix.
 \begin{figure*}[t]
   \centering
   \definecolor{lagzero}{HTML}{D9D9D9}
@@ -13,13 +13,13 @@
   \definecolor{ink}{HTML}{666666}
   \definecolor{grid}{HTML}{E7E7E7}
   \definecolor{axis}{HTML}{C2C2C2}
-  \pgfplotsset{dltpanel/.style={width=0.33\textwidth, height=5.2cm, y dir=reverse,
-    symbolic y coords={ETTh1,ETTh2,ETTm1,ETTm2,Weather,ECL,Traffic,Exchange,Solar,PEMS03,PEMS04,PEMS07,PEMS08}, ytick=data, enlarge y limits=0.05,
+  \pgfplotsset{dltaxes/.style={height=5.2cm,
     tick label style={font=\scriptsize, color=ink}, label style={font=\scriptsize, color=ink},
-    title style={font=\footnotesize}, axis line style={axis}, tick style={draw=none},
-    xmajorgrids, major grid style={draw=grid, line width=0.4pt}, axis x line*=bottom, axis y line*=left, y axis line style={draw=none},
-    legend columns=2, legend style={at={(0.5,-0.2)}, anchor=north, font=\scriptsize, draw=none, fill=none, text=ink, column sep=3pt},
-    legend cell align=left}}
+    title style={font=\footnotesize}, axis line style={axis}, tick style={draw=none}, major grid style={draw=grid, line width=0.4pt},
+    axis x line*=bottom, axis y line*=left, y axis line style={draw=none}, legend cell align=left}}
+  \pgfplotsset{dltpanel/.style={dltaxes, width=0.33\textwidth, y dir=reverse, xmajorgrids,
+    symbolic y coords={ETTh1,ETTh2,ETTm1,ETTm2,Weather,ECL,Traffic,Exchange,Solar,PEMS03,PEMS04,PEMS07,PEMS08}, ytick=data, enlarge y limits=0.05,
+    legend columns=2, legend style={at={(0.5,-0.2)}, anchor=north, font=\scriptsize, draw=none, fill=none, text=ink, column sep=3pt}}}
   \begin{tikzpicture}
     \begin{axis}[dltpanel, name=pa, xbar stacked, bar width=5pt, xmin=0, xmax=100,
       xlabel={selected pairs (\%)}, title={(a) Peak lag (steps)}]
@@ -29,29 +29,38 @@
       \addplot[fill=laglong, draw=white, line width=0.5pt] coordinates {(45.24,ETTh1) (33.33,ETTh2) (40.48,ETTm1) (23.81,ETTm2) (1.79,Weather) (18.89,ECL) (0.80,Traffic) (0.00,Exchange) (0.00,Solar) (0.59,PEMS03) (4.72,PEMS04) (1.63,PEMS07) (13.75,PEMS08)};
       \legend{lag 0,lag 1,lag 2--7,lag 8--48}
     \end{axis}
-    \begin{axis}[dltpanel, name=pb, at={(pa.east)}, anchor=west, xshift=0.4cm, yticklabels={}, xbar,
-      bar width=2.2pt, xmin=-45, xmax=5, xlabel={validation MSE change (\%)}, ymajorgrids,
-      title={(b) Weekly vs.\ daily cycle}, legend image code/.code={\draw[#1] (0cm,-0.07cm) rectangle (0.22cm,0.07cm);}]
+    \begin{axis}[dltpanel, name=pb, at={(pa.east)}, anchor=west, xshift=0.6cm, yticklabels={}, xbar,
+      bar width=2.2pt, xmin=-5, xmax=15, xlabel={validation MSE change (\%)}, ymajorgrids, reverse legend,
+      title={(b) Without neighbours or lags}, legend image code/.code={\draw[#1] (0cm,-0.07cm) rectangle (0.22cm,0.07cm);}]
       \draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});
-      \addplot[fill=seriesone, draw=seriesone, line width=0.1pt] coordinates {(-0.20,ETTh1) (0.76,ETTh2) (-0.14,ETTm1) (1.63,ETTm2) (0.68,Weather) (-23.31,ECL) (-19.12,Traffic) (-0.00,Exchange) (0.01,Solar) (-43.69,PEMS03) (-31.67,PEMS04) (-30.73,PEMS07) (-18.64,PEMS08)};
-      \addplot[fill=seriestwo, draw=seriestwo, line width=0.1pt] coordinates {(0.00,ETTh1) (0.96,ETTh2) (-0.12,ETTm1) (2.03,ETTm2) (0.31,Weather) (-6.93,ECL) (-4.90,Traffic) (0.09,Exchange) (-0.16,Solar) (-9.94,PEMS03) (-1.49,PEMS04) (-8.86,PEMS07) (-0.66,PEMS08)};
-      \legend{anchor alone, trained model}
-    \end{axis}
-    \begin{axis}[dltpanel, name=pc, at={(pb.east)}, anchor=west, xshift=0.4cm, yticklabels={}, xbar,
-      bar width=2.2pt, xmin=-5, xmax=15, xlabel={validation MSE change (\%)}, ymajorgrids,
-      title={(c) Without neighbours or lags}, legend image code/.code={\draw[#1] (0cm,-0.07cm) rectangle (0.22cm,0.07cm);}]
-      \draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});
-      \addplot[fill=seriesthree, draw=seriesthree, line width=0.1pt] coordinates {(-0.10,ETTh1) (-1.45,ETTh2) (3.48,ETTm1) (-1.11,ETTm2) (6.25,Weather) (5.24,ECL) (4.15,Traffic) (3.58,Exchange) (5.31,Solar) (7.42,PEMS03) (7.31,PEMS04) (14.42,PEMS07) (1.36,PEMS08)};
       \addplot[fill=seriesfour, draw=seriesfour, line width=0.1pt] coordinates {(-0.38,ETTh1) (-0.90,ETTh2) (0.40,ETTm1) (-0.28,ETTm2) (0.92,Weather) (1.59,ECL) (-1.05,Traffic) (-1.96,Exchange) (1.96,Solar) (2.76,PEMS03) (0.52,PEMS04) (3.71,PEMS07) (-3.54,PEMS08)};
-      \legend{w/o neighbours, w/o lags}
+      \addplot[fill=seriesthree, draw=seriesthree, line width=0.1pt] coordinates {(-0.10,ETTh1) (-1.45,ETTh2) (3.48,ETTm1) (-1.11,ETTm2) (6.25,Weather) (5.24,ECL) (4.15,Traffic) (3.58,Exchange) (5.31,Solar) (7.42,PEMS03) (7.31,PEMS04) (14.42,PEMS07) (1.36,PEMS08)};
+      \legend{(p) w/o lags{,} $\Lcal_{\mathrm{lag}}$, (o) w/o neighbours}
+    \end{axis}
+    \begin{axis}[dltaxes, name=pc, at={(pb.east)}, anchor=west, xshift=1.05cm, width=0.36\textwidth,
+      xmin=0.6, xmax=8.4, ymin=-3, ymax=15, ytick={0,5,10,15}, xtick={1,...,8}, ymajorgrids,
+      xticklabels={1,2,3,4--6,7--12,13--24,25--48,49--96}, x tick label style={rotate=45, anchor=north east, inner sep=1pt},
+      xlabel={lead time $h$ (steps)}, ylabel={validation MSE change (\%)}, ylabel shift=-4pt, title={(c) By lead time, $C \ge 21$},
+      legend columns=1, legend style={at={(0.01,1.0)}, anchor=north west, font=\scriptsize, draw=none, fill=none, text=ink, row sep=-1.5pt}]
+      \draw[axis, line width=0.6pt] ({rel axis cs:0,0} |- {axis cs:1,0}) -- ({rel axis cs:1,0} |- {axis cs:1,0});
+      \addplot[draw=seriesthree, line width=0.9pt, mark=*, mark size=1.5pt, mark options={fill=seriesthree, draw=white, line width=0.3pt},
+        error bars/.cd, y dir=both, y explicit, error mark=none, error bar style={draw=seriesthree, line width=0.5pt}]
+        coordinates {(1,3.60) +- (0,1.08) (2,4.04) +- (0,1.25) (3,4.44) +- (0,1.57) (4,5.37) +- (0,2.13) (5,6.73) +- (0,2.51) (6,7.67) +- (0,2.20) (7,8.62) +- (0,2.02) (8,7.54) +- (0,1.44)};
+      \addplot[draw=seriestwo, line width=0.9pt, mark=square*, mark size=1.5pt, mark options={fill=seriestwo, draw=white, line width=0.3pt},
+        error bars/.cd, y dir=both, y explicit, error mark=none, error bar style={draw=seriestwo, line width=0.5pt}]
+        coordinates {(1,-0.22) +- (0,0.22) (2,-0.40) +- (0,0.29) (3,-0.52) +- (0,0.37) (4,-0.38) +- (0,0.51) (5,-0.58) +- (0,0.80) (6,-0.78) +- (0,1.07) (7,-0.91) +- (0,1.27) (8,-0.73) +- (0,0.55)};
+      \addplot[draw=seriesone, line width=0.9pt, mark=triangle*, mark size=1.5pt, mark options={fill=seriesone, draw=white, line width=0.3pt},
+        error bars/.cd, y dir=both, y explicit, error mark=none, error bar style={draw=seriesone, line width=0.5pt}]
+        coordinates {(1,0.20) +- (0,0.19) (2,0.08) +- (0,0.21) (3,-0.10) +- (0,0.10) (4,-0.12) +- (0,0.07) (5,0.01) +- (0,0.13) (6,0.10) +- (0,0.22) (7,0.08) +- (0,0.14) (8,0.34) +- (0,0.37)};
+      \legend{(o) w/o neighbours, (h) transfer at lag 0, (q) $\Lcal_{\mathrm{lag}}$ at lag 0}
     \end{axis}
   \end{tikzpicture}
-  \caption{What the neighbours, their lags and the cycle do on every dataset. (a) Peak lag, in steps, of the selected
-  neighbour pairs (\cref{eq:ccf}); one step is 5 minutes on PEMS, 10 on Weather and Solar, 15 on ETTm, an hour on ETTh,
-  ECL and Traffic and a day on Exchange. (b) Mean change of the validation MSE over the four horizons when the shrunk
-  weekly cycle of \cref{eq:cycle} replaces the daily cycle, for the anchor alone and for the trained model (negative: the
-  week is better). (c) Mean change of the validation MSE when \model{} loses its neighbours, variant (o) of
-  \cref{tab:ablation}, or their lags, variant (p) (positive: the part helps). The rows of (b) and (c) are those of (a);
-  the values are in \cref{tab:datastats}.}
+  \caption{What the neighbours and their lags do. (a) Peak lag, in steps, of the selected neighbour pairs (\cref{eq:ccf});
+  one step is 5 minutes on PEMS, 10 on Weather and Solar, 15 on ETTm, an hour on ETTh, ECL and Traffic and a day on
+  Exchange. (b) Mean change of the validation MSE over the four horizons when \model{} loses its neighbours, variant (o) of
+  \cref{tab:ablation}, or their lags together with the loss that uses them, variant (p); the rows are those of (a), the
+  values in \cref{tab:datastats}. (c) The change by lead time on the eight datasets with at least 21 variables, the mean over
+  them $\pm$ its standard error, without the neighbours (o) and with the lags of the transfer (h) or of the loss (q) set to
+  zero (\cref{tab:leads}). Positive: the part helps.}
   \label{fig:analysis}
 \end{figure*}
