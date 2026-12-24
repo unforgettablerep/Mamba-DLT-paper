@@ -5,31 +5,33 @@
 weights on its own. Models that exchange information differ in what a variable reads. In
 iTransformer~\citep{liu2024itransformer} it attends to the tokens of all variables; S-Mamba~\citep{wang2025smamba}
 relates such tokens with a bidirectional Mamba layer instead; SOFTS~\citep{han2024softs} pools all variables into one
-core that every variable reads back, at a cost linear in $C$. TimeFilter~\citep{hu2025timefilter} selects: it builds a
-graph over the patches of all variables from every input and filters it patch by patch. \model{} selects once, on the
-training split; a variable then reads itself, $k = \min(8, C - 1)$ neighbours, which on ETT and Exchange are all other
-variables, and a core that pools all variables. \citet{han2024capacity} make CD training more robust by predicting the
-residual from the last observation under an $\ell_2$ penalty (PRReg). Our corrections are residuals of a fitted anchor
-instead, and they are shrunk at inference, by lead time, not by a penalty in training. Other forecasters also use
+core that every variable reads back, at a cost linear in $C$. In \model{} a variable reads itself, a few neighbours and
+a core. \citet{han2024capacity} make channel-dependent training more robust by predicting the residual from the last
+observation under an $\ell_2$ penalty (PRReg). Our corrections are residuals of a fitted anchor instead, and they are
+shrunk at inference, by lead time, not by a penalty in training. Other forecasters also use
 Mamba~\citep{gu2023mamba,dao2024mamba2}, along the time axis or across the
 variables~\citep{ahamed2024timemachine,liang2024bimamba,zeng2024cmamba,chen2026dmamba}; in \model{}, a Mamba-2 temporal
 path is an option, off by default (\cref{app:implementation}).
 
-\paragraph{When neighbours are chosen and how lags enter.} A distributed-lag model~\citep{almon1965} regresses a series
-on several lags of another, the cross-correlation function~\citep{box2015} measures their association one lag at a time,
-and a Granger test~\citep{granger1969} asks whether the past of one improves the prediction of the other beyond that
-series' own past. \model{} screens pairs with the second and builds its kernels on the first. It runs no causal test:
-its neighbours and lags are statistical associations. LIFT~\citep{zhao2024lift} is closest. For every window it
-estimates leading indicators with one leading step each, shifts them, completes them beyond the window with preliminary
-predictions and refines the predictions with them. \model{} also reads preliminary forecasts beyond the window, but
-keeps the neighbours fixed and gives every pair a kernel over all lags up to $L$ whose coefficients depend on the input.
-VCformer~\citep{yang2024vcformer} aggregates lagged correlations into attention scores, MillGNN~\citep{wu2025millgnn}
-learns lead--lag graphs between groups of variables at several scales, DeMa~\citep{an2026dema} relates variables by a
-delay-aware linear attention, and PDFormer~\citep{jiang2023pdformer} models traffic delays between nodes that are close
-on the road graph, which our neighbours, chosen by correlation, need not be. The selection and the kernels follow a
-companion manuscript~\citep{anonymous2026dlt}; \cref{app:companion} states what is new here. The peak lag of a pair is a
-bucket in the attention and an offset in the loss, not the kernel of the transfer. The search over all pairs runs once,
-before training; a window then costs $C(k+2)$ attention scores per block and head.
+\paragraph{Which variables to read.} Traffic models can take the neighbours of a sensor from the road
+network~\citep{li2018dcrnn}. Without a given graph, MTGNN~\citep{wu2020mtgnn} learns one with the forecaster and keeps
+the $k$ closest nodes of every node, and CCM~\citep{chen2024ccm} groups similar variables into clusters. Two models
+decide for every input: TimeFilter~\citep{hu2025timefilter} builds a graph over the patches of all variables and filters
+it patch by patch, and DUET~\citep{qiu2025duet} learns a metric between the spectra of the variables and from it a
+sparse mask on their relations. \citet{lee2026masks} turn the absolute correlation matrix of a dataset into a channel
+mask for Transformers. \model{} also starts from correlations, but it takes them in the form in which the mixer reads
+the variables, inside normalised windows without their cycle. It keeps only the $k$ largest, so that a window costs
+$C(k+2)$ attention scores per block and head instead of $C^2$, and its loss compares the errors of the same pairs. The
+search over all pairs runs once, before training.
+
+\paragraph{Explicit lags.} Some forecasters model the delays between variables. LIFT~\citep{zhao2024lift} estimates
+leading indicators for every window and shifts them by their leading steps, VCformer~\citep{yang2024vcformer} aggregates
+lagged correlations into attention scores, MillGNN~\citep{wu2025millgnn} learns lead--lag graphs between groups of
+variables at several scales, DeMa~\citep{an2026dema} relates variables by a delay-aware linear attention, and
+PDFormer~\citep{jiang2023pdformer} models traffic delays between nodes that are close on the road graph. \model{}
+estimates no lag. The attention can still use a delayed relation, since a token embeds a whole window. An earlier
+version had explicit lags in the attention, in a distributed-lag transfer and in the loss; its ablation found no
+measurable gain in them, and we removed them (\cref{app:lags}).
 
 \paragraph{Cycles and linear forecasts.} Exponential smoothing with several seasons models a day within a
 week~\citep{taylor2003double,delivera2011tbats}. CycleNet~\citep{lin2024cyclenet} learns a cycle per variable and
@@ -45,7 +47,7 @@ penalised, and stays fixed while the corrections are trained.
 components of the forecast to the loss. CvLoss~\citep{ding2026cvloss} penalises the differences between the error
 patches of pairs of variables over synchronous edges, asynchronous edges or, by default, both;
 LagTS~\citep{liu2025lagts} estimates the lag of every pair on the true horizon and penalises the difference between
-their forecasts at that lag. Our loss is a form of CvLoss on selected edges: pairs from the training split, each shifted
-by its own peak lag, with the errors compared step by step where the horizons overlap. Regressions over long horizons
-have few independent observations, so their estimates are noisy~\citep{valkanov2003,boudoukh2008myth}; our lead-time
-weights carry this over to learned corrections.
+their forecasts at that lag. Our pair loss is a form of CvLoss on selected edges: the pairs that the mixer reads, with
+the errors compared step by step at the same time. Regressions over long horizons have few independent observations, so
+their estimates are noisy~\citep{valkanov2003,boudoukh2008myth}; our lead-time weights carry this over to learned
+corrections.

@@ -1,17 +1,16 @@
 \section{Conclusion}
 \label{sec:conclusion}
-We asked how much a forecast gains from reading other series, and how much more from modelling their delays. On thirteen
-benchmarks the first gain is clear and the second is not. Without its neighbours, \model{} has a 4.3\% higher validation
-MSE, 6.4\% on the datasets with at least 21 variables, and the difference grows with the lead time up to 48 steps instead
-of fading beyond the lags. With the lags set to zero in the attention, the transfer or the loss, the validation MSE rises by
-at most 0.1\%, and the transfer over many lags raises it by about 1\%. What carries \model{} is its closed-form anchor, the
-attention to other variables and a loss on the errors of neighbouring variables. With one configuration, it has a lower MSE
-and MAE than the published results on PEMS04 and PEMS07.
+We asked how much a forecast gains from other series, and how much it matters which ones it reads. \model{} is built to
+tell the two apart. Its anchor reads no other series and has no trained weight. One of its two corrections reads a few
+neighbours and a summary of all series; the neighbours are selected once, on what the model reads, and the same
+selection enters the loss. Exchanging the selection then leaves the rest of the model as it is. \todo{The two answers,
+with the numbers of \cref{tab:ablation}.} One result needs no training: a weekly cycle, kept as far as it repeats, and a
+ridge regression, both in closed form and the same on all thirteen datasets, have a lower test MSE than the published
+results of iTransformer on nine of them. Such an anchor is a cheap reference for learned forecasters.
 
-\paragraph{Limitations.} The answer on delays holds for these benchmarks and for one lag per pair, estimated on the training
-split from linear correlations at the sampling interval; relations that appear later are seen only through the
-input-dependent coefficients of the transfer and the core token. The cycle assumes a day and a week. The baselines' results
-are published ones, with other tuning budgets, and those of \model{} come from one seed, while a rerun can change a setting
-by several percent (\cref{sec:main-results}). \model{} is up to 15.7\% above the best reported MSE, on PEMS03. A forecast
-that reads neighbours depends on their sensors: when many fail, the advantage over the model without neighbours is gone
-(\cref{tab:robustness}).
+\paragraph{Limitations.} The neighbours are selected once, by a linear correlation at the same step over the last part
+of the training split. A relation that is nonlinear or delayed, or that appears later, is not what the rule looks for;
+the core token is the only path to the variables that it leaves out. The cycle assumes a day and a week. The baselines'
+results are published ones, with other tuning budgets, and those of \model{} come from one seed, while a rerun can
+change a setting by several percent (\cref{sec:main-results}). A forecast that reads neighbours also depends on their
+sensors (\cref{tab:robustness}).

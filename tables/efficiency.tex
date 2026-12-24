@@ -1,4 +1,4 @@
-% Table 3, written by tables/src/make_tables.py from efficiency.tsv.
+% Table 3, written by tables/src/make_tables.py from v6/efficiency.tsv.
 \begin{table}[t]
 \caption{Cost in training by the number of variables $C$: PEMS07 with its first 100, 200 and 400 variables and with
 all 883, at $H = 96$ and a batch of 32 on one RTX 4090 (24 GB, FP32; OOM: out of memory). The mean time of a step over
@@ -6,17 +6,17 @@ all 883, at $H = 96$ and a batch of 32 on one RTX 4090 (24 GB, FP32; OOM: out of
 \label{tab:efficiency}
 \centering
 \setlength{\tabcolsep}{2.8pt}
-\resizebox{\columnwidth}{!}{%
+\fitcolumn{\small
 \begin{tabular}{lrrrrrrrr}
 \toprule
  & \multicolumn{4}{c}{Time per step (ms)} & \multicolumn{4}{c}{Peak memory (GB)} \\
 \cmidrule(lr){2-5} \cmidrule(lr){6-9}
 $C$ & 100 & 200 & 400 & 883 & 100 & 200 & 400 & 883 \\
 \midrule
-\model{} ($k = 8$) & 12.5 & 13.9 & 24.5 & 50.3 & 0.29 & 0.55 & 1.07 & 2.32 \\
-(j) $+$ attention over all & 13.3 & 15.9 & 29.9 & 67.8 & 0.33 & 0.62 & 1.21 & 2.63 \\
-all variables as neighbours & 55.4 & 160.5 & OOM & OOM & 1.98 & 7.65 & OOM & OOM \\
-(o) w/o neighbours & 5.2 & 4.5 & 6.0 & 9.4 & 0.06 & 0.11 & 0.19 & 0.41 \\
+\model{} ($k = 8$) & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+$+$ attention over all & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+all variables as neighbours & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+w/o neighbours & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 \bottomrule
 \end{tabular}}
 \end{table}

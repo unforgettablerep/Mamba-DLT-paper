@@ -1,14 +1,13 @@
-%% DLTNet: conference draft in the ICML format (icml2026.sty, the latest style file the ICML site offers; replace it with
-%% the 2027 style file once that is published: the class options and commands are the same from year to year).
+%% DLTNet: conference draft in the ICML format (icml2026.sty, the latest style file the ICML site offers; replace it
+%% with the 2027 style file once that is published: the class options and commands are the same from year to year).
 %% Build: latexmk -pdf main.tex   (or pdflatex, bibtex, pdflatex, pdflatex)
-%% The results come from the GPU runs in tables/src (python3 tables/src/make_tables.py writes the tables and Figure 2);
-%% \todo marks what is still open (nothing at present).
+%% The figures are PDF files in figures/. \todo marks the sentences and \tbd the table cells that wait for the runs of
+%% the model.
 
 \documentclass{article}
 
 \usepackage{microtype}
 \usepackage{graphicx}
-\usepackage{subcaption}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{hyperref}
@@ -20,41 +19,36 @@
 
 \usepackage{amsmath}
 \usepackage{amssymb}
-\usepackage{mathtools}
 \usepackage{amsthm}
-\usepackage{bm}
 \usepackage{xcolor}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc, shapes.misc}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.18}
 
 \usepackage[capitalize,noabbrev]{cleveref}
 
 \theoremstyle{plain}
 \newtheorem{proposition}{Proposition}
 \newtheorem{lemma}{Lemma}
-\theoremstyle{remark}
-\newtheorem{remark}{Remark}
 
 % ------------------------------------------------------------------ notation and draft macros
 \newcommand{\model}{DLTNet}                                  % rename the method here
-\newcommand{\todo}[1]{{\color{red}[TODO: #1]}}               % for the authors; none may remain in the submission
+\newcommand{\todo}[1]{\leavevmode{\color{red}[TODO: #1]}}    % for the authors; none may remain in the submission
+\newcommand{\tbd}{\textcolor{black!22}{\rule[0.1ex]{1.3em}{0.95ex}}}  % a table cell that waits for a run
+\newsavebox{\fitbox}                                         % a table at its own size, made narrower if the column is
+\newcommand{\fitcolumn}[1]{\sbox{\fitbox}{#1}%
+  \ifdim\wd\fitbox>\columnwidth\resizebox{\columnwidth}{!}{\usebox{\fitbox}}\else\usebox{\fitbox}\fi}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\N}{\mathcal{N}}
 \newcommand{\Lcal}{\mathcal{L}}
 \newcommand{\xt}{\tilde{x}}
 \newcommand{\yt}{\tilde{y}}
-\DeclareMathOperator*{\argmax}{arg\,max}
 \DeclareMathOperator{\clip}{clip}
 \hyphenation{DLTNet}
 
-\icmltitlerunning{\model{}: Lag-Aware Neighbour Corrections on a Closed-Form Anchor}
+\icmltitlerunning{\model{}: Neighbour Corrections on a Closed-Form Anchor}
 
 \begin{document}
 
 \twocolumn[
-  \icmltitle{\model{}: Lag-Aware Neighbour Corrections on a Closed-Form Anchor\\
+  \icmltitle{\model{}: Neighbour Corrections on a Closed-Form Anchor\\
     for Multivariate Time Series Forecasting}
 
   \begin{icmlauthorlist}
@@ -64,7 +58,7 @@
   \icmlaffiliation{anon}{Anonymous Institution}
   \icmlcorrespondingauthor{Anonymous Author(s)}{anonymous@example.com}
 
-  \icmlkeywords{Time series forecasting, multivariate forecasting, lead-lag relations, channel dependence, shrinkage}
+  \icmlkeywords{Time series forecasting, multivariate forecasting, channel dependence, neighbour selection, shrinkage}
 
   \vskip 0.3in
 ]
@@ -72,20 +66,21 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-  A neighbouring series can improve a forecast even when the delay between the two series is unknown.
-  How much more can a forecaster gain by modelling that delay explicitly?
-  We study this question with \model{}, which learns corrections to a fixed forecast obtained from a seasonal cycle
+  A forecast of one series can draw on others, but attention over all of them scores every pair, related or not.
+  How much does a forecast gain from other series, and how much does it matter which ones it reads?
+  We study these questions with \model{}, which learns corrections to a fixed forecast obtained from a seasonal cycle
   and a closed-form ridge regression.
-  A sparse attention module mixes information from neighbouring series, while a distributed-lag module transfers
-  changes in their values across multiple delays.
-  At short lead times, the relevant changes may already be observed. At longer lead times, the transfer increasingly
-  relies on preliminary forecasts.
-  Across 13 datasets and four horizons per dataset, \model{} reduces validation mean squared error (MSE) by
-  7.8\% on average relative to the fixed forecast.
-  Removing both cross-variable modules increases validation MSE by 4.3\% relative to the full model.
-  In contrast, validation MSE falls by 0.1\% without lag embeddings and by 0.8\% without the transfer module.
-  These results support mixing information across series but provide little evidence that explicit delay modelling
-  improves forecasts on these benchmarks.
+  The cycle keeps, for every variable, the share of its weekly pattern that repeats between the odd and the even weeks
+  of the training data.
+  A sparse attention module mixes information from a few neighbouring series and a summary of all series.
+  The neighbours are the series that move with the target inside the normalised windows that the module reads.
+  They are chosen once, before training, and the loss also compares the forecast errors of the same pairs.
+  At inference, the corrections are shrunk towards the fixed forecast as the lead time grows.
+  One configuration serves 13 datasets with 7 to 883 variables.
+  The fixed forecast alone, without a trained weight, has a lower test mean squared error (MSE) than the published
+  results of iTransformer on nine of them.
+  \todo{The changes of the validation MSE by the corrections, without the neighbours, with random neighbours and with
+  the summary alone, and what they say about the two questions.}
 \end{abstract}
 
 \input{sections/introduction}
