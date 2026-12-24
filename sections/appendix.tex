@@ -45,13 +45,13 @@ the standard deviation of OT from 18.18 to 383.96), so that all errors stay on t
 Second, the phase of a window comes from its time stamp and not from its row number. The rules change the training data
 and the phase that \model{} reads, at test time too, but no value of a validation or test window: those splits hold no
 $-9999$. The standard loaders, and as far as we know those of the baselines, read the file as it is. Without the rules,
-the anchor alone has a test MSE of 0.294 and an MAE of 0.342 on Weather, against 0.292 and 0.340 with them, and an
-earlier version of \model{} had 0.254 and 0.292 against 0.244 and 0.278; \cref{app:selection} gives the validation
-errors that made the rules part of the configuration.
+the closed-form forecaster alone has a test MSE of 0.294 and an MAE of 0.342 on Weather, against 0.292 and 0.340 with
+them, and an earlier version of \model{} had 0.254 and 0.292 against 0.244 and 0.278; \cref{app:selection} gives the
+validation errors that made the rules part of the configuration.
 
 \paragraph{What is known before training.} \Cref{tab:datastats} gives, for every dataset, the correlations of
 \cref{eq:corr} and the weekly shares of \cref{eq:cycle}, computed on the training split
-(\texttt{scripts/neighbour\_check.py}), and the validation and test errors of the anchor alone
+(\texttt{scripts/neighbour\_check.py}), and the validation and test errors of the closed-form forecaster alone
 (\texttt{scripts/cycle\_check.py}). A neighbour counts as a copy if its first differences correlate above 0.9999 with
 those of the variable itself or of a closer neighbour. The PEMS files hold such sensors, and copies make up 6\% of the
 neighbours on PEMS03 and PEMS04, 20\% on PEMS07 and 47\% on PEMS08. We keep them: leaving them out did not lower the
@@ -120,7 +120,7 @@ shows the weights for the training splits of five datasets.
 
 \section{Implementation details}
 \label{app:implementation}
-\Cref{tab:hyper} lists the configuration and \cref{alg:dltnet} the steps of training and inference.
+\Cref{tab:hyper} lists the configuration and \cref{alg:model} the steps of training and inference.
 
 \begin{table}[ht]
   \caption{The configuration of \model{}, the same on all datasets.}
@@ -133,9 +133,9 @@ shows the weights for the training splits of five datasets.
     \midrule
     Input & look-back $T$; normalisation & 96; per window, without affine parameters \\
      & missing values; phase in the week & the last value before them; from the time stamps (\cref{app:datasets}) \\
-    Anchor & cycle & a week ($W = 7D$) shrunk towards a day by \cref{eq:cycle} \\
+    Closed form & cycle & a week ($W = 7D$) shrunk towards a day by \cref{eq:cycle} \\
      & ridge $\lambda$; pairs of windows and variables & $10^{-4} \times$ mean diagonal; at most $2 \times 10^6$ \\
-     & training of the anchor & fixed \\
+     & training & none: the cycle and the ridge map stay fixed \\
     Neighbours & $k$ & $\min(8, C - 1)$ \\
      & rule; steps $n$; windows & $|\rho_{ij}|$ of \cref{eq:corr}; the last 8{,}000 training steps; one every $T / 2 = 48$ steps \\
     MLP & hidden layers; width; activation; dropout & 1; 256; GELU; 0.1 \\
@@ -154,16 +154,16 @@ shows the weights for the training splits of five datasets.
 
 \begin{algorithm}[ht]
   \caption{Training and inference of \model{}}
-  \label{alg:dltnet}
+  \label{alg:model}
   \begin{algorithmic}
     \STATE {\bfseries Input:} standardised training, validation and test splits; $T$, $H$; the configuration of \cref{tab:hyper}
     \STATE Fit the cycle $s_i$ of every variable by \cref{eq:cycle} on the training split
-    \STATE Fit the anchor map $A, b$ by \cref{eq:ridge-solution} on the training windows without the cycle
+    \STATE Fit the ridge map $A, b$ by \cref{eq:ridge-solution} on the training windows without the cycle
     \STATE Select the neighbours $\N(i)$ by \cref{eq:corr}; set $n_h = N / h$
-    \STATE Initialise the MLP's output layer and the mixer's head at zero (the model is the anchor)
+    \STATE Initialise the MLP's output layer and the mixer's head at zero (the model is the closed-form forecaster)
     \REPEAT
       \STATE Forecast a batch by \cref{eq:norm,eq:mixer,eq:output} (no shrinkage)
-      \STATE Update every parameter but the cycle and the anchor map with the gradient of \cref{eq:loss}
+      \STATE Update every parameter but the cycle and the ridge map with the gradient of \cref{eq:loss}
       \STATE Every 50 steps and every epoch: validate with the shrinkage of \cref{eq:shrink}; keep the best checkpoint
     \UNTIL{3 epochs without a lower validation MSE, or 20 epochs}
     \STATE Test the best checkpoint, with the shrinkage of \cref{eq:shrink}
@@ -214,23 +214,23 @@ A configuration of \model{} is the same on every dataset: no per-dataset weights
 validation data. A design decision keeps a change when the mean, over the settings run, of the relative change of the
 validation MSE is negative.
 
-\paragraph{Where test errors entered.} This rule holds since the closed-form anchor was introduced. The two versions of
-the model before that were judged by their test errors: the cycle and the mixer entered in this way, and the statistics
-of the window and calendar tokens were left out of the mixer for their test error on ETTh1 at 720 steps (the statistics
-were tried again later and stayed out by validation error; the calendar tokens were not). The weak points that later
-versions address, long lead times above all, were also found on test errors. We therefore treat the test periods as
-development data: the test errors of \cref{tab:main} are not those of an untouched hold-out.
+\paragraph{Where test errors entered.} This rule holds since the closed-form forecaster was introduced. The two versions
+of the model before that were judged by their test errors: the cycle and the mixer entered in this way, and the
+statistics of the window and calendar tokens were left out of the mixer for their test error on ETTh1 at 720 steps (the
+statistics were tried again later and stayed out by validation error; the calendar tokens were not). The weak points
+that later versions address, long lead times above all, were also found on test errors. We therefore treat the test
+periods as development data: the test errors of \cref{tab:main} are not those of an untouched hold-out.
 
-\paragraph{Decisions by validation error.} From the anchor on, the fixed anchor, the warm-up, the validation every 50
-steps, the frequency error of FreDF and $\kappa$ were chosen by this rule. The versions that they were chosen on also
-had explicit lags (\cref{app:lags}); \model{} keeps the decisions. The last three rest on GPU runs. (i) The daily cycle
-in place of the shrunk week changes the validation MSE by $+2.63$\% on average over the 52 settings, so the week stays.
-(ii) Attention over all variables in every mixer block changes it by $+0.48$\%, so it stays off. (iii) The two data
-rules of \cref{app:datasets} were tested on the four settings of Weather, the only ones that they change: filling the
-missing values lowers the validation MSE by 1.46\% on average, and the phase from the time stamps by another 1.45\%,
-each at all four horizons, so both joined the configuration. The first two were decided with the Weather file as it is,
-at $+2.56$ and $+0.39$\%; the numbers above include the data rules. \Cref{tab:ablation} tests (i) and (ii) again on
-\model{}.
+\paragraph{Decisions by validation error.} From then on, keeping the closed form fixed in training, the warm-up, the
+validation every 50 steps, the frequency error of FreDF and $\kappa$ were chosen by this rule. The versions that they
+were chosen on also had explicit lags (\cref{app:lags}); \model{} keeps the decisions. The last three rest on GPU runs.
+(i) The daily cycle in place of the shrunk week changes the validation MSE by $+2.63$\% on average over the 52 settings,
+so the week stays. (ii) Attention over all variables in every mixer block changes it by $+0.48$\%, so it stays off.
+(iii) The two data rules of \cref{app:datasets} were tested on the four settings of Weather, the only ones that they
+change: filling the missing values lowers the validation MSE by 1.46\% on average, and the phase from the time stamps by
+another 1.45\%, each at all four horizons, so both joined the configuration. The first two were decided with the Weather
+file as it is, at $+2.56$ and $+0.39$\%; the numbers above include the data rules. \Cref{tab:ablation} tests (i) and
+(ii) again on \model{}.
 
 \paragraph{The rule for the neighbours.} The versions with lags chose the neighbours by the peak of the lagged
 cross-correlation of first differences. Two rules without a lag can take its place: the same correlation at lag 0, and
@@ -255,7 +255,7 @@ and what 15 gives away; whether the weights hurt on any dataset.}
 
 \begin{table}[ht]
   \caption{The options of the ablation variants of \cref{tab:ablation} (\texttt{run.py} of the code); every other
-  option keeps its default. The anchor alone needs no run.}
+  option keeps its default. The closed-form forecaster alone needs no run.}
   \label{tab:ablation-options}
   \centering
   \small
@@ -274,8 +274,8 @@ and what 15 gives away; whether the weights hurt on any dataset.}
     chosen on differences & \texttt{--dn\_neighbours diff} & the correlation of the first differences \\
     $+$ attention over all & \texttt{--dn\_global 1} & and attention over all variables in every block \\
     \midrule
-    w/o closed form & \texttt{--dn\_anchor none} & cycle and linear map learned in training; no shrinkage \\
-    trainable anchor & \texttt{--dn\_anchor\_lr 1} & the anchor trained along \\
+    w/o closed form & \texttt{--dn\_closed\_form none} & cycle and linear map learned in training; no shrinkage \\
+    trainable closed form & \texttt{--dn\_closed\_form\_lr 1} & the cycle and the ridge map trained along \\
     daily cycle & \texttt{--cycle\_week 0} & $b_i = 0$ in \cref{eq:cycle} \\
     w/o cycle & \texttt{--dn\_cycle 0} & neither the cycle nor the periodic query \\
     \midrule
@@ -329,9 +329,9 @@ The defaults of \texttt{run.py} are the configuration of \cref{tab:hyper}.
 
 \section{Full results}
 \label{app:full}
-\Cref{tab:full-a,tab:full-b} give the test errors of \model{}, of the variant without the neighbours and of the anchor
-alone at every horizon; the averages of \model{} are those of \cref{tab:main}. The baselines' results at every horizon
-are in their sources (\cref{tab:baselines}).
+\Cref{tab:full-a,tab:full-b} give the test errors of \model{}, of the variant without the neighbours and of the
+closed-form forecaster alone at every horizon; the averages of \model{} are those of \cref{tab:main}. The baselines'
+results at every horizon are in their sources (\cref{tab:baselines}).
 
 \input{tables/full_a}
 \input{tables/full_b}

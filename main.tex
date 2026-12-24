@@ -1,4 +1,4 @@
-%% DLTNet: conference draft in the ICML format (icml2026.sty, the latest style file the ICML site offers; replace it
+%% CloCo: conference draft in the ICML format (icml2026.sty, the latest style file the ICML site offers; replace it
 %% with the 2027 style file once that is published: the class options and commands are the same from year to year).
 %% Build: latexmk -pdf main.tex   (or pdflatex, bibtex, pdflatex, pdflatex)
 %% The figures are PDF files in figures/. \todo marks the sentences and \tbd the table cells that wait for the runs of
@@ -29,7 +29,7 @@
 \newtheorem{lemma}{Lemma}
 
 % ------------------------------------------------------------------ notation and draft macros
-\newcommand{\model}{DLTNet}                                  % rename the method here
+\newcommand{\model}{CloCo}                                   % the name; the introduction spells it out
 \newcommand{\todo}[1]{\leavevmode{\color{red}[TODO: #1]}}    % for the authors; none may remain in the submission
 \newcommand{\tbd}{\textcolor{black!22}{\rule[0.1ex]{1.3em}{0.95ex}}}  % a table cell that waits for a run
 \newsavebox{\fitbox}                                         % a table at its own size, made narrower if the column is
@@ -41,15 +41,15 @@
 \newcommand{\xt}{\tilde{x}}
 \newcommand{\yt}{\tilde{y}}
 \DeclareMathOperator{\clip}{clip}
-\hyphenation{DLTNet}
+\hyphenation{CloCo}
 
-\icmltitlerunning{\model{}: Neighbour Corrections on a Closed-Form Anchor}
+\icmltitlerunning{\model{}: Neighbour Corrections to a Closed-Form Forecaster}
 
 \begin{document}
 
 \twocolumn[
-  \icmltitle{\model{}: Neighbour Corrections on a Closed-Form Anchor\\
-    for Multivariate Time Series Forecasting}
+  \icmltitle{\model{}: Neighbour Corrections to a Closed-Form Forecaster\\
+    for Multivariate Time Series}
 
   \begin{icmlauthorlist}
     \icmlauthor{Anonymous Author(s)}{anon}
@@ -68,17 +68,17 @@
 \begin{abstract}
   A forecast of one series can draw on others, but attention over all of them scores every pair, related or not.
   How much does a forecast gain from other series, and how much does it matter which ones it reads?
-  We study these questions with \model{}, which learns corrections to a fixed forecast obtained from a seasonal cycle
-  and a closed-form ridge regression.
+  We study these questions with \model{}, which learns corrections to a closed-form forecaster, a seasonal cycle and a
+  ridge regression that stay fixed in training.
   The cycle keeps, for every variable, the share of its weekly pattern that repeats between the odd and the even weeks
   of the training data.
   A sparse attention module mixes information from a few neighbouring series and a summary of all series.
   The neighbours are the series that move with the target inside the normalised windows that the module reads.
   They are chosen once, before training, and the loss also compares the forecast errors of the same pairs.
-  At inference, the corrections are shrunk towards the fixed forecast as the lead time grows.
+  At inference, the corrections are shrunk as the lead time grows.
   One configuration serves 13 datasets with 7 to 883 variables.
-  The fixed forecast alone, without a trained weight, has a lower test mean squared error (MSE) than the published
-  results of iTransformer on nine of them.
+  The closed-form forecaster alone, without a trained weight, has a lower test mean squared error (MSE) than the
+  published results of iTransformer on nine of them.
   Training the corrections lowers its validation MSE by 8.7\% on average.
   Without the attention module and the loss on pairs, the validation MSE of the trained model is 5.4\% higher: 8.0\% on
   the eight datasets with at least 21 variables, 1.3\% on the other five.

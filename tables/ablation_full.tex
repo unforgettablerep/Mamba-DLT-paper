@@ -1,4 +1,4 @@
-% the ablation by dataset, written by tables/src/make_tables.py from the runs v6 and anchor.tsv.
+% the ablation by dataset, written by tables/src/make_tables.py from the runs v6 and closed_form.tsv.
 \begin{table}[!ht]
 \caption{The ablation of \cref{tab:ablation} by dataset: test MSE averaged over the four horizons, and the mean relative
 change of the validation MSE against \model{} over the four horizons (\%; positive: worse).}
@@ -22,9 +22,9 @@ random neighbours & n/a & n/a & n/a & n/a & 0.248 & 0.156 & 0.429 & n/a & 0.210 
 random, w/o core token & n/a & n/a & n/a & n/a & \tbd{} & \tbd{} & \tbd{} & n/a & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 chosen on differences & n/a & n/a & n/a & n/a & 0.250 & 0.157 & 0.429 & n/a & 0.213 & 0.099 & 0.085 & 0.071 & 0.111 \\
 $+$ attention over all & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-anchor alone & 0.428 & 0.375 & 0.391 & 0.279 & 0.292 & 0.170 & 0.488 & 0.353 & 0.248 & 0.121 & 0.095 & 0.080 & 0.130 \\
+closed form alone & 0.428 & 0.375 & 0.391 & 0.279 & 0.292 & 0.170 & 0.488 & 0.353 & 0.248 & 0.121 & 0.095 & 0.080 & 0.130 \\
 w/o closed form & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-trainable anchor & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+trainable closed form & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 daily cycle & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 w/o cycle & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 w/o shrinkage & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
@@ -41,9 +41,9 @@ random neighbours & n/a & n/a & n/a & n/a & $-$0.5 & +0.4 & +0.6 & n/a & $-$0.4 
 random, w/o core token & n/a & n/a & n/a & n/a & \tbd{} & \tbd{} & \tbd{} & n/a & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 chosen on differences & n/a & n/a & n/a & n/a & $-$0.2 & +0.5 & +0.2 & n/a & $-$0.4 & +0.3 & +0.4 & +0.2 & +1.5 \\
 $+$ attention over all & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-anchor alone & +1.5 & +2.0 & +7.0 & +3.0 & +8.8 & +8.8 & +9.8 & +5.9 & +21.3 & +11.7 & +10.9 & +20.6 & +17.8 \\
+closed form alone & +1.5 & +2.0 & +7.0 & +3.0 & +8.8 & +8.8 & +9.8 & +5.9 & +21.3 & +11.7 & +10.9 & +20.6 & +17.8 \\
 w/o closed form & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-trainable anchor & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+trainable closed form & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 daily cycle & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 w/o cycle & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 w/o shrinkage & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
