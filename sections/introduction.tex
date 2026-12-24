@@ -1,76 +1,42 @@
 \section{Introduction}
 \label{sec:intro}
 
-When congestion builds up, the flow at a road sensor departs from its usual course for that hour of the week.
-The sensor's own readings hardly tell whether the departure is noise or will last (\cref{fig:teaser}).
-Readings from other sensors can help: if those that usually move with it depart as well, noise is a less likely
-explanation.
-This example raises two questions.
-How much does the forecast of a target series benefit from access to other series, and how much does it matter which
-series it reads?
+When congestion builds up, the flow at a road sensor departs from its usual course for that hour of the week. The
+sensor's own readings hardly tell whether the departure is noise or will last (\cref{fig:teaser}). If the sensors that
+usually move with it depart as well, noise becomes a less likely explanation.
 
-The first question concerns access.
-A channel-independent model can share parameters across variables, yet it predicts each variable from its own
-history alone~\citep{nie2023patchtst}.
-A channel-dependent model can also use recent observations of other variables, for example through attention over
-variate tokens~\citep{liu2024itransformer} or a shared core token~\citep{han2024softs}.
-Access to these observations can help when variables are strongly related, but the relationships may change under
-distribution shift~\citep{han2024capacity}.
-The relative performance of the two approaches also depends on the length of the observed
-history~\citep{abdelmalak2025bias}.
+Forecasting models use such evidence in different ways: PatchTST~\cite{nie2023patchtst} predicts every variable from its
+own history; others let it read all series, through attention~\cite{liu2024itransformer} or a shared
+core~\cite{han2024softs}, or a selected subset~\cite{wu2020mtgnn,hu2025timefilter}. Comparing them does not show what the
+other series contribute, since size and the treatment of seasonality change as well. How much there is to gain is an open
+question: models of a single series can be more robust to distribution shift~\cite{han2024capacity}, and a seasonal cycle
+and a linear map of the target's own window come close to deep networks on common
+benchmarks~\cite{zeng2023dlinear,lin2024cyclenet}.
 
-The second question concerns selection.
-Attention over all variables scores every pair, although most pairs may be unrelated.
-On PEMS07, with 883 sensors, the correlation inside windows of 96 steps, averaged over the windows, has a mean absolute
-value of 0.07 over all pairs of sensors, and of 0.70 between a sensor and its closest one (\cref{tab:datastats}).
-A core token avoids the pairwise scores, but it hands every variable the same summary.
-Other models select.
-MTGNN keeps the closest nodes of a learned graph~\citep{wu2020mtgnn}, while TimeFilter and DUET decide for every input
-which relations to keep~\citep{hu2025timefilter,qiu2025duet}.
-Comparing any of these models with a channel-independent baseline changes the access to other series, their selection
-and usually the size of the network at once, leaving the contribution of each unclear.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/teaser}
+  \caption{The idea of \model{} (schematic). A series has left its weekly cycle, and the closed-form forecast (dashed)
+  takes it back. Its $k$ neighbours, chosen once for the largest correlation $|\rho|$ inside the training windows, have
+  left their cycles as well. The correction learned from them, the own window and a summary of all series is added with a
+  weight $w(h)$ that falls with the lead time $h$.}
+  \label{fig:teaser}
+\end{figure}
 
 % the bold letters spell the name of the model: they change with it
-To separate these effects, we introduce \model{}, a \textbf{clo}sed-form forecaster with learned \textbf{co}rrections
-(\cref{fig:teaser,fig:arch}).
-The closed-form forecaster is a seasonal cycle for each variable and a shared ridge regression on the normalised
-residuals. We fit it first, and it stays fixed.
-A shared multilayer perceptron corrects its forecast using only the target's own history.
-A second correction, the \emph{neighbour mixer}, reads other series.
-In a sparse attention, it combines the target's history with those of $k$ neighbours and a core token pooled across all
-variables.
-
-We choose the neighbours once, on the training split, and in the form in which the mixer reads them: as normalised
-windows without their cycle.
-The neighbours of a target are the series with the largest absolute correlation inside these windows.
-The training loss uses the same pairs and also penalises the differences between their forecast errors.
-The variants of our ablation change one thing at a time in the same network. With random neighbours, or with the core
-token alone, the selection changes and the access to other series stays; with a mixer that reads only the target's own
-history, the access goes.
-
-We evaluate one configuration on 13 datasets at four horizons each, with one run per setting. The closed-form forecaster
-has no trained weight, yet its test MSE is lower than the published results of iTransformer on nine of the 13 datasets
-and of PatchTST on ten (\cref{sec:main-results}). Training the corrections lowers its validation MSE on all 52 settings,
-by 8.7\% on average. Without the mixer and the loss on pairs, the validation MSE of the trained model is 8.0\% higher on
-the eight datasets with at least 21 variables, and 1.3\% higher on the other five. \todo{The share of it that is
-access.} The selection matters little: on the eight datasets, random neighbours raise the validation MSE by 0.8\% and
-the core token alone by 1.0\%, and neither changes the test MSE measurably (\cref{sec:ablation}).
-
-Our contributions are as follows.
+We therefore start from a forecast made without other series and learn only what it misses. \model{}, a
+\textbf{clo}sed-form forecaster with learned \textbf{co}rrections, computes a weekly cycle for every variable and a
+shared ridge regression, both fitted in closed form on the training split and then fixed. Two networks learn corrections
+by gradient descent: one reads the target's own window; the other, the neighbour mixer, attends to a few correlated
+neighbours and to a summary of all series. At inference, the corrections are scaled down as the lead time grows. The
+neighbours can be exchanged or removed while the rest stays the same, so that an ablation shows what they contribute. Our
+contributions are:
 \begin{itemize}
-  \item Our closed-form forecaster weights weekly deviations from the daily cycle by their reproducibility across odd
-  and even training weeks (\cref{sec:closed-form}). Against a daily cycle, this lowers its validation MSE by 19 to 44\%
-  on six datasets and changes it by less than 2\% on the other seven. All corrections start at zero.
-  \item We select neighbours on what the model reads, the normalised windows without their cycle, and use one set of
-  neighbours for the attention and for the loss (\cref{sec:neighbours,sec:corrections,sec:objective}). Our ablation
-  separates the access to other series from their selection, and finds that the selection matters little
-  (\cref{sec:ablation}).
-  \item At inference, we shrink the corrections as the lead time increases (\cref{sec:shrinkage}). The
-  weight uses the number of non-overlapping training spans and one shared constant. Under the Gaussian assumptions of
-  \cref{prop:shrink}, the weighted correction is a posterior mean.
+  \item a closed-form forecaster whose cycle keeps only the recurring part of every variable's weekly pattern, so that
+  one rule replaces a cycle length per dataset;
+  \item corrections that select, attend to and are trained on one set of neighbours, and a shrinkage of these
+  corrections by lead time with a single constant;
+  \item an evaluation with one configuration on thirteen datasets. \model{} has the lowest average test MSE on six; its
+  neighbour module helps mainly where there are many variables, and hardly more with selected than with random
+  neighbours.
 \end{itemize}
-
-Among the published results, \model{} has the lowest average MSE on six of the thirteen datasets and the lowest average
-MAE on four (\cref{tab:main}).
-These comparisons are descriptive. Baseline results come from published tables with differing tuning budgets,
-and test errors informed early design decisions (\cref{app:selection}).

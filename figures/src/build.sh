@@ -2,8 +2,8 @@
 # Builds the figures of the paper, each as a PDF file of its own: figures/src/<name>.tex -> figures/<name>.pdf.
 #     bash figures/src/build.sh                 every figure whose source is there
 #     bash figures/src/build.sh weights         only this one
-# teaser.tex (Figure 1), architecture.tex (Figure 2) and weights.tex (appendix) are written by hand, results.tex (Figure 3)
-# by tables/src/make_tables.py. Needs pdflatex with TikZ, pgfplots and standalone.
+# teaser.tex (Figure 1), architecture.tex (Figure 2) and weights.tex (Figure S1, supplement) are written by hand,
+# results.tex (Figure 3) by tables/src/make_tables.py. Needs pdflatex with TikZ, pgfplots and standalone.
 set -euo pipefail
 cd "$(dirname "$0")"
 names=("$@")

@@ -2,7 +2,7 @@
 \label{app:datasets}
 
 \begin{table}[ht]
-  \caption{Datasets. $C$: variables; $D$ and $W = 7D$: steps per day and per week (the cycle of \cref{eq:cycle}); $k =
+  \caption{Datasets. $C$: variables; $D$ and $W = 7D$: steps per day and per week (the cycle of \cref*{eq:cycle}); $k =
   \min(8, C - 1)$: neighbours per variable. Splits are train/validation/test.}
   \label{tab:datasets}
   \centering
@@ -34,8 +34,8 @@ time stamp of the series to its first step (its row number on Solar and PEMS, wh
 remainder modulo $W$ is the phase of the window in the week. The files with time stamps also give calendar features,
 which the default configuration does not use.
 
-\paragraph{Missing values and time stamps.} The Weather file has three defects, all in the training split
-(\texttt{scripts/data\_check.py} finds none in the other files). In 80 rows it holds 81 values of $-9999$, the code of a
+\paragraph{Missing values and time stamps.} The Weather file has three defects, all in the training split; the script
+\path{scripts/data_check.py} finds none in the other files. In 80 rows it holds 81 values of $-9999$, the code of a
 missing value: 50 of the variable OT, 30 of max.\ PAR and one of wv. One time stamp is repeated, and nine are missing,
 so that from 29 May 2020 on, in the last 42\% of the training rows and in all of validation and test, the row number
 runs 8 steps (80 minutes) behind the clock. Two rules handle such defects in every file; on the other twelve datasets
@@ -49,21 +49,21 @@ the closed-form forecaster alone has a test MSE of 0.294 and an MAE of 0.342 on 
 them, and an earlier version of \model{} had 0.254 and 0.292 against 0.244 and 0.278; \cref{app:selection} gives the
 validation errors that made the rules part of the configuration.
 
-\paragraph{What is known before training.} \Cref{tab:datastats} gives, for every dataset, the correlations of
-\cref{eq:corr} and the weekly shares of \cref{eq:cycle}, computed on the training split
-(\texttt{scripts/neighbour\_check.py}), and the validation and test errors of the closed-form forecaster alone
-(\texttt{scripts/cycle\_check.py}). A neighbour counts as a copy if its first differences correlate above 0.9999 with
+\paragraph{What is known before training.} \Cref{tab:datastats-full} gives, for every dataset, the correlations of
+\cref*{eq:corr} and the weekly shares of \cref*{eq:cycle}, computed on the training split
+(\path{scripts/neighbour_check.py}), and the validation and test errors of the closed-form forecaster alone
+(\path{scripts/cycle_check.py}). A neighbour counts as a copy if its first differences correlate above 0.9999 with
 those of the variable itself or of a closer neighbour. The PEMS files hold such sensors, and copies make up 6\% of the
 neighbours on PEMS03 and PEMS04, 20\% on PEMS07 and 47\% on PEMS08. We keep them: leaving them out did not lower the
 error of the closed-form check of \cref{app:selection}.
 
-\input{tables/datastats}
+\input{tables/datastats_full}
 
 \section{Derivations}
 \label{app:derivations}
 
 \paragraph{Ridge map under the window normalisation.} With features $f_{mi} = [\xt_{mi}; 1] \in \R^{T+1}$, targets
-$\yt_{mi} \in \R^H$ and weights $\sigma_{mi}^2$, \cref{eq:ridge} is a weighted ridge regression with the solution
+$\yt_{mi} \in \R^H$ and weights $\sigma_{mi}^2$, \cref*{eq:ridge} is a weighted ridge regression with the solution
 \begin{equation}
   \begin{bmatrix} A^\top \\ b^\top \end{bmatrix} = \Bigl(\sum_{m,i} \sigma_{mi}^2 f_{mi} f_{mi}^\top + \lambda I\Bigr)^{-1}
   \sum_{m,i} \sigma_{mi}^2 f_{mi} \yt_{mi}^\top, \qquad
@@ -92,13 +92,21 @@ the forecast on the standardised scale is $\| \hat{y} - y \|^2 = \sigma^2 \| A \
   \xi \rangle + \|\xi\|^2$ with $\mathbb{E}\|\xi\|^2 = W (2\nu + 2\nu) / 4 = W\nu$. The posterior mean is the conjugate
   Gaussian update, phase by phase.
 \end{proof}
-The share $b_i$ of \cref{eq:cycle} is the ratio of the two inner products themselves, a method-of-moments estimate of
-the posterior-mean weight, clipped to $[0, 1]$, as in the empirical-Bayes estimators of~\citet{efron1973stein}. It
+The share $b_i$ of \cref*{eq:cycle} is the ratio of the two inner products themselves: the split-half reliability of
+$e_i$~\citep{spearman1910,brown1910} and a method-of-moments estimate of the posterior-mean weight, clipped to $[0, 1]$,
+as in the empirical-Bayes estimators of~\citet{efron1973stein}. It
 is consistent as the number of phases $W$ grows. With few phases it is noisy: on Exchange ($W = 7$) a variable without
 a weekly pattern can receive a share well above 0, which the corrections then have to undo. The split into odd and
 even weeks keeps the two halves interleaved in time, so a slow drift of the level affects both alike.
 
-\begin{proof}[Proof of \cref{prop:shrink}]
+\begin{proposition}[lead-time shrinkage]
+  \label{prop:shrink}
+  Let the correction at lead time $h$ be an effect $\delta_h \sim \mathcal{N}(0, \eta^2)$, estimated by $\hat{\delta}_h
+  \mid \delta_h \sim \mathcal{N}(\delta_h, \nu / n_h)$ from $n_h$ independent moves over $h$ steps. Then
+  $\mathbb{E}[\delta_h \mid \hat{\delta}_h] = w(h)\, \hat{\delta}_h$ with the weight $w(h)$ of \cref*{eq:shrink} and
+  $\kappa = \nu / \eta^2$.
+\end{proposition}
+\begin{proof}
   With $\delta_h \sim \mathcal{N}(0, \eta^2)$ and $\hat\delta_h \mid \delta_h \sim \mathcal{N}(\delta_h, \nu / n_h)$,
   the posterior of $\delta_h$ is Gaussian with mean $\frac{\eta^2}{\eta^2 + \nu / n_h} \hat\delta_h = \frac{n_h}{n_h +
   \nu / \eta^2} \hat\delta_h = w(h)\, \hat\delta_h$ for $\kappa = \nu / \eta^2$.
@@ -107,13 +115,15 @@ Overlapping $h$-step windows are not independent: the $N - h + 1$ training windo
 moves that do not overlap. If these are taken as independent, the variance of an effect estimated from them falls as $h
 / N$ rather than $1 / N$, the argument of~\citet{valkanov2003} and~\citet{boudoukh2008myth} for long-horizon
 regressions. Moves next to each other can still be correlated, so $N / h$ is an approximation, and outside the Gaussian
-model of \cref{prop:shrink} the weight $w(h)$ is a shrinkage factor without a posterior behind it. \Cref{fig:weights}
+model of \cref{prop:shrink} the weight $w(h)$ is a shrinkage factor without a posterior behind it. What the proposition
+makes a posterior mean is the weighted correction, not the weight; one $\kappa$ for all datasets further assumes the same
+$\nu / \eta^2$ on them. \Cref{fig:weights}
 shows the weights for the training splits of five datasets.
 
 \begin{figure}[ht]
   \centering
   \includegraphics{figures/weights}
-  \caption{Lead-time weights $w(h) = n_h / (n_h + \kappa)$ of \cref{eq:shrink}, $n_h = N / h$, $\kappa = 15$, for the
+  \caption{Lead-time weights $w(h) = n_h / (n_h + \kappa)$ of \cref*{eq:shrink}, $n_h = N / h$, $\kappa = 15$, for the
   numbers of training steps $N$ of five datasets.}
   \label{fig:weights}
 \end{figure}
@@ -133,11 +143,11 @@ shows the weights for the training splits of five datasets.
     \midrule
     Input & look-back $T$; normalisation & 96; per window, without affine parameters \\
      & missing values; phase in the week & the last value before them; from the time stamps (\cref{app:datasets}) \\
-    Closed form & cycle & a week ($W = 7D$) shrunk towards a day by \cref{eq:cycle} \\
+    Closed form & cycle & a week ($W = 7D$) shrunk towards a day by \cref*{eq:cycle} \\
      & ridge $\lambda$; pairs of windows and variables & $10^{-4} \times$ mean diagonal; at most $2 \times 10^6$ \\
-     & training & none: the cycle and the ridge map stay fixed \\
+     & fit & in closed form on the training split; fixed while the corrections are trained \\
     Neighbours & $k$ & $\min(8, C - 1)$ \\
-     & rule; steps $n$; windows & $|\rho_{ij}|$ of \cref{eq:corr}; the last 8{,}000 training steps; one every $T / 2 = 48$ steps \\
+     & rule; steps $n$; windows & $|\rho_{ij}|$ of \cref*{eq:corr}; the last 8{,}000 training steps; one every $T / 2 = 48$ steps \\
     MLP & hidden layers; width; activation; dropout & 1; 256; GELU; 0.1 \\
     Mixer & blocks; width $d$; heads; feed-forward width & 2; 256; 4; 256 \\
      & core tokens; role embeddings & 1; 2 (the variable itself, a neighbour) \\
@@ -157,24 +167,33 @@ shows the weights for the training splits of five datasets.
   \label{alg:model}
   \begin{algorithmic}
     \STATE {\bfseries Input:} standardised training, validation and test splits; $T$, $H$; the configuration of \cref{tab:hyper}
-    \STATE Fit the cycle $s_i$ of every variable by \cref{eq:cycle} on the training split
+    \STATE Fit the cycle $s_i$ of every variable by \cref*{eq:cycle} on the training split
     \STATE Fit the ridge map $A, b$ by \cref{eq:ridge-solution} on the training windows without the cycle
-    \STATE Select the neighbours $\N(i)$ by \cref{eq:corr}; set $n_h = N / h$
+    \STATE Select the neighbours $\N(i)$ by \cref*{eq:corr}; set $n_h = N / h$
     \STATE Initialise the MLP's output layer and the mixer's head at zero (the model is the closed-form forecaster)
     \REPEAT
-      \STATE Forecast a batch by \cref{eq:norm,eq:mixer,eq:output} (no shrinkage)
-      \STATE Update every parameter but the cycle and the ridge map with the gradient of \cref{eq:loss}
-      \STATE Every 50 steps and every epoch: validate with the shrinkage of \cref{eq:shrink}; keep the best checkpoint
+      \STATE Forecast a batch by \cref*{eq:norm,eq:mixer,eq:output} (no shrinkage)
+      \STATE Update every parameter but the cycle and the ridge map with the gradient of \cref*{eq:loss}
+      \STATE Every 50 steps and every epoch: validate with the shrinkage of \cref*{eq:shrink}; keep the best checkpoint
     \UNTIL{3 epochs without a lower validation MSE, or 20 epochs}
-    \STATE Test the best checkpoint, with the shrinkage of \cref{eq:shrink}
+    \STATE Test the best checkpoint, with the shrinkage of \cref*{eq:shrink}
   \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Optional temporal path.} With \texttt{--dn\_backbone mamba} the mixer tokens also receive temporal features:
-the window of every variable is cut into patches of 8 steps, embedded (width 64) and passed through a bidirectional
-Mamba-2 block~\citep{dao2024mamba2} (state 16) in its quadratic dual form; the flattened patch tokens enter the token of
-the variable and, through a linear head, its forecast. The default configuration leaves this path out, and no result of
-this paper uses it.
+\paragraph{Complexity.} Before training, the cycle costs $O(NC)$, the ridge map one pass over the training windows
+and a $(T{+}1)$-dimensional solve, and the neighbour selection $O(C^2 n)$. Per window, the ridge map and the MLP cost
+$O(CTH)$ and $O(Cd(T + H))$, a mixer block $O(Ckd + Cd^2)$, and the pair loss $O(CkH)$: linear in $C$ for fixed $k$.
+
+\paragraph{Reproducibility.} One command of the code trains, validates and tests one setting, and a launcher runs the
+experiments of the paper:
+{\small
+\begin{verbatim}
+  bash scripts/download_data.sh
+  python run.py --dataset ETTh1 --pred_len 96 --device cuda  # one setting
+  python scripts/experiments.py main ablation --gpus 0       # all settings, all variants
+  python scripts/experiments.py robustness analysis sensitivity efficiency --gpus 0
+\end{verbatim}}
+The defaults of \texttt{run.py} are the configuration of \cref{tab:hyper}.
 
 \section{Baselines}
 \label{app:baselines}
@@ -219,7 +238,7 @@ of the model before that were judged by their test errors: the cycle and the mix
 statistics of the window and calendar tokens were left out of the mixer for their test error on ETTh1 at 720 steps (the
 statistics were tried again later and stayed out by validation error; the calendar tokens were not). The weak points
 that later versions address, long lead times above all, were also found on test errors. We therefore treat the test
-periods as development data: the test errors of \cref{tab:main} are not those of an untouched hold-out.
+periods as development data: the test errors of \cref*{tab:main} are not those of an untouched hold-out.
 
 \paragraph{Decisions by validation error.} From then on, keeping the closed form fixed in training, the warm-up, the
 validation every 50 steps, the frequency error of FreDF and $\kappa$ were chosen by this rule. The versions that they
@@ -229,23 +248,23 @@ so the week stays. (ii) Attention over all variables in every mixer block change
 (iii) The two data rules of \cref{app:datasets} were tested on the four settings of Weather, the only ones that they
 change: filling the missing values lowers the validation MSE by 1.46\% on average, and the phase from the time stamps by
 another 1.45\%, each at all four horizons, so both joined the configuration. The first two were decided with the Weather
-file as it is, at $+2.56$ and $+0.39$\%; the numbers above include the data rules. \Cref{tab:ablation} tests (i) and
+file as it is, at $+2.56$ and $+0.39$\%; the numbers above include the data rules. \Cref*{tab:ablation} tests (i) and
 (ii) again on \model{}.
 
 \paragraph{The rule for the neighbours.} The versions with lags chose the neighbours by the peak of the lagged
 cross-correlation of first differences. Two rules without a lag can take its place: the same correlation at lag 0, and
-that inside the normalised windows, \cref{eq:corr}. Two checks on the validation splits compared them, neither with a
+that inside the normalised windows, \cref*{eq:corr}. Two checks on the validation splits compared them, neither with a
 fully trained model. The first is in closed form: a ridge regression shared by the variables, from the window of a
 variable, the mean window of all variables and the mean window of its neighbours to the next 96 steps, on the eight
-datasets with at least 21 variables. The neighbours of \cref{eq:corr} change its validation MSE by $-0.19$\% on average
+datasets with at least 21 variables. The neighbours of \cref*{eq:corr} change its validation MSE by $-0.19$\% on average
 over the 96 steps and by $-1.05$\% over the first 12. For those chosen on the differences the changes are $+0.01$ and
-$-0.51$\%, for those of the old rule $-0.03$ and $-0.58$\%, and for random ones $+0.08$ and $+0.07$\%. \Cref{eq:corr} is
+$-0.51$\%, for those of the old rule $-0.03$ and $-0.58$\%, and for random ones $+0.08$ and $+0.07$\%. \Cref*{eq:corr} is
 better than the rule on differences on seven of the eight datasets. The second check trained the model with either rule
-from the same initial weights, for the first steps only: \cref{eq:corr} was better at all 15 checks on PEMS08 at 12
-steps, by 0.8\% on average, and worse at five of six on Solar at 96 steps, by 0.2\%. We chose \cref{eq:corr} on these
+from the same initial weights, for the first steps only: \cref*{eq:corr} was better at all 15 checks on PEMS08 at 12
+steps, by 0.8\% on average, and worse at five of six on Solar at 96 steps, by 0.2\%. We chose \cref*{eq:corr} on these
 checks and compared the two rules again on trained models, on the 32 settings of the eight datasets: with the neighbours
 selected on the differences the validation MSE is $0.3 \pm 0.2$\% higher and the test MSE the same
-(\cref{tab:ablation}), so \cref{eq:corr} stays.
+(\cref{tab:ablation-full}), so \cref*{eq:corr} stays.
 
 \paragraph{The shrinkage constant.} $\kappa = 15$ was set on the validation errors of 15 settings of an earlier version.
 \Cref{tab:kappa} scores the checkpoints of \model{} again with other values. \todo{Where the validation MSE is lowest,
@@ -253,8 +272,30 @@ and what 15 gives away; whether the weights hurt on any dataset.}
 
 \input{tables/kappa}
 
+\section{Results at every horizon}
+\label{app:full}
+\Cref{tab:full-a,tab:full-b} give the test errors of \model{}, of the variant without the neighbours and of the
+closed-form forecaster alone at every horizon; the averages of \model{} are those of \cref*{tab:main}. The baselines'
+results at every horizon are in their sources (\cref{tab:baselines}).
+
+\paragraph{Mean ranks.} The mean ranks of \cref*{tab:main} are over the datasets that a model reports, so they do not all
+cover the same ones. On the eight datasets that all twelve models report, without Exchange and PEMS, the mean rank of
+\model{} is 4.6 by MSE, the fifth after TimeMixer++ (2.6), TimeFilter (3.4), GTR and OLinear (4.0 each). By MAE it is
+5.3, the sixth after OLinear (1.1), TimeMixer++ (3.1), TimeFilter (3.9), GTR (4.5) and TQNet (5.1).
+
+\input{tables/full_a}
+\input{tables/full_b}
+
+\section{Ablation: variants and results by dataset}
+\label{app:ablation}
+\Cref{tab:ablation-options} says what every variant changes, and \cref{tab:ablation-full} breaks \cref*{tab:ablation} down. On ETT and Exchange every
+other variable is a neighbour, so the variants that choose other neighbours run on the other eight datasets only.
+Without the neighbours the validation MSE rises on every dataset but ETTm2. The selection matters most on PEMS07 and
+PEMS08, where random neighbours, or the core token alone, cost 2 to 3\%; on Weather and Solar random neighbours do
+slightly better than the selected ones, by 0.5 and 0.4\%. \todo{The variants that are still to run.}
+
 \begin{table}[ht]
-  \caption{The options of the ablation variants of \cref{tab:ablation} (\texttt{run.py} of the code); every other
+  \caption{The options of the ablation variants of \cref*{tab:ablation} (\texttt{run.py} of the code); every other
   option keeps its default. The closed-form forecaster alone needs no run.}
   \label{tab:ablation-options}
   \centering
@@ -276,7 +317,7 @@ and what 15 gives away; whether the weights hurt on any dataset.}
     \midrule
     w/o closed form & \texttt{--dn\_closed\_form none} & cycle and linear map learned in training; no shrinkage \\
     trainable closed form & \texttt{--dn\_closed\_form\_lr 1} & the cycle and the ridge map trained along \\
-    daily cycle & \texttt{--cycle\_week 0} & $b_i = 0$ in \cref{eq:cycle} \\
+    daily cycle & \texttt{--cycle\_week 0} & $b_i = 0$ in \cref*{eq:cycle} \\
     w/o cycle & \texttt{--dn\_cycle 0} & neither the cycle nor the periodic query \\
     \midrule
     w/o shrinkage & \texttt{--dn\_shrink 0} & $w(h) = 1$ on the checkpoints of \model{} \\
@@ -284,6 +325,46 @@ and what 15 gives away; whether the weights hurt on any dataset.}
     \bottomrule
   \end{tabular}
 \end{table}
+
+\input{tables/ablation_full}
+
+\section{Further experiments}
+\label{app:further}
+
+\paragraph{Error by lead time.} \Cref{tab:leads} scores the checkpoints again by lead time, those of \model{}, of the
+variant without the neighbours and of the one whose mixer reads the variable itself only. \todo{Where along the horizon
+the other variables help, on both groups of datasets.}
+
+\input{tables/leads}
+
+\paragraph{Attention.} \Cref{tab:attention} gives the attention of the mixer. A weight says what the mixer reads, not
+what it gains from it; the gain is the subject of \cref*{tab:ablation}. \todo{The shares of the variable itself, of its
+neighbours and of the core token.}
+
+\input{tables/attention}
+
+\paragraph{Hyperparameter sensitivity.} One option at a time takes other values at $H = 96$ on five datasets with 7 to
+321 variables (\cref{tab:sensitivity}). The configuration was fixed before and stays as it is, and the main results keep
+the $T = 96$ of the baselines. \todo{How far each option moves the mean validation MSE.}
+
+\input{tables/sensitivity}
+
+\paragraph{Robustness.} The checkpoints of \model{} and of the variant whose mixer reads the variable itself only
+forecast every test window again from a perturbed look-back window; both see the same perturbations
+(\cref{tab:robustness}). A failed variable costs every model its own window. The rows for the other variables show what
+the failure does to those that did not fail: nothing where a variable reads itself only, otherwise what it would have
+read from the failed ones. \todo{How the gain from the other variables changes with the perturbations.}
+
+\input{tables/robustness}
+
+\paragraph{Cost.} \Cref{tab:efficiency} gives the cost of a training step on PEMS07 by the number of variables, and
+\cref{tab:efficiency-full} that on Traffic and under a second protocol. The times are means over 100 steps after a
+warm-up. The baselines were not timed. \todo{Time and memory against attention over all variables, all variables as
+neighbours and no neighbours.}
+
+\input{tables/efficiency}
+\input{tables/efficiency_full}
+\FloatBarrier
 
 \section{Explicit lags}
 \label{app:lags}
@@ -313,67 +394,3 @@ test MSE than the version of \cref{tab:lags} with all its parts, and is level wi
 0.3$ and $-0.3 \pm 0.5$\%). Weather is again the exception: \model{} has a test MSE of 0.252 there, against 0.245 for the
 earlier version without the transfer, whose neighbours were sought over all lags. The study covers one lag per pair,
 estimated by a linear correlation on the training split.
-
-\section{Reproducibility}
-\label{app:reproducibility}
-The code will be released with the paper. One command trains, validates and tests one setting, and a launcher runs the
-experiments of the paper:
-{\small
-\begin{verbatim}
-  bash scripts/download_data.sh
-  python run.py --dataset ETTh1 --pred_len 96 --device cuda  # one setting
-  python scripts/experiments.py main ablation --gpus 0       # all settings, all variants
-  python scripts/experiments.py robustness analysis sensitivity efficiency --gpus 0
-\end{verbatim}}
-The defaults of \texttt{run.py} are the configuration of \cref{tab:hyper}.
-
-\section{Full results}
-\label{app:full}
-\Cref{tab:full-a,tab:full-b} give the test errors of \model{}, of the variant without the neighbours and of the
-closed-form forecaster alone at every horizon; the averages of \model{} are those of \cref{tab:main}. The baselines'
-results at every horizon are in their sources (\cref{tab:baselines}).
-
-\input{tables/full_a}
-\input{tables/full_b}
-
-\section{Further experiments}
-\label{app:further}
-
-\paragraph{Ablation by dataset.} \Cref{tab:ablation-full} breaks \cref{tab:ablation} down. On ETT and Exchange every
-other variable is a neighbour, so the variants that choose other neighbours run on the other eight datasets only.
-Without the neighbours the validation MSE rises on every dataset but ETTm2. The selection matters most on PEMS07 and
-PEMS08, where random neighbours, or the core token alone, cost 2 to 3\%; on Weather and Solar random neighbours do
-slightly better than the selected ones, by 0.5 and 0.4\%. \todo{The variants that are still to run.}
-
-\input{tables/ablation_full}
-
-\paragraph{Error by lead time.} \Cref{tab:leads} scores the checkpoints again by lead time, those of \model{}, of the
-variant without the neighbours and of the one whose mixer reads the variable itself only. \todo{Where along the horizon
-the other variables help, on both groups of datasets.}
-
-\input{tables/leads}
-
-\paragraph{Attention.} \Cref{tab:attention} gives the attention of the mixer. A weight says what the mixer reads, not
-what it gains from it; the gain is the subject of \cref{tab:ablation}. \todo{The shares of the variable itself, of its
-neighbours and of the core token.}
-
-\input{tables/attention}
-
-\paragraph{Hyperparameter sensitivity.} One option at a time takes other values at $H = 96$ on five datasets with 7 to
-321 variables (\cref{tab:sensitivity}). The configuration was fixed before and stays as it is, and the main results keep
-the $T = 96$ of the baselines. \todo{How far each option moves the mean validation MSE.}
-
-\input{tables/sensitivity}
-
-\paragraph{Robustness.} The checkpoints of \model{} and of the variant whose mixer reads the variable itself only
-forecast every test window again from a perturbed look-back window; both see the same perturbations
-(\cref{tab:robustness}). A failed variable costs every model its own window. The rows for the other variables show what
-the failure does to those that did not fail: nothing where a variable reads itself only, otherwise what it would have
-read from the failed ones. \todo{How the gain from the other variables changes with the perturbations.}
-
-\input{tables/robustness}
-
-\paragraph{Cost.} \Cref{tab:efficiency-full} gives the cost on Traffic and under a second protocol. The times are means
-over 100 steps after a warm-up. The baselines were not timed.
-
-\input{tables/efficiency_full}

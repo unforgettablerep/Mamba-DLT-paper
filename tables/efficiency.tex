@@ -1,12 +1,11 @@
-% Table 3, written by tables/src/make_tables.py from v6/efficiency.tsv.
-\begin{table}[t]
-\caption{Cost in training by the number of variables $C$: PEMS07 with its first 100, 200 and 400 variables and with
-all 883, at $H = 96$ and a batch of 32 on one RTX 4090 (24 GB, FP32; OOM: out of memory). The mean time of a step over
-100 steps, and the peak memory. \Cref{tab:efficiency-full} gives Traffic and other settings.}
+% the cost, first part, written by tables/src/make_tables.py from v6/efficiency.tsv.
+\begin{table}[!ht]
+\caption{Cost in training by the number of variables $C$: PEMS07 with its first 100, 200 and 400 variables and with all 883, at
+$H = 96$ and a batch of 32 on one RTX 4090 (24 GB, FP32; OOM: out of memory). The mean time of a step over 100 steps, and
+the peak memory.}
 \label{tab:efficiency}
 \centering
-\setlength{\tabcolsep}{2.8pt}
-\fitcolumn{\small
+\small
 \begin{tabular}{lrrrrrrrr}
 \toprule
  & \multicolumn{4}{c}{Time per step (ms)} & \multicolumn{4}{c}{Peak memory (GB)} \\
@@ -18,5 +17,5 @@ $+$ attention over all & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \
 all variables as neighbours & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 w/o neighbours & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table}

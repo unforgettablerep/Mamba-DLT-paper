@@ -1,104 +1,64 @@
-%% CloCo: conference draft in the ICML format (icml2026.sty, the latest style file the ICML site offers; replace it
-%% with the 2027 style file once that is published: the class options and commands are the same from year to year).
+%% CloCo: conference draft for ICIC 2027 in Springer's LNCS format (llncs.cls and splncs04.bst of 25 February 2025).
 %% Build: latexmk -pdf main.tex   (or pdflatex, bibtex, pdflatex, pdflatex)
+%% The supplement (derivations, results per horizon, further experiments) is a document of its own: supplement.tex.
 %% The figures are PDF files in figures/. \todo marks the sentences and \tbd the table cells that wait for the runs of
 %% the model.
 
-\documentclass{article}
+\documentclass[runningheads,a4paper]{llncs}
 
+\usepackage[T1]{fontenc}
+\usepackage{times}                      % the font of the Word template in which ICIC wants the final version
 \usepackage{microtype}
-\usepackage{graphicx}
-\usepackage{booktabs}
-\usepackage{multirow}
-\usepackage{hyperref}
-
-\newcommand{\theHalgorithm}{\arabic{algorithm}}
-
-% blind submission; [preprint] for arXiv, [accepted] for the camera-ready version
-\usepackage{icml2026}
-
 \usepackage{amsmath}
 \usepackage{amssymb}
-\usepackage{amsthm}
+\usepackage{graphicx}
 \usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
 
-\usepackage[capitalize,noabbrev]{cleveref}
+% references as Springer prints them: "Fig. 1" and "Sect. 3" in a sentence, "Figure 1" and "Section 3" at its start
+\crefname{figure}{Fig.}{Figs.}
+\Crefname{figure}{Figure}{Figures}
+\crefname{section}{Sect.}{Sects.}
+\Crefname{section}{Section}{Sections}
+\crefname{subsection}{Sect.}{Sects.}
+\Crefname{subsection}{Section}{Sections}
+\crefname{equation}{Eq.}{Eqs.}
+\Crefname{equation}{Equation}{Equations}
 
-\theoremstyle{plain}
-\newtheorem{proposition}{Proposition}
-\newtheorem{lemma}{Lemma}
-
-% ------------------------------------------------------------------ notation and draft macros
-\newcommand{\model}{CloCo}                                   % the name; the introduction spells it out
-\newcommand{\todo}[1]{\leavevmode{\color{red}[TODO: #1]}}    % for the authors; none may remain in the submission
-\newcommand{\tbd}{\textcolor{black!22}{\rule[0.1ex]{1.3em}{0.95ex}}}  % a table cell that waits for a run
-\newsavebox{\fitbox}                                         % a table at its own size, made narrower if the column is
-\newcommand{\fitcolumn}[1]{\sbox{\fitbox}{#1}%
-  \ifdim\wd\fitbox>\columnwidth\resizebox{\columnwidth}{!}{\usebox{\fitbox}}\else\usebox{\fitbox}\fi}
-\newcommand{\R}{\mathbb{R}}
-\newcommand{\N}{\mathcal{N}}
-\newcommand{\Lcal}{\mathcal{L}}
-\newcommand{\xt}{\tilde{x}}
-\newcommand{\yt}{\tilde{y}}
-\DeclareMathOperator{\clip}{clip}
-\hyphenation{CloCo}
-
-\icmltitlerunning{\model{}: Neighbour Corrections to a Closed-Form Forecaster}
+\input{macros}
+\newcommand{\supp}[1]{Supplement~#1}                         % a section of supplement.tex, by its letter
 
 \begin{document}
 
-\twocolumn[
-  \icmltitle{\model{}: Neighbour Corrections to a Closed-Form Forecaster\\
-    for Multivariate Time Series}
+\title{\model{}: Neighbour Corrections to a Closed-Form Forecaster for Multivariate Time Series}
+\titlerunning{\model{}: Neighbour Corrections to a Closed-Form Forecaster}
 
-  \begin{icmlauthorlist}
-    \icmlauthor{Anonymous Author(s)}{anon}
-  \end{icmlauthorlist}
+% blind: names, affiliations, e-mail addresses and ORCID iDs come with the accepted paper
+\author{Anonymous Author(s)}
+\authorrunning{Anonymous Author(s)}
+\institute{Anonymous Institution}
 
-  \icmlaffiliation{anon}{Anonymous Institution}
-  \icmlcorrespondingauthor{Anonymous Author(s)}{anonymous@example.com}
-
-  \icmlkeywords{Time series forecasting, multivariate forecasting, channel dependence, neighbour selection, shrinkage}
-
-  \vskip 0.3in
-]
-
-\printAffiliationsAndNotice{}
-
-% Figure 1 opens the right column. It stands before the abstract, so that the footnote stays in the left column, and
-% \suppressfloats keeps it out of the top of that column
-\suppressfloats[t]
-\begin{figure}[t]
-  \centering
-  \includegraphics{figures/teaser}
-  \caption{The idea of \model{} (schematic). A series has left its weekly cycle. The closed-form forecaster (this cycle
-  and a ridge regression on the series' own window) is computed before training and takes the forecast back to the cycle
-  (dashed). The $k$ neighbours, chosen once for the largest correlation $|\rho|$ inside the training windows, have left
-  their cycles as well. The correction learned from them, the own window and a summary of all series (\cref{fig:arch})
-  is added with a weight $w(h)$ that falls with the lead time $h$.}
-  \label{fig:teaser}
-\end{figure}
+\maketitle
 
 \begin{abstract}
-  A forecast of one series can draw on others, but attention over all of them scores every pair, related or not.
-  How much does a forecast gain from other series, and how much does it matter which ones it reads?
-  We study these questions with \model{}, which learns corrections to a closed-form forecaster, a seasonal cycle and a
-  ridge regression that stay fixed in training.
-  The cycle keeps, for every variable, the share of its weekly pattern that repeats between the odd and the even weeks
-  of the training data.
-  A sparse attention module mixes information from a few neighbouring series and a summary of all series.
-  The neighbours are the series that move with the target inside the normalised windows that the module reads.
-  They are chosen once, before training, and the loss also compares the forecast errors of the same pairs.
-  At inference, the corrections are shrunk as the lead time grows.
-  One configuration serves 13 datasets with 7 to 883 variables.
-  The closed-form forecaster alone, without a trained weight, has a lower test mean squared error (MSE) than the
-  published results of iTransformer on nine of them.
-  Training the corrections lowers its validation MSE by 8.7\% on average.
-  Without the attention module and the loss on pairs, the validation MSE of the trained model is 5.4\% higher: 8.0\% on
-  the eight datasets with at least 21 variables, 1.3\% on the other five.
-  \todo{How much of this is access: a module of the same size that reads no other series.}
-  Which series are read matters little: on these eight datasets, random neighbours raise the validation MSE by 0.8\% and
-  leave the test MSE unchanged.
+  Multivariate forecasters differ in which other series a variable reads, but comparing whole models does not show what
+  those series contribute, because the models also differ in size and in how they treat seasonality. We propose \model{},
+  which learns corrections to a forecast made without other series. Its closed-form forecaster, a weekly cycle and a ridge
+  regression, is fitted on the training split and then fixed. The corrections, from the variable's own window and from an
+  attention over a few correlated neighbours and a summary of all series, are scaled down as the lead time grows. With one
+  configuration on thirteen public datasets, \model{} has the lowest average test mean squared error (MSE) on six,
+  compared with eleven published models. The corrections lower the MSE of the closed-form forecaster by 8.7\% on average.
+  Without the neighbour module, the MSE rises by 9.2\% on the eight datasets with at least 21 variables and by 1.2\% on
+  the others. Replacing the selected neighbours by random ones shows no clear effect. In this design and on these
+  benchmarks, the neighbour module thus matters most with many variables, and the choice of neighbours matters less. All
+  results rest on one training seed.
+
+  \keywords{Time series forecasting \and Multivariate forecasting \and Closed-form forecaster \and Cross-variable
+  dependency \and Residual correction \and Shrinkage}
 \end{abstract}
 
 \input{sections/introduction}
@@ -107,20 +67,16 @@
 \input{sections/experiments}
 \input{sections/conclusion}
 
-\section*{Impact Statement}
-This paper presents work whose goal is to advance the field of machine learning, here the forecasting of multivariate
-time series such as traffic flow, electricity load and weather. Better forecasts of these quantities can support the
-operation of transport and power systems. \model{} is trained on public benchmark data that contain no personal
-information. Forecasts that are used for operational decisions should be monitored for distribution shift; the smaller
-weight of the corrections of \model{} at long lead times does not replace this. We see no other societal consequence
-that must be highlighted here.
+\begin{credits}
+\subsubsection{Code and Supplement.} The code, all result files and a supplement with derivations, results at every
+horizon and further experiments are available at \todo{an anonymous link}.
 
+\subsubsection{\discintname}
+\todo{For the authors to confirm: The authors have no competing interests to declare that are relevant to the content of
+this article.}
+\end{credits}
+
+\bibliographystyle{splncs04}
 \bibliography{references}
-\bibliographystyle{icml2026}
-
-\newpage
-\appendix
-\onecolumn
-\input{sections/appendix}
 
 \end{document}

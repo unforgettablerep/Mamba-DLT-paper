@@ -1,33 +1,31 @@
-% what is known before training, by dataset, written by tables/src/make_tables.py from neighbours.tsv and closed_form.tsv.
-\begin{table}[!ht]
-\caption{What is known before training, by dataset. $|\rho_{ij}|$ of \cref{eq:corr}, the mean over the variables $i$: with the closest
-neighbour, the $k$-th, all $k$ neighbours and all other variables. Copies: share of the neighbours that hold the same series
-as the variable or as a closer neighbour. $b_i$: median (quartiles) over the variables of the weekly share of
-\cref{eq:cycle}. Closed-form forecaster alone: the mean relative change of its validation MSE over the four horizons (\%) with
-the plain (week) and with the shrunk weekly cycle against the daily one, and its test errors, averaged over the four horizons.}
+% Table 3: the datasets, before training, written by tables/src/make_tables.py from neighbours.tsv and closed_form.tsv.
+\begin{table}[t]
+\caption{The datasets before training. $C$: variables. $|\rho|$ of \cref{eq:corr}: with the closest neighbour, the $k$-th
+one and all other variables. Copies: neighbours with the same series as the target or a closer neighbour. $b_i$: median
+share of \cref{eq:cycle}. Cycle: change of the validation MSE of the closed-form forecaster (\%) with a plain and with
+the shrunk week, against a daily cycle.}
 \label{tab:datastats}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3.6pt}
-\begin{tabular}{lrrrrrrrlrrrr}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}
 \toprule
- & & & \multicolumn{4}{c}{$|\rho_{ij}|$ inside the windows} & & & \multicolumn{4}{c}{Closed-form forecaster alone} \\
-\cmidrule(lr){4-7} \cmidrule(lr){10-13}
-Dataset & $C$ & $k$ & closest & $k$-th & mean & others & Copies & $b_i$ & week & shrunk & MSE & MAE \\
+ & & & \multicolumn{3}{c}{$|\rho|$} & & & \multicolumn{2}{c}{Cycle} \\
+\cmidrule(lr){4-6} \cmidrule(l){9-10}
+Dataset & $C$ & $k$ & closest & $k$-th & all & Copies & $b_i$ & week & shrunk \\
 \midrule
-ETTh1 & 7 & 6 & 0.75 & 0.02 & 0.22 & 0.22 & 0 & 0.46 (0.23--0.62) & 0.0 & $-$0.2 & 0.428 & 0.431 \\
-ETTh2 & 7 & 6 & 0.61 & 0.02 & 0.29 & 0.29 & 0 & 0.53 (0.26--0.69) & +2.0 & +0.8 & 0.375 & 0.404 \\
-ETTm1 & 7 & 6 & 0.76 & 0.04 & 0.22 & 0.22 & 0 & 0.51 (0.19--0.63) & +0.3 & $-$0.1 & 0.391 & 0.409 \\
-ETTm2 & 7 & 6 & 0.54 & 0.04 & 0.26 & 0.26 & 0 & 0.56 (0.25--0.69) & +4.0 & +1.6 & 0.279 & 0.330 \\
-Weather & 21 & 8 & 0.81 & 0.30 & 0.52 & 0.30 & 0 & 0.00 (0.00--0.20) & +4.5 & +0.7 & 0.292 & 0.340 \\
-ECL & 321 & 8 & 0.47 & 0.40 & 0.43 & 0.16 & 0 & 0.95 (0.89--0.99) & $-$23.3 & $-$23.3 & 0.170 & 0.266 \\
-Traffic & 862 & 8 & 0.76 & 0.50 & 0.59 & 0.22 & 1\% & 0.99 (0.98--0.99) & $-$19.1 & $-$19.1 & 0.488 & 0.312 \\
-Exchange & 8 & 7 & 0.55 & 0.11 & 0.31 & 0.31 & 0 & 0.00 (0.00--0.10) & 0.0 & 0.0 & 0.353 & 0.396 \\
-Solar & 137 & 8 & 0.55 & 0.45 & 0.49 & 0.20 & 0 & 0.00 (0.00--0.01) & +1.5 & 0.0 & 0.248 & 0.323 \\
-PEMS03 & 358 & 8 & 0.71 & 0.28 & 0.43 & 0.07 & 6\% & 0.95 (0.93--0.96) & $-$42.8 & $-$43.7 & 0.121 & 0.219 \\
-PEMS04 & 307 & 8 & 0.34 & 0.22 & 0.25 & 0.11 & 6\% & 0.87 (0.80--0.92) & $-$30.0 & $-$31.7 & 0.095 & 0.200 \\
-PEMS07 & 883 & 8 & 0.70 & 0.34 & 0.48 & 0.07 & 20\% & 0.95 (0.92--0.97) & $-$29.5 & $-$30.7 & 0.080 & 0.168 \\
-PEMS08 & 170 & 8 & 0.41 & 0.28 & 0.31 & 0.11 & 47\% & 0.90 (0.83--0.94) & $-$17.5 & $-$18.6 & 0.130 & 0.204 \\
+ETTh1 & 7 & 6 & 0.75 & 0.02 & 0.22 & 0 & 0.46 & 0.0 & $-$0.2 \\
+ETTh2 & 7 & 6 & 0.61 & 0.02 & 0.29 & 0 & 0.53 & +2.0 & +0.8 \\
+ETTm1 & 7 & 6 & 0.76 & 0.04 & 0.22 & 0 & 0.51 & +0.3 & $-$0.1 \\
+ETTm2 & 7 & 6 & 0.54 & 0.04 & 0.26 & 0 & 0.56 & +4.0 & +1.6 \\
+Weather & 21 & 8 & 0.81 & 0.30 & 0.30 & 0 & 0.00 & +4.5 & +0.7 \\
+ECL & 321 & 8 & 0.47 & 0.40 & 0.16 & 0 & 0.95 & $-$23.3 & $-$23.3 \\
+Traffic & 862 & 8 & 0.76 & 0.50 & 0.22 & 1\% & 0.99 & $-$19.1 & $-$19.1 \\
+Exchange & 8 & 7 & 0.55 & 0.11 & 0.31 & 0 & 0.00 & 0.0 & 0.0 \\
+Solar & 137 & 8 & 0.55 & 0.45 & 0.20 & 0 & 0.00 & +1.5 & 0.0 \\
+PEMS03 & 358 & 8 & 0.71 & 0.28 & 0.07 & 6\% & 0.95 & $-$42.8 & $-$43.7 \\
+PEMS04 & 307 & 8 & 0.34 & 0.22 & 0.11 & 6\% & 0.87 & $-$30.0 & $-$31.7 \\
+PEMS07 & 883 & 8 & 0.70 & 0.34 & 0.07 & 20\% & 0.95 & $-$29.5 & $-$30.7 \\
+PEMS08 & 170 & 8 & 0.41 & 0.28 & 0.11 & 47\% & 0.90 & $-$17.5 & $-$18.6 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
