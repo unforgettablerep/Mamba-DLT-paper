@@ -36,61 +36,71 @@ first epoch and is halved after every epoch from the third on. The model is vali
 epoch, training stops after 3 epochs without a lower validation MSE or after 20 epochs, and the checkpoint with the
 lowest validation MSE is tested. All runs use one seed (2021). One configuration (\cref{tab:hyper}) serves all 52
 settings: the only quantities that differ between datasets are computed from the training split, namely the cycle (from
-the sampling interval and the training values), the neighbours and their lags, the anchor map and the shrinkage weights,
-and $k = \min(8, C - 1)$. The first versions of the model were judged by their test errors; since the anchor was
-introduced, design decisions compare the mean relative change of the validation MSE over the settings. The test periods
-are therefore development data rather than an untouched hold-out (\cref{app:selection}). Training all 52 settings took
-2.5 hours on one NVIDIA GeForce RTX 4090, validation included.
-
+the sampling interval and the training values), the neighbours, the anchor map and the shrinkage weights, and $k =
+\min(8, C - 1)$. The first versions of the model were judged by their test errors; since the anchor was introduced,
+design decisions compare the mean relative change of the validation MSE over the settings. The test periods are
+therefore development data rather than an untouched hold-out (\cref{app:selection}). \todo{The training time of the 52
+settings on one NVIDIA GeForce RTX 4090.}
 
 \subsection{Main results}
 \label{sec:main-results}
-\Cref{tab:main} reports the test errors averaged over the four horizons, and \cref{tab:full-a,tab:full-b} those of
-\model{} at every horizon. With one configuration, \model{} has the lowest MSE and MAE on PEMS04 and PEMS07 and the
-lowest MAE on PEMS08, where its MSE is second to OLinear. By MSE it is third on ECL, 1.7\% above TimeFilter, fourth on
-ETTh1, ETTm1, Solar and PEMS03, seventh on Weather, 7.8\% above TimeMixer++, and eighth on Traffic, 11.0\% above
-TimeFilter. The gap to the best result is widest on PEMS03, 15.7\% above GTR; on ETTh2 it is 10.8\%. Its mean rank over
-the thirteen datasets is 4.2 by MSE and 4.1 by MAE, taken on every dataset among the models that report it: twelve on
-eight datasets, eleven on PEMS and six on Exchange. Without the transfer, which raises the error (\cref{sec:ablation}), it
-would be 3.8 and 3.6. Two caveats hold for every comparison: the baselines' numbers come
-from published tables, with other tuning budgets, and those of \model{} from one run. Two GPU runs of an earlier
-configuration with the same seed differ in test MSE by 0.4\% per setting at the median and 2.0\% on average, and by up
-to 24\% on Exchange at 720 steps. A third holds on Weather, where the baselines, as far as we know, trained with the
-missing values in place: without its two data rules, \model{} scores an MSE of 0.254 there instead of 0.244 and is
-eighth.
 
-% Figure 2 is input here, before the analysis, so that it floats to the top of the page after the main results
-\input{figures/analysis}
+\paragraph{The anchor alone.} The anchor has no trained weight, so its errors are known before training
+(\cref{fig:closed}c; \cref{tab:datastats}). With one closed form for all datasets, it has the lowest MSE and MAE on
+Exchange and is second in both on PEMS08, behind OLinear. Its MSE is lower than the published one of DLinear on twelve
+datasets, of PatchTST on ten and of iTransformer on nine. It is 20 to 39\% above the lowest published MSE on Traffic,
+Solar, Weather and PEMS03. Its mean rank over the thirteen datasets is 6.4 by MSE and 6.6 by MAE, taken on every dataset
+among the models that report it: twelve on eight datasets, eleven on PEMS and six on Exchange.
+
+\paragraph{\model{}.} \Cref{tab:main} compares the test errors averaged over the four horizons, and
+\cref{tab:full-a,tab:full-b} give those of \model{} at every horizon. \todo{Its first places, its mean ranks, the
+distance to the lowest published error by dataset, and what training adds to the anchor.} Two caveats hold for every
+comparison: the baselines' numbers come from published tables, with other tuning budgets, and those of \model{} from one
+run. Two GPU runs of an earlier configuration with the same seed differ in test MSE by 0.4\% per setting at the median
+and 2.0\% on average, and by up to 24\% on Exchange at 720 steps. A third holds on Weather, where the baselines, as far
+as we know, trained with the missing values in place. There the two data rules hardly matter to the anchor, with a test
+MSE of 0.292 instead of 0.294, but they lowered that of an earlier version of \model{} from 0.254 to 0.244.
+
+% Figure 2 is placed here, before the ablation, so that it floats to the top of the page after the main results. Once
+% the runs are there, the script of the tables adds the trained model to (c): name it in the caption then
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/closed_form}
+  \caption{What the closed form gives before any training. (a) The correlation $|\rho_{ij}|$ inside the windows
+  (\cref{eq:corr}) with the closest and with the $k$-th neighbour, and the mean over all other variables. (b) The
+  validation MSE of the anchor with the plain week ($b_i = 1$) and with the shrunk week of \cref{eq:cycle}, against that
+  with the daily cycle ($b_i = 0$); the mean over the four horizons, negative: better. (c) The test MSE of the anchor
+  and of the published models of \cref{tab:main}, averaged over the horizons, against the lowest published one; thirteen
+  published results lie more than 60\% above it and are not drawn.}
+  \label{fig:closed}
+\end{figure*}
 
 \subsection{Ablation}
 \label{sec:ablation}
 
 \input{tables/ablation}
 
-\Cref{tab:ablation} changes one part at a time on all 52 settings (options in \cref{tab:ablation-options}); (o) removes
-the neighbours altogether, (p) the lags together with the loss that uses them, and (k) scores the checkpoints of \model{}
-without the weights by lead time. The validation MSE decides, as in the selection of the configuration
-(\cref{app:selection}); the standard errors take the datasets as the independent units, since the horizons of a dataset
-share their data.
+\Cref{tab:ablation} changes one part at a time on all 52 settings (options in \cref{tab:ablation-options}). The
+validation MSE decides, as in the selection of the configuration (\cref{app:selection}); the standard errors take the
+datasets as the independent units, since the horizons of a dataset share their data.
 
-\paragraph{What helps.} \emph{The anchor:} the validation MSE rises by 16.6\% without a cycle (d), by 8.3\% when the
-cycle and the linear map are learned from random values (a), and by 1.1\% when the anchor trains along (b). The daily
-cycle (c) costs 5 to 12\% on ECL, Traffic, PEMS03 and PEMS07 and changes the other datasets by at most 2\%; on PEMS03,
-validation (11.7\% worse) and test (5.4\% better) disagree. \emph{The neighbours:} without them (o), the validation and
-the test MSE both rise by 4.3\%. The gain comes from the eight datasets with 21 or more variables, 6.4\% on validation
-and on 31 of 32 settings; on ETT and Exchange, with 7 and 8 variables, neighbours make no clear difference
-(\cref{fig:analysis}b). Nearly all of it is the mixer's (e). \emph{The objective:} without the lag-aligned loss (m) the
-validation MSE rises by 1.3\% and the test MSE by 1.8\%, on 39 and 40 of the 52 settings. FreDF (l), shrinkage (k) and
-base supervision (n) add less.
+\paragraph{Access to other series.} Without the neighbours, no variable reads another one: the mixer goes with its core
+token, and the pair loss as well. What remains, the anchor and the MLP, is channel-independent. Two variants take away
+one use at a time, the mixer from the forecast or the pair loss from the objective. \todo{The change of the validation
+and of the test MSE without the neighbours, on the datasets with at least 21 variables and on the others, and the shares
+of the mixer and of the loss.}
 
-\paragraph{What the lags add.} \model{} uses the lags three times, and none of the three measurably lowers the error. With
-every lag at zero, the attention (g), the transfer (h) and the loss (q) change the validation MSE by $-0.1 \pm 0.1$, $-0.7
-\pm 0.5$ and $+0.1 \pm 0.1$\%: the loss needs the pairs, not their lags. The transfer is better left out: without it (f)
-the validation MSE is $0.8 \pm 0.4$\% lower and the test MSE $1.4 \pm 0.6$\%. Its kernels over many lags do the harm: one
-tap per pair is level with no transfer, at the peak lag (r) as at lag 0 (h), and these two, which differ by the lag alone,
-are $0.1 \pm 0.1$\% apart. Without the lags and the loss (p) the errors change by $+0.3 \pm 0.5$\% on validation and $-0.3
-\pm 0.6$\% on test. The choice of the variables matters little too: attention over all of them on top of the neighbours (j)
-brings no gain, and random neighbours (i) cost 1.4\% on PEMS (1.0\% on test) but nothing measurable on average.
+\paragraph{Selection.} Four variants keep the access and change what is read. With random neighbours, a variable attends
+to $k$ others drawn at random, and the pair loss compares it with the same ones. With the core token alone, the mixer
+reads only the summary of all variables. The third variant selects the neighbours by the correlation of their first
+differences, and the fourth adds attention over all variables to every block. If access is what counts, random
+neighbours do as well as the selected ones; if selection counts, they fall behind. Only the eight datasets with at least
+21 variables can tell: on ETT and Exchange every other variable is a neighbour. \todo{The four changes on these
+datasets, and which of the two answers they support.}
+
+\paragraph{Anchor, shrinkage and loss.} The lower half of \cref{tab:ablation} tests the other parts of the model.
+\todo{The anchor alone, its closed form replaced by training from the initial values, the anchor trained along; the
+daily cycle and no cycle; no shrinkage; the MSE instead of $\Lcal_F$.}
 
 \subsection{Analysis}
 \label{sec:analysis}
@@ -98,41 +108,45 @@ brings no gain, and random neighbours (i) cost 1.4\% on PEMS (1.0\% on test) but
 % Table 3, of the cost paragraph below, is input here so that it floats to the column after the start of the analysis
 \input{tables/efficiency}
 
-\paragraph{Why the lags add little.} Most selected pairs peak at lag 0 on every dataset but ETTh1
-(\cref{fig:analysis}a, \cref{tab:datastats}): 60 to 82\% on PEMS, Weather, ECL and Solar, 98\% on Traffic and all on
-Exchange. The positive lags on PEMS are mostly one to three steps of 5 minutes, so the observed part of a leader's move
-reaches only the first steps of a horizon of 12 to 96. On ETT the correlations at the peak are weak (a mean $|\rho|$ of
-0.17 to 0.29) and the positive lags spread up to 48 steps, which reads as the noise of a maximum over 49 lags. The mixer
-does tell lagged neighbours apart, giving them 1.2 to 2.0 times the attention of a neighbour at lag 0 on eleven of twelve
-datasets (\cref{tab:attention}), but by (g) this does not lower the error. The core token takes 32 to 51\% of the attention
-on ECL, Traffic, Solar and PEMS, which may be why the choice of the neighbours matters little.
-
-\paragraph{When the neighbours help.} At lead $h$, the move of a leader has been observed only if its peak lag is at least
-$h$. If observed moves were what the neighbours contribute, their gain would be largest at the first steps. It grows instead
-(\cref{fig:analysis}c): on the eight datasets with at least 21 variables, removing the neighbours raises the validation MSE
-by 3.6\% at the first step and by 8.6\% at steps 25 to 48. Zero lags in the transfer or the loss change it by $-0.9$ to
-$+0.3$\% up to step 96, and raise it by at most 0.1\% on average over the variables with an observed leader
-(\cref{tab:leads}). The exception is Weather, where the transfer helps three such variables (\cref{app:further}).
+\paragraph{What the correlations select.} On the eight datasets with at least 21 variables, the closest neighbour has a
+mean $|\rho|$ of 0.34 to 0.81 (\cref{fig:closed}a). The eighth still has 0.22 to 0.50, above the 0.07 to 0.30 of all
+other variables on average, except on Weather, where the two are level. On ETT and Exchange, with six or seven
+neighbours, the last one is close to uncorrelated. Not every neighbour is news: the PEMS files hold sensors with the
+same series, and 6 to 47\% of the neighbours there are copies of the variable or of a closer neighbour
+(\cref{tab:datastats}).
 
 \paragraph{The weekly cycle.} The weekly shares $b_i$ of \cref{eq:cycle} are near 1 on ECL, Traffic and PEMS (medians
 0.87 to 0.99), about one half on ETT and 0 on Weather, Solar and Exchange. On the first group the shrunk week lowers the
 validation MSE of the anchor by 19 to 44\% against the daily cycle; elsewhere it changes it by less than 2\%
-(\cref{tab:datastats}). Training makes up for part of the difference.
+(\cref{fig:closed}b). The plain week is almost as good on the first group, but it costs 4.0\% on ETTm2 and 4.5\% on
+Weather, where the shrinkage leaves 1.6 and 0.7\%.
 
-\paragraph{The corrections and their shrinkage.} The trained model lowers the validation MSE of its anchor by 7.8\% on
-average and on 49 of the 52 settings (\cref{tab:datastats}): most on Solar (17.8\%) and PEMS07 (16.8\%), least on ETTh1
-and ETTh2 (1.3\% and 0.1\%). On ETTh2 at 336 and 720 steps and on Exchange at 720 it ends 0.4 to 3.2\% above it, since the
-checkpoint is chosen among the trained states. The weights by lead time lower the mean validation MSE for every $\kappa$
-from 5 to 50, by 0.37\% at our 15 and 0.39\% at best (\cref{tab:kappa}), and the test MSE on 51 settings, by 1.2\% on
-average and 3.0\% at the longest horizons.
+% Figure 3 is drawn from the runs by tables/src/make_tables.py; a frame of its size keeps the place until they are there
+\begin{figure}[t]
+  \centering
+  \IfFileExists{figures/results.pdf}{\includegraphics[width=\columnwidth]{figures/results}}{%
+    \setlength{\fboxsep}{0pt}\fbox{\parbox[c][7.0cm][c]{0.985\columnwidth}{\centering\todo{Figure 3, drawn from the runs.}}}}
+  \caption{What the neighbours add. (a) Change of the validation MSE against \model{} by dataset, without the neighbours
+  and with random ones (\%, the mean over the four horizons; positive: worse). (b) The same by lead time, without the
+  neighbours and without the mixer, on the datasets with at least 21 variables.}
+  \label{fig:results}
+\end{figure}
 
-\paragraph{Cost.} With the 883 variables of PEMS07, a training step takes 50 ms and 2.3 GB (\cref{tab:efficiency}); from
-200 variables on, both grow about linearly in $C$. Attention over all variables adds 35\% to the time, and with every
-variable as a lagged neighbour the model no longer fits into 24 GB at 400 variables. Neighbours are not free: without
-them a step takes 9 ms and 0.4 GB. We did not time the baselines on this card.
+\paragraph{When the neighbours help.} \Cref{fig:results} splits the change without the neighbours by dataset and by lead
+time. If the neighbours only showed moves that reach the variable a few steps later, their gain would fade along the
+horizon; if they help to tell noise from a lasting change, as in the example of \cref{sec:intro}, it should last.
+\todo{Which datasets gain, and where along the horizon (\cref{tab:leads}); how much attention goes to the neighbours and
+to the core token (\cref{tab:attention}).}
 
-\paragraph{Robustness and sensitivity.} On perturbed test windows (\cref{tab:robustness}), the 3.7\% by which \model{}
-beats (o), the model without neighbours, shrink to 3.4\% under noise of $\sigma = 0.2$ and to 2.5\% with half of the
-values missing; they vanish when 30\% of the variables fail and turn into a loss of 2.0\% at $\sigma = 0.5$. At $H = 96$
-on five datasets, other values of $k$, $L$, $d$ and the learning rate change the mean validation MSE by less than 1\%
-(\cref{tab:sensitivity}); a look-back of 336 steps lowers it by 3.4\%.
+\paragraph{The corrections and their shrinkage.} \todo{By how much training lowers the validation MSE of the anchor, on
+how many of the 52 settings and where most; the curve of $\kappa$ (\cref{tab:kappa}).}
+
+\paragraph{Cost.} On PEMS07 a window needs 8{,}830 attention scores per block and head where attention over all
+variables needs 779{,}689. The variables share every learned part, so \model{} trains 0.88 to 1.24 million parameters
+depending on the horizon alone. \todo{Time and memory of a training step by $C$ in \cref{tab:efficiency}, against
+attention over all variables, all variables as neighbours and no neighbours.} We did not time the baselines on this
+card.
+
+\paragraph{Robustness and sensitivity.} \todo{How much of the gain over the variant without neighbours is left under
+noise, missing values, failed sensors and delayed clocks (\cref{tab:robustness}), and how the error moves with $k$,
+$\alpha$, $d$, the learning rate and the look-back (\cref{tab:sensitivity}).}

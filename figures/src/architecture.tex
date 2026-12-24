@@ -1,0 +1,299 @@
+% Figure 1: the pipeline of the model, one figure at the text width (6.75 in = 17.1 cm), with text of 6 to 7 pt; it is
+% included at its natural size. figures/src/build.sh writes figures/architecture.pdf from it.
+% The window of every variable has its cycle taken out and is normalised. The ridge anchor forecasts it; an MLP of the
+% variable's own window and the neighbour mixer correct that forecast. At inference the corrections are shrunk by lead
+% time. The forecast is mapped back. The neighbours are chosen once, on the training split, and are used twice: by the
+% mixer and by the pair loss.
+% Fills: grey with a snowflake, closed form and not trained; blue and orange with a flame, learned, with the output at
+% zero at the start (blue: per variable; orange: across variables). Dashed outline: at inference only; dotted outline: in
+% training only. The curves and bars are schematic, except w(h), drawn for ETTh1: N = 8640 training steps and kappa = 15
+% give w(h) = n_h / (n_h + kappa) = 1 / (1 + h / 576).
+\documentclass[border=1pt]{standalone}
+\input{preamble}
+\definecolor{archInk}{HTML}{262626}
+\definecolor{archGreyF}{HTML}{EDEDED}\definecolor{archGreyD}{HTML}{7F7F7F}
+\definecolor{archBlueF}{HTML}{DEEBF7}\definecolor{archBlueD}{HTML}{2E75B6}
+\definecolor{archOrF}{HTML}{FBE5D6}\definecolor{archOrD}{HTML}{C55A11}\definecolor{archOrM}{HTML}{F0A06A}
+\definecolor{archGreenD}{HTML}{548235}\definecolor{archGreenM}{HTML}{A9D18E}
+\definecolor{archGoldF}{HTML}{FFF6DB}\definecolor{archGoldD}{HTML}{9A7400}
+\definecolor{archRed}{HTML}{C00000}\definecolor{archNavy}{HTML}{1F4E79}
+\definecolor{archFlameO}{HTML}{E8590C}\definecolor{archFlameI}{HTML}{FFC000}
+\newcommand{\archBadge}[3]{\fill[white] (#1) circle (1.25mm); \draw[#2, line width=0.45pt] (#1) circle (1.25mm);
+  \pic at (#1) {#3};}
+\begin{document}
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    font=\fontsize{7}{8}\selectfont,
+    line join=round,
+    >={Stealth[length=1.5mm, width=1.1mm]},
+    flow/.style={->, line width=0.5pt, draw=archInk},
+    mod/.style={draw, rounded corners=2.5pt, line width=0.6pt, align=center, inner sep=1.2pt, text=archInk},
+    fixed/.style={mod, fill=archGreyF, draw=archGreyD},
+    perv/.style={mod, fill=archBlueF, draw=archBlueD},
+    cross/.style={mod, fill=archOrF, draw=archOrD},
+    box/.style={rounded corners=2.5pt, line width=0.6pt},
+    blk/.style={mod, line width=0.5pt, minimum width=19mm, minimum height=3.4mm, inner sep=0.6pt},
+    infer/.style={dash pattern=on 2.2pt off 1.3pt},
+    train/.style={dash pattern=on 0.7pt off 1.1pt, line width=0.7pt},
+    sum/.style={circle, draw=archInk, fill=white, line width=0.5pt, minimum size=3.2mm, inner sep=0pt,
+      path picture={\draw[line width=0.5pt]
+        (path picture bounding box.north) -- (path picture bounding box.south)
+        (path picture bounding box.west) -- (path picture bounding box.east);}},
+    small/.style={font=\fontsize{6}{7}\selectfont},
+    series/.style={line width=0.6pt, line cap=round},
+    snow/.pic={
+      \begin{scope}[line width=0.38pt, draw=archBlueD, line cap=round]
+        \foreach \a in {90, 150, 210} \draw (\a:0.95mm) -- (\a+180:0.95mm);
+        \foreach \a in {30, 90, ..., 330} {
+          \draw (\a:0.55mm) -- ++(\a+45:0.32mm);
+          \draw (\a:0.55mm) -- ++(\a-45:0.32mm);
+        }
+      \end{scope}
+    },
+    flame/.pic={
+      \fill[archFlameO] (0,-0.95mm) .. controls (-0.8mm,-0.95mm) and (-0.9mm,-0.05mm) .. (-0.4mm,0.45mm)
+        .. controls (-0.42mm,0.12mm) and (-0.18mm,0.02mm) .. (-0.12mm,0.1mm)
+        .. controls (-0.2mm,0.62mm) and (0.1mm,0.95mm) .. (0.12mm,1.1mm)
+        .. controls (0.2mm,0.62mm) and (0.95mm,0.35mm) .. (0.75mm,-0.35mm)
+        .. controls (0.62mm,-0.78mm) and (0.32mm,-0.95mm) .. (0,-0.95mm) -- cycle;
+      \fill[archFlameI] (0.02mm,-0.9mm) .. controls (-0.42mm,-0.9mm) and (-0.5mm,-0.38mm) .. (-0.22mm,-0.1mm)
+        .. controls (-0.1mm,0.02mm) and (0.06mm,0.2mm) .. (0.07mm,0.38mm)
+        .. controls (0.22mm,0.12mm) and (0.48mm,-0.1mm) .. (0.4mm,-0.48mm)
+        .. controls (0.32mm,-0.78mm) and (0.17mm,-0.9mm) .. (0.02mm,-0.9mm) -- cycle;
+    },
+    declare function={
+      sig(\t) = 0.08*sin(560*\t) + 0.035*sin(1500*\t + 40);
+      sigj(\t) = 0.09*sin(620*\t + 20) + 0.04*sin(1500*\t);
+      sigi(\t) = 0.085*sin(620*\t + 5) + 0.045*sin(1500*\t - 25);
+      nori(\t) = 0.085*sin(620*\t + 8) + 0.05*sin(1750*\t - 60);
+      norj(\t) = 0.085*sin(620*\t + 24) + 0.05*sin(1300*\t + 40);
+      dcyc(\p) = -0.1*cos(360*\p) - 0.035*cos(720*\p);
+      ewk(\p) = 0.05 - 0.18*(0.5 + 0.5*tanh(max(-4, min(4, 5*(\p - 5)))));
+      erri(\t) = 0.10 + 0.09*sin(420*\t + 10) + 0.05*sin(1100*\t);
+      errj(\t) = -0.04 + 0.10*sin(420*\t - 20) + 0.035*sin(1300*\t + 60);
+    },
+  ]
+
+  % ---------------------------------------------------------------- input window
+  \node[draw=archInk, dash pattern=on 2pt off 1.2pt, rounded corners=1.5pt, minimum width=12mm, minimum height=12mm,
+        inner sep=0pt] (in) at (0.65, 0) {};
+  \node[above=0.4mm of in, inner sep=1pt] {input $X$};
+  \begin{scope}[shift={(0.37, 0)}]
+    \draw[series, archNavy] plot[domain=0:1, samples=50, smooth] ({0.78*\x}, {0.33 + 0.85*sig(\x)});
+    \draw[series, archGreenD] plot[domain=0:1, samples=50, smooth] ({0.78*\x}, {0.85*sigj(\x)});
+    \draw[series, archRed] plot[domain=0:1, samples=50, smooth] ({0.78*\x}, {-0.33 + 0.85*sigi(\x)});
+  \end{scope}
+  \node[small, inner sep=0.5pt] at (0.21, 0.33) {$x_1$};
+  \node[small, inner sep=0.5pt] at (0.21, 0.0) {$x_j$};
+  \node[small, inner sep=0.5pt] at (0.21, -0.33) {$x_i$};
+
+  % ---------------------------------------------------------------- weekly cycle, closed form
+  \node[fixed, minimum width=14.5mm, minimum height=8mm] (cyc) at (2.1, 1.38) {};
+  \archBadge{cyc.north east}{archGreyD}{snow}
+  \node[anchor=north, inner sep=0pt] at (2.1, 1.72) {weekly cycle};
+  \begin{scope}[shift={(1.52, 1.24)}]
+    \draw[archGreyD, densely dashed, line width=0.4pt] plot[domain=0:7, samples=141, smooth] ({0.166*\x}, {0.7*dcyc(\x)});
+    \draw[archNavy, line width=0.55pt] plot[domain=0:7, samples=141, smooth] ({0.166*\x}, {0.7*dcyc(\x) + 0.7*ewk(\x)});
+  \end{scope}
+
+  % ---------------------------------------------------------------- normalise
+  \node[fixed, minimum width=13mm, minimum height=12mm] (nrm) at (2.1, 0)
+    {$x_i - s_i^{\mathrm{win}}$\\[1pt]normalise\\$(\,\cdot - \mu_i) / \sigma_i$};
+  \archBadge{nrm.north east}{archGreyD}{snow}
+  \draw[flow] (in.east) -- (nrm.west);
+  \draw[flow] (cyc.south) -- node[right, small, inner sep=1pt] {$s^{\mathrm{win}}$} (nrm.north);
+
+  % ---------------------------------------------------------------- the choice of the neighbours, closed form
+  \node[fixed, minimum width=28mm, minimum height=28.5mm, anchor=north west] (nb) at (0, -1.1) {};
+  \archBadge{nb.north east}{archGreyD}{snow}
+  \node[anchor=north west, inner sep=0pt] at (0.1, -1.18) {neighbours, chosen once};
+  \node[small, anchor=north west, inner sep=0pt] at (0.1, -1.47) {correlation in training windows};
+  \draw[flow] (nrm.south) -- node[left, small, inner sep=1pt] {$\xt$} (2.1, -1.1);
+  % three windows without their cycle, each normalised: j moves with i in every one, 1 does not
+  \begin{scope}[shift={(0.2, -2.0)}]
+    \foreach \w/\p in {0/0, 1/0.27, 2/0.61} {
+      \begin{scope}[shift={(0.82*\w, 0)}]
+        \draw[archGreyD!70, fill=white, line width=0.35pt, rounded corners=0.8pt] (0, -0.24) rectangle (0.74, 0.24);
+        \draw[archNavy!55, line width=0.45pt] plot[domain=0:1, samples=40, smooth] ({0.04 + 0.66*\x}, {1.25*sig(1.35*\x + 2.1*\p + 0.3)});
+        \draw[archGreenD, line width=0.6pt] plot[domain=0:1, samples=40, smooth] ({0.04 + 0.66*\x}, {1.4*norj(\x + \p)});
+        \draw[archRed, line width=0.6pt] plot[domain=0:1, samples=40, smooth] ({0.04 + 0.66*\x}, {1.4*nori(\x + \p)});
+      \end{scope}
+    }
+  \end{scope}
+  % the correlations of variable i with the others, the k = 3 largest highlighted; the example is that of the mask and of
+  % the tokens: ten variables, i the fourth, its neighbours the second, the sixth and the ninth
+  \begin{scope}[shift={(0.52, -3.28)}]
+    \draw[archInk, line width=0.4pt] (-0.03, 0) -- (2.1, 0);
+    \foreach \n/\v/\c in {0/0.16/archGreyD, 1/0.52/archOrD, 2/0.22/archGreyD, 4/0.10/archGreyD, 5/0.62/archOrD,
+                          6/0.19/archGreyD, 7/0.13/archGreyD, 8/0.45/archOrD, 9/0.24/archGreyD}
+      \fill[\c] ({0.05 + 0.205*\n}, 0) rectangle ++(0.125, {1.18*\v});
+    \node[small, archRed, anchor=south, inner sep=1pt] at ({0.1125 + 0.205*3}, 0) {$i$};
+    \node[small, rotate=90, anchor=south, inner sep=1pt] at (-0.08, 0.37) {$|\rho_{ij}|$};
+    \node[small, anchor=north, inner sep=1.2pt] at (1.03, 0) {variables $j$};
+  \end{scope}
+  \node[small, anchor=north west, inner sep=0pt] at (0.1, -3.68) {$\N(i)$: the $k$ largest $|\rho_{ij}|$};
+
+  % ---------------------------------------------------------------- the anchor and the MLP
+  \coordinate (fork) at (3.08, 0);
+  \node[fixed, minimum width=71mm, minimum height=4.6mm, anchor=west] (anc) at (3.3, 0.72)
+    {ridge anchor\quad $u_i^{\mathrm{anc}} = A \xt_i + b$};
+  \node[perv, minimum width=71mm, minimum height=4.6mm, anchor=west] (mlp) at (3.3, 0)
+    {MLP of the variable's own window\quad $\mathrm{MLP}(\xt_i)$};
+  \archBadge{anc.north east}{archGreyD}{snow}
+  \archBadge{mlp.north east}{archBlueD}{flame}
+  \draw[flow] (nrm.east) -- (mlp.west);
+  \draw[flow] (fork) |- (anc.west);
+  \fill[archInk] (fork) circle (0.65pt);
+  \node[above, inner sep=1.2pt] at ($(nrm.east)!0.46!(fork)$) {$\xt$};
+
+  % ---------------------------------------------------------------- the neighbour mixer
+  \draw[box, draw=archOrD, fill=archOrF!45] (3.3, -0.45) rectangle (10.4, -3.95);
+  \archBadge{10.4, -0.45}{archOrD}{flame}
+  \node[anchor=north west, inner sep=0pt] at (3.42, -0.55) {neighbour mixer $M_i(\xt, q)$};
+  \draw[flow] (fork) |- (3.3, -1.02);
+  \node[small, anchor=west, inner sep=1pt] (tok) at (3.38, -1.02) {tokens $z_i = W_x \xt_i + W_q q_i$};
+  % the attention mask: queries (rows), keys (columns) and the core, drawn for C = 10 and k = 3
+  \begin{scope}[shift={(3.86, -1.58)}]
+    \foreach \rr in {0, ..., 9} \foreach \cc in {0, ..., 10}
+      \draw[archGreyD!45, fill=white, line width=0.2pt] (0.15*\cc + 0.012, -0.15*\rr - 0.012) rectangle ++(0.126, -0.126);
+    \foreach \rr in {0, ..., 9} {
+      \fill[archGreyD] (0.15*\rr + 0.012, -0.15*\rr - 0.012) rectangle ++(0.126, -0.126);
+      \fill[archGreenM] (1.512, -0.15*\rr - 0.012) rectangle ++(0.126, -0.126);
+    }
+    \foreach \rr/\cc in {0/3, 0/5, 0/8, 1/0, 1/3, 1/9, 2/1, 2/6, 2/7, 3/1, 3/5, 3/8, 4/1, 4/6, 4/8, 5/2, 5/3, 5/8, 6/0, 6/4,
+                         6/7, 7/2, 7/5, 7/8, 8/3, 8/5, 8/9, 9/1, 9/4, 9/7}
+      \fill[archOrM] (0.15*\cc + 0.012, -0.15*\rr - 0.012) rectangle ++(0.126, -0.126);
+    \draw[archRed, line width=0.6pt, rounded corners=0.5pt] (-0.014, -0.441) rectangle (1.664, -0.609);
+    \node[archRed, small, anchor=east, inner sep=1pt] at (-0.014, -0.525) {$i$};
+    \node[small, anchor=south, inner sep=1pt] at (0.75, 0) {keys $j$};
+    \node[small, anchor=south, inner sep=1pt] at (1.575, 0) {$c$};
+    \node[small, rotate=90, anchor=south, inner sep=1pt] at (-0.13, -0.95) {queries};
+  \end{scope}
+  \begin{scope}[shift={(3.62, -3.4)}]
+    \fill[archGreyD] (0, -0.058) rectangle ++(0.126, 0.126);
+    \node[small, anchor=west, inner sep=1pt] at (0.14, 0) {itself};
+    \fill[archGreenM] (0.72, -0.058) rectangle ++(0.126, 0.126);
+    \node[small, anchor=west, inner sep=1pt] at (0.86, 0) {core token};
+    \fill[archOrM] (0, -0.328) rectangle ++(0.126, 0.126);
+    \node[small, anchor=west, inner sep=1pt] at (0.14, -0.27) {$k$ neighbours};
+  \end{scope}
+  % what variable i reads: itself, its neighbours and the core token, a weighted mean of all variables
+  \begin{scope}[shift={(6.27, -1.44)}]
+    \foreach \n in {0, ..., 9} \coordinate (z\n) at (0, {-0.215*\n});
+    \node[draw=archGreenD, fill=archGreenM, line width=0.4pt, minimum size=2.4mm, inner sep=0pt, rounded corners=0.5pt] (core) at (0.88, 0.02) {};
+    \node[small, anchor=south, inner sep=1.2pt] at (core.north) {core $c$};
+    \foreach \n in {0, ..., 9} \draw[archGreenM, line width=0.35pt] (z\n) -- (core);
+    \node[draw=archRed, fill=white, line width=0.6pt, minimum size=2.4mm, inner sep=0pt, rounded corners=0.5pt] (o) at (1.5, -0.86) {};
+    \node[small, anchor=north, inner sep=1.6pt, archRed] at (o.south) {$o_i$};
+    \draw[archGreenD, line width=0.8pt] (core) -- (o);
+    \draw[archGreyD, line width=0.9pt] (z3) -- (o);
+    \draw[archOrD, line width=0.9pt] (z1) -- (o);
+    \draw[archOrD, line width=0.6pt] (z5) -- (o);
+    \draw[archOrD, line width=0.75pt] (z8) -- (o);
+    \foreach \n in {0, ..., 9} \fill[white, draw=archGreyD, line width=0.35pt] ($(z\n) - (0.075, 0.075)$) rectangle ++(0.15, 0.15);
+    \foreach \n in {1, 5, 8} \fill[archOrM, draw=archOrD, line width=0.35pt] ($(z\n) - (0.075, 0.075)$) rectangle ++(0.15, 0.15);
+    \fill[archGreyD, draw=archRed, line width=0.6pt] ($(z3) - (0.075, 0.075)$) rectangle ++(0.15, 0.15);
+    \node[small, anchor=east, inner sep=1.6pt] at ($(z0) - (0.05, 0)$) {$z_1$};
+    \node[small, anchor=east, inner sep=1.6pt, archRed] at ($(z3) - (0.05, 0)$) {$z_i$};
+    \node[small, anchor=east, inner sep=1.6pt] at ($(z9) - (0.05, 0)$) {$z_C$};
+    \node[small, anchor=base, inner sep=0pt] at (0.68, -2.3) {$S_i = \{i\} \cup \N(i) \cup \{c\}$};
+  \end{scope}
+  % a pre-norm block, twice; then the head
+  \begin{scope}[shift={(9.25, 0)}]
+    \draw[flow] (tok.east) -| (0, -1.22);
+    \node[blk, cross, small] (b1) at (0, -1.4) {LN, attention over $S_i$};
+    \node[sum, minimum size=2.4mm] (b2) at (0, -1.88) {};
+    \node[blk, perv, small] (b3) at (0, -2.36) {LN, feed-forward};
+    \node[sum, minimum size=2.4mm] (b4) at (0, -2.82) {};
+    \node[blk, perv, small] (b5) at (0, -3.5) {LN, head (starts at 0)};
+    \draw[flow] (b1) -- (b2);
+    \draw[flow] (b2) -- (b3);
+    \draw[flow] (b3) -- (b4);
+    \draw[flow] (b4) -- (b5);
+    \draw[flow] (0, -1.13) -| (-1.06, -1.88) -- (b2.west);
+    \draw[flow] (0, -2.09) -| (-1.06, -2.82) -- (b4.west);
+    \draw[archGreyD, line width=0.45pt, rounded corners=2pt, dash pattern=on 1.5pt off 1pt]
+      (-1.13, -1.07) rectangle (1.06, -3.05);
+    \node[anchor=south east, inner sep=1.5pt, small] at (1.06, -3.05) {$\times 2$};
+  \end{scope}
+  \draw[flow] (2.8, -2.45) -- (3.3, -2.45);
+
+  % ---------------------------------------------------------------- the corrections, shrunk by lead time, and the anchor
+  \node[sum] (s1) at (10.85, 0) {};
+  \draw[flow] (mlp.east) -- (s1.west);
+  \draw[flow] (b5.east) -| node[pos=0.8, right, small, inner sep=1.5pt] {$M_i$} (s1.south);
+  \node[fixed, infer, minimum width=19mm, minimum height=13.5mm] (shr) at (12.35, -0.12) {};
+  \archBadge{shr.north east}{archGreyD}{snow}
+  \draw[flow] (s1.east) -- (11.4, 0);
+  \node[small, anchor=north, inner sep=0pt] at (12.35, 0.47) {shrink by lead time};
+  \begin{scope}[shift={(11.83, -0.56)}]
+    \draw[archInk, line width=0.4pt] (0, 0.68) -- (0, 0) -- (1.18, 0);
+    \draw[archGreyD!60, line width=0.3pt] (0, 0.31) -- (1.16, 0.31);
+    \draw[archNavy, line width=0.7pt] plot[domain=0:720, samples=61, smooth] ({\x / 720 * 1.16}, {0.62 / (1 + \x / 576)});
+    \foreach \h in {96, 192, 336, 720} \fill[archNavy] ({\h / 720 * 1.16}, {0.62 / (1 + \h / 576)}) circle (0.8pt);
+    \node[small, anchor=east, inner sep=1pt] at (0, 0.62) {1};
+    \node[small, anchor=east, inner sep=1pt] at (0, 0.31) {0.5};
+    \node[small, inner sep=0.5pt] at (0.56, 0.145) {$\times\, w(h)$};
+    \node[small, anchor=north, inner sep=1pt] at (0.6, 0) {lead time $h$};
+  \end{scope}
+  \node[sum] (s2) at (13.85, 0) {};
+  \draw[flow] (13.3, 0) -- (s2.west);
+  \draw[flow] (anc.east) -| node[pos=0.25, above, inner sep=1.5pt] {$u^{\mathrm{anc}}$} (s2.north);
+
+  % ---------------------------------------------------------------- map back, forecast
+  \node[fixed, minimum width=12.5mm, minimum height=12mm] (dn) at (14.98, 0)
+    {map back\\$\sigma_i u_i + \mu_i$\\$+\,s_i^{\mathrm{hor}}$};
+  \archBadge{dn.north east}{archGreyD}{snow}
+  \draw[flow] (s2.east) -- node[above, inner sep=1.5pt] {$u$} (dn.west);
+  \node[draw=archInk, dash pattern=on 2pt off 1.2pt, rounded corners=1.5pt, minimum width=10.5mm, minimum height=12mm,
+        inner sep=0pt] (out) at (16.52, 0) {};
+  \node[above=0.4mm of out, inner sep=1pt] {forecast $\hat{Y}$};
+  \draw[flow] (dn.east) -- (out.west);
+  \begin{scope}[shift={(16.08, 0)}]
+    \draw[series, archGreyD] plot[domain=0:0.28, samples=20, smooth] ({\x}, {0.33 + 0.85*sig(\x)});
+    \draw[series, archGreyD] plot[domain=0:0.28, samples=20, smooth] ({\x}, {0.85*sigj(\x)});
+    \draw[series, archGreyD] plot[domain=0:0.28, samples=20, smooth] ({\x}, {-0.33 + 0.85*sigi(\x)});
+    \draw[series, archNavy] plot[domain=0.28:0.88, samples=30, smooth] ({\x}, {0.33 + 0.85*sig(\x)});
+    \draw[series, archGreenD] plot[domain=0.28:0.88, samples=30, smooth] ({\x}, {0.85*sigj(\x)});
+    \draw[series, archRed] plot[domain=0.28:0.88, samples=30, smooth] ({\x}, {-0.33 + 0.85*sigi(\x)});
+    \draw[archGreyD, densely dotted, line width=0.4pt] (0.28, -0.52) -- (0.28, 0.52);
+  \end{scope}
+
+  % ---------------------------------------------------------------- the training objective
+  \draw[box, train, draw=archGoldD, fill=archGoldF] (11.35, -1.2) rectangle (17.05, -2.95);
+  \node[anchor=north west, inner sep=0pt] at (11.47, -1.3) {training objective};
+  \node[anchor=west, inner sep=0pt] at (11.47, -1.83) {$\Lcal = \Lcal_F(\hat{Y}, Y) + \alpha\, \Lcal_{\mathrm{pair}}$};
+  \node[small, anchor=west, align=left, inner sep=0pt] at (11.47, -2.47)
+    {$\Lcal_{\mathrm{pair}}$: the mean over $j \in \N(i)$\\and $t$ of $|\varepsilon_i(t) - \varepsilon_j(t)|$};
+  \draw[flow] (out.south) -- node[left, small, inner sep=1.5pt] {$\varepsilon = \hat{Y} - Y$} (16.52, -1.2);
+  \begin{scope}[shift={(14.55, -2.1)}]
+    \draw[archGreyD!70, line width=0.35pt] (0, 0) -- (2.05, 0);
+    \foreach \t in {0, 0.05, ..., 1.001} \draw[archOrM, line width=0.7pt] ({2.0*\t}, {1.75*errj(\t)}) -- ({2.0*\t}, {1.75*erri(\t)});
+    \draw[series, archRed, line width=0.75pt] plot[domain=0:1, samples=60, smooth] ({2.0*\x}, {1.75*erri(\x)});
+    \draw[series, archGreenD, line width=0.75pt] plot[domain=0:1, samples=60, smooth] ({2.0*\x}, {1.75*errj(\x)});
+    \node[small, archRed, anchor=west, inner sep=1.5pt] at (2.0, {1.75*erri(1)}) {$\varepsilon_i$};
+    \node[small, archGreenD, anchor=west, inner sep=1.5pt] at (2.0, {1.75*errj(1)}) {$\varepsilon_j$};
+    \node[small, anchor=north, inner sep=1pt] at (1.0, -0.5) {steps $t$ of the horizon};
+  \end{scope}
+  % the neighbours, chosen once, go to the mixer and to the pair loss
+  \draw[flow] (1.4, -3.95) -- (1.4, -4.2) -| (10.95, -2.4) -- (11.35, -2.4);
+  \node[small, fill=white, inner sep=1.5pt] at (6.85, -4.2) {the same neighbours $\N(i)$};
+
+  % ---------------------------------------------------------------- legend
+  \begin{scope}[shift={(11.35, -3.32)}, every node/.append style={small}]
+    \node[fixed, minimum width=4.6mm, minimum height=2.8mm] (g1) at (0.23, 0) {};
+    \pic at (g1) {snow};
+    \node[anchor=west, inner sep=1.5pt] at (0.5, 0) {closed form, not trained};
+    \node[perv, minimum width=4.6mm, minimum height=2.8mm] (g2) at (0.23, -0.38) {};
+    \pic at (g2) {flame};
+    \node[anchor=west, inner sep=1.5pt] at (0.5, -0.38) {learned, per variable};
+    \node[cross, minimum width=4.6mm, minimum height=2.8mm] (g3) at (0.23, -0.76) {};
+    \pic at (g3) {flame};
+    \node[anchor=west, inner sep=1.5pt] at (0.5, -0.76) {learned, across variables};
+    \node[fixed, infer, minimum width=4.6mm, minimum height=2.8mm] (g4) at (3.43, 0) {};
+    \node[anchor=west, inner sep=1.5pt] at (3.7, 0) {at inference only};
+    \node[mod, train, draw=archGoldD, fill=archGoldF, minimum width=4.6mm, minimum height=2.8mm] (g5) at (3.43, -0.38) {};
+    \node[anchor=west, inner sep=1.5pt] at (3.7, -0.38) {in training only};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

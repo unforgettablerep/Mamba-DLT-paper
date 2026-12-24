@@ -1,37 +1,38 @@
-"""Writes the result tables and the analysis figure of the DLTNet paper from the runs, and prints the numbers the text
-quotes.
+"""Writes the tables and the data figures of the paper from the result files, and prints the numbers that the text quotes.
 
     python3 tables/src/make_tables.py            (from the root of the repository, or from anywhere)
+    bash figures/src/build.sh                    then: the figures as PDF files
 
-Reads, in tables/src (copies of the result files of the code repository, unforgettablerep/Mamba-DLT; seed 2021, look-back
-96, on one RTX 4090):
-- results_gpu_v4.tsv: label v4, the configuration of the paper; day, the daily cycle (--cycle_week 0, ablation c); global,
-  the attention over all variables (--dn_global 1, ablation j). The two data rules of Appendix A (--fill_sentinel,
-  --clock_phase) joined the configuration after the first runs and change Weather only: a run on Weather counts when it
-  had both, so of a setting the last such row counts.
-- results_gpu_v5.tsv: the other ablation variants, labels abl_<letter>.
-- kappa_v4.tsv: the runs v4 scored again with other weights by lead time (scripts/shrink_check.py); kappa 0 is variant k.
-- attention_v4.tsv: the attention of the mixer of the runs v4 (scripts/attention_check.py).
-- sensitivity.tsv: one hyperparameter at a time at horizon 96 (scripts/experiments.py sensitivity).
-- robustness.tsv: the runs v4, abl_o and abl_p on perturbed test windows (scripts/robustness_check.py).
-- efficiency.tsv: the cost (scripts/efficiency.py).
-- leads.tsv: the errors of the runs v4, abl_o, abl_p, abl_f, abl_h, abl_r and abl_q by lead time (scripts/lead_check.py).
-- reported.py: the baseline results reported by their sources (REPORTED of scripts/compare_latest.py of the code).
-- neighbours.tsv: the neighbours, peak lags and weekly shares of every dataset (scripts/neighbour_check.py of the code).
-- results_gpu_v3.tsv and results_gpu_v3b.tsv: two GPU runs of an earlier configuration, the third version (code 1004d69,
-  no label; code f0fe48b, label v3), seed 2021 both: the variation between two runs that Section 4.2 and the limitations
-  quote.
+The runs of the model (label v6: seed 2021, look-back 96, one RTX 4090) are read from tables/src/v6/, a copy of the
+folder results/v6/ that scripts/experiments.py of the code repository writes. A file or a run that is missing leaves its
+cells blank (\\tbd in the tables, a grey bar), so the script runs at any time and fills in whatever has arrived:
+- main.tsv: the configuration on the 13 datasets at their four horizons, label v6;
+- ablation.tsv: the variants, a label each (VARIANTS); random_neighbours and diff_neighbours leave out ETT and Exchange,
+  where every other variable is a neighbour whatever the choice;
+- kappa.tsv: the runs v6 scored again with other weights by lead time; kappa 0 is the variant without the shrinkage;
+- attention.tsv, leads.tsv, robustness.tsv: the attention of the mixer, the errors by lead time and those on perturbed
+  test windows, of the checkpoints; sensitivity.tsv: one option at a time at horizon 96; efficiency.tsv: the cost.
 
-Writes tables/main_results.tex (Table 1), tables/ablation.tex (Table 2), tables/efficiency.tex (Table 3) and, for the
-appendix, tables/datastats.tex, tables/attention.tex, tables/kappa.tex, tables/ablation_full.tex, tables/leads.tex,
-tables/sensitivity.tex, tables/robustness.tex, tables/efficiency_full.tex, tables/full_a.tex and tables/full_b.tex, and
-figures/analysis.tex (Figure 2). The rows of a label are read as scripts/results_table.py of the code reads them: joint training, on the GPU,
-the last row of every setting. A baseline result that its source does not report prints a dash. Means over the four
-horizons are taken before rounding; results print with three decimals, as the sources print theirs, and the marks of the
-best and second-best results compare the printed values. A change between two runs is the mean over the settings of the
-relative change of the validation (or test) MSE, the rule by which the configuration was selected; its standard error is
-that of the mean over the thirteen dataset means, since the four horizons of a dataset share their data. A change at a
-lead time is the mean over the datasets of the mean over the horizons that reach it.
+What does not depend on a trained model is there already, computed on the training split by scripts of the code:
+- anchor.tsv: the errors of the anchor alone, the closed-form forecast without a trained weight (scripts/cycle_check.py
+  --dataset all --horizons all): the validation MSE with the daily, the weekly and the shrunk weekly cycle, and the test
+  errors with the last, which the model uses; anchor_weather_as_is.tsv: the same on Weather without the two data rules;
+- neighbours.tsv: the correlations inside the windows, the copies among the neighbours and the weekly shares
+  (scripts/neighbour_check.py);
+- reported.py: the baseline results reported by their sources (REPORTED of scripts/compare_latest.py).
+
+The earlier version of the model, with explicit lags (label v4), appears in one table of the appendix and in the text on
+the selection of the configuration: earlier/results_gpu_v4.tsv and earlier/results_gpu_v5.tsv (its ablation, labels
+abl_<letter>) and earlier/leads.tsv (the errors of those runs by lead time); earlier/results_gpu_v3.tsv and
+earlier/results_gpu_v3b.tsv are two runs of the version before it, for the variation between two runs. These numbers are
+never those of the model of the paper.
+
+Writes tables/*.tex and the sources of the data figures, figures/src/closed_form.tex and, once the runs are there,
+figures/src/results.tex. Means over the four horizons are taken before rounding; results print with three decimals, as
+the sources print theirs, and the marks of the best and second-best results compare the printed values. A change between
+two runs is the mean over the settings of the relative change of the validation (or test) MSE, the rule by which the
+configuration was selected; its standard error is that of the mean over the dataset means, since the four horizons of a
+dataset share their data.
 """
 import csv
 import json
@@ -49,7 +50,10 @@ DATASETS = ["ETTh1", "ETTh2", "ETTm1", "ETTm2", "Weather", "ECL", "Traffic", "Ex
             "PEMS07", "PEMS08"]
 HOR = {d: ([12, 24, 48, 96] if d.startswith("PEMS") else [96, 192, 336, 720]) for d in DATASETS}
 SETTINGS = [(d, h) for d in DATASETS for h in HOR[d]]
-OURS, DAY, GLOBAL, NO_SHRINK = "v4", "day", "global", "kappa 0"
+FEW = [d for d in DATASETS if d.startswith("ETT") or d == "Exchange"]            # 7 or 8 variables: every other one is a neighbour
+MANY = [d for d in DATASETS if d not in FEW]                                     # 21 to 883 variables
+OURS, ANCHOR, NO_SHRINK = "v6", "anchor", "no_shrink"
+CHOICE = ("random_neighbours", "diff_neighbours")                                # they differ from the configuration on MANY only
 # (column name, citation key, key of REPORTED)
 BASELINES = [("GTR", "cao2026gtr", "GTR"), ("OLinear", "yue2025olinear", "OLinear"),
              ("TimeFilter", "hu2025timefilter", "TimeFilter"), ("TQNet", "lin2025tqnet", "TQNet"),
@@ -57,113 +61,128 @@ BASELINES = [("GTR", "cao2026gtr", "GTR"), ("OLinear", "yue2025olinear", "OLinea
              ("SOFTS", "han2024softs", "SOFTS"), ("iTrans.", "liu2024itransformer", "iTransformer"),
              ("S-Mamba", "wang2025smamba", "S-Mamba"), ("PatchTST", "nie2023patchtst", "PatchTST"),
              ("DLinear", "zeng2023dlinear", "DLinear")]
-# (group, [(letter, name in Table 2, label of the runs)])
+# (group, [(name in the tables, label of the runs)])
 GROUPS = [
-    ("Anchor", [("a", "w/o closed form", "abl_a"), ("b", "trainable anchor", "abl_b"), ("c", "daily cycle", DAY),
-                ("d", "w/o cycle", "abl_d")]),
-    ("Neighbours", [("e", "w/o mixer", "abl_e"), ("f", "w/o transfer", "abl_f"), ("o", "w/o neighbours", "abl_o"),
-                    ("i", "random neighbours", "abl_i"), ("j", "$+$ attention over all", GLOBAL)]),
-    ("Lags", [("g", "w/o lag embeddings", "abl_g"), ("h", "transfer at lag 0", "abl_h"), ("q", "$\\Lcal_{\\mathrm{lag}}$ at lag 0", "abl_q"),
-              ("r", "transfer at $d_{ij}$ only", "abl_r"), ("m", "w/o $\\Lcal_{\\mathrm{lag}}$", "abl_m"),
-              ("p", "w/o lags and $\\Lcal_{\\mathrm{lag}}$", "abl_p")]),
-    ("Shrinkage and objective", [("k", "w/o shrinkage", NO_SHRINK), ("l", "MSE instead of $\\Lcal_F$", "abl_l"),
-                                 ("n", "w/o supervision of $\\hat{Y}^0$", "abl_n")]),
+    ("Neighbours", [("w/o neighbours", "no_neighbours"), ("w/o mixer", "no_mixer"), ("w/o pair loss", "no_pair_loss"),
+                    ("core token only", "core_only"), ("w/o core token", "no_core"), ("random neighbours", "random_neighbours"),
+                    ("chosen on differences", "diff_neighbours"), ("$+$ attention over all", "global")]),
+    ("Anchor", [("anchor alone", ANCHOR), ("w/o closed form", "no_anchor"), ("trainable anchor", "trained_anchor"),
+                ("daily cycle", "daily_cycle"), ("w/o cycle", "no_cycle")]),
+    ("Shrinkage and loss", [("w/o shrinkage", NO_SHRINK), ("MSE instead of $\\Lcal_F$", "mse_loss")]),
 ]
 VARIANTS = [v for _, items in GROUPS for v in items]
-NR = "--"
+NR, TBD, NONE = "--", "\\tbd{}", "n/a"               # not reported by the source; still to come; does not exist
 
 
-def tsv(name):
-    with open(os.path.join(HERE, name), newline="") as f:
+# ---------------------------------------------------------------- reading
+def tsv(*path):
+    """the rows of a result file, none while the file is missing"""
+    path = os.path.join(HERE, *path)
+    if not os.path.exists(path):
+        return []
+    with open(path, newline="") as f:
         return list(csv.DictReader(f, delimiter="\t"))
 
 
-def with_rules(row):
-    """False for a run on Weather without both data rules of the configuration, which does not count"""
-    args = json.loads(row["args"])
-    return row["dataset"] != "Weather" or (args.get("fill_sentinel", 0) == 1 and args.get("clock_phase", 0) == 1)
+def same(a, b, tolerance=1e-4):
+    return abs(float(a) / float(b) - 1) < tolerance
 
 
-def load(label, name, rules=True):
-    """{(dataset, horizon): row} of a label: seed 2021, joint training, on the GPU, the last row of every setting; rules:
-    only runs that count (with_rules)"""
+def check(ok, what):
+    if not ok:
+        raise SystemExit("make_tables.py: " + what)
+
+
+def final_runs():
+    """{label: {(dataset, horizon): {val_mse, anchor_val_mse, mse, mae, ...}}} of the runs of the model: seed 2021, look-back
+    96, on the GPU; of a setting the last row counts"""
     out = {}
-    for row in tsv(name):
-        if row["des"] == label and row["seed"] == "2021" and row["dn_train"] == "joint" and row["device"] == "cuda" \
-                and (not rules or with_rules(row)):
-            out[(row["dataset"], int(row["pred_len"]))] = row
-    missing = [s for s in SETTINGS if s not in out]
-    if missing:
-        raise SystemExit("{}: no run of {} of the 52 settings, e.g. {}".format(label, len(missing), missing[:3]))
+    for row in tsv("v6", "main.tsv") + tsv("v6", "ablation.tsv"):
+        if row["seed"] == "2021" and row["seq_len"] == "96" and row["device"] == "cuda":
+            out.setdefault(row["des"], {})[(row["dataset"], int(row["pred_len"]))] = row
     return out
 
 
-RUNS = {label: load(label, "results_gpu_v4.tsv") for label in (OURS, DAY, GLOBAL)}
-RUNS.update({label: load(label, "results_gpu_v5.tsv") for _, _, label in VARIANTS if label.startswith("abl_")})
-KAPPA = {(r["dataset"], int(r["pred_len"]), float(r["kappa"])): r for r in tsv("kappa_v4.tsv")}
-KAPPAS = sorted({k for _, _, k in KAPPA})
-for (_d, _h) in SETTINGS:                                      # the checkpoints scored again are those of the runs v4
-    for _key, _name in (("val_mse", "val_mse"), ("test_mse", "mse")):
-        if abs(float(KAPPA[(_d, _h, 15.0)][_key]) / float(RUNS[OURS][(_d, _h)][_name]) - 1) > 1e-4:
-            raise SystemExit("kappa_v4.tsv: {} {} is not the run v4".format(_d, _h))
-RUNS[NO_SHRINK] = {(d, h): {"val_mse": KAPPA[(d, h, 0.0)]["val_mse"], "mse": KAPPA[(d, h, 0.0)]["test_mse"]} for d, h in SETTINGS}
+RUNS = final_runs()
+ANCHORS = {(r["dataset"], int(r["pred_len"])): r for r in tsv("anchor.tsv")}
+RUNS[ANCHOR] = {s: {"val_mse": r["shrunk"], "mse": r["test_mse"], "mae": r["test_mae"]} for s, r in ANCHORS.items()}
+for _s, _r in RUNS.get(OURS, {}).items():
+    check(same(_r["anchor_val_mse"], ANCHORS[_s]["shrunk"]), "anchor.tsv is not the anchor of the run {} {}".format(*_s))
+KAPPA = {(r["dataset"], int(r["pred_len"]), float(r["kappa"])): r for r in tsv("v6", "kappa.tsv") if r["label"] == OURS}
+KAPPAS = sorted({k for _, _, k in KAPPA if k > 0}) or [5.0, 10.0, 15.0, 20.0, 30.0, 50.0]
+for (_d, _h, _k), _r in KAPPA.items():                         # the checkpoints scored again are those of the runs
+    _run = RUNS.get(OURS, {}).get((_d, _h))
+    check(_k != 15 or _run and same(_r["val_mse"], _run["val_mse"]) and same(_r["test_mse"], _run["mse"]), "kappa.tsv: {} {} is not the run v6".format(_d, _h))
+RUNS[NO_SHRINK] = {(d, h): {"val_mse": r["val_mse"], "mse": r["test_mse"]} for (d, h, k), r in KAPPA.items() if k == 0}
 
 
+# ---------------------------------------------------------------- means and changes; None where a run is missing
 def value(label, d, h, key):
-    return float(RUNS[label][(d, h)][key])
+    row = RUNS.get(label, {}).get((d, h))
+    return None if row is None or row.get(key) in (None, "") else float(row[key])
+
+
+def mean(values):
+    values = list(values)
+    return None if not values or any(v is None for v in values) else statistics.fmean(values)
 
 
 def mean_h(label, d, key):
     """the mean over the four horizons of a dataset"""
-    return statistics.fmean(value(label, d, h, key) for h in HOR[d])
+    return mean(value(label, d, h, key) for h in HOR[d])
+
+
+def ratio(new, base):
+    return None if new is None or base is None else 100 * (new / base - 1)
 
 
 def relative(new, base, key="val_mse", base_key=None):
-    """{setting: the relative change of key of new against base_key (default key) of base, %}"""
-    return {(d, h): 100 * (value(new, d, h, key) / value(base, d, h, base_key or key) - 1) for d, h in SETTINGS}
+    """{setting: the relative change of key of new against base_key (default key) of base (%), or None}"""
+    return {(d, h): ratio(value(new, d, h, key), value(base, d, h, base_key or key)) for d, h in SETTINGS}
 
 
-def by_dataset(changes):
-    """{dataset: the mean over its horizons}"""
-    return {d: statistics.fmean(changes[(d, h)] for h in HOR[d]) for d in DATASETS}
+def over(changes, datasets):
+    """the mean of the changes over the settings of the datasets"""
+    return mean(changes[(d, h)] for d in datasets for h in HOR[d])
 
 
-def mean_se(changes):
-    """(the mean over the settings, its standard error over the dataset means, the settings below 0)"""
-    per = list(by_dataset(changes).values())
-    return statistics.fmean(changes.values()), statistics.stdev(per) / math.sqrt(len(per)), sum(v < 0 for v in changes.values())
+def summary(changes, datasets=DATASETS):
+    """(the mean over the settings, its standard error over the dataset means), or None"""
+    per = [over(changes, [d]) for d in datasets]
+    if any(v is None for v in per):
+        return None
+    return statistics.fmean(per), statistics.stdev(per) / math.sqrt(len(per))
 
 
+def lower(changes, datasets=DATASETS):
+    """the number of settings of the datasets with a lower error"""
+    return sum(changes[(d, h)] is not None and changes[(d, h)] < 0 for d in datasets for h in HOR[d])
+
+
+# ---------------------------------------------------------------- printing
 def f3(x):
-    return "{:.3f}".format(x)
+    return TBD if x is None else "{:.3f}".format(x)
 
 
 def signed(x, digits=1):
     """a signed change; 0 without a sign where it rounds to zero"""
+    if x is None:
+        return TBD
     if round(x, digits) == 0:
         return "{:.{}f}".format(0, digits)
     return "{:+.{}f}".format(x, digits).replace("-", "$-$")
 
 
-def with_se(x, se):
-    return signed(x) + "\\,{\\scriptsize$\\pm$" + "{:.1f}".format(se) + "}"
+def with_se(stats):
+    return TBD if stats is None else signed(stats[0]) + "\\,{\\scriptsize$\\pm$" + "{:.1f}".format(stats[1]) + "}"
 
 
 def mark(cells):
-    """bold the lowest printed values, underline the second lowest; None: no value"""
-    numbers = sorted({float(c) for c in cells if c is not None})
+    """bold the lowest printed values, underline the second lowest; NR and TBD stay as they are"""
+    numbers = sorted({float(c) for c in cells if c not in (NR, TBD)})
     best, second = numbers[0], (numbers[1] if len(numbers) > 1 else None)
-    out = []
-    for c in cells:
-        if c is None:
-            out.append(NR)
-        elif float(c) == best:
-            out.append("\\textbf{" + c + "}")
-        elif second is not None and float(c) == second:
-            out.append("\\underline{" + c + "}")
-        else:
-            out.append(c)
-    return out
+    return [c if c in (NR, TBD) else "\\textbf{" + c + "}" if float(c) == best else "\\underline{" + c + "}" if float(c) == second else c
+            for c in cells]
 
 
 def write(path, lines):
@@ -171,26 +190,40 @@ def write(path, lines):
         f.write("\n".join(lines) + "\n")
 
 
-def comment(what):
-    return "% {}, written by tables/src/make_tables.py".format(what)
+def comment(what, source):
+    return "% {}, written by tables/src/make_tables.py from {}.".format(what, source)
+
+
+def small_table(caption, label, spec, head, body, size="\\small", tabcolsep=None):
+    """a table of the appendix: caption (a list of lines), the header and the body rows"""
+    return ["\\begin{table}[!ht]", "\\caption{" + caption[0]] + caption[1:-1] + [caption[-1] + "}"] + ["\\label{" + label + "}", "\\centering", size] \
+        + (["\\setlength{\\tabcolsep}{" + tabcolsep + "}"] if tabcolsep else []) \
+        + ["\\begin{tabular}{" + spec + "}", "\\toprule"] + head + ["\\midrule"] + body + ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
 
 
 # ---------------------------------------------------------------- Table 1: averages over the four horizons
+def reported(d, i):
+    """the results of the baselines on a dataset (i: 0 MSE, 1 MAE), None where a source does not report it"""
+    return [REPORTED[key][3][d][i] if d in REPORTED[key][3] else None for _, _, key in BASELINES]
+
+
+def printed(x):
+    return NR if x is None else "{:.3f}".format(x)
+
+
 def standing(label):
-    """the first places (MSE, MAE) of every model with label as DLTNet, and its rank per dataset and metric:
+    """the first places (MSE, MAE) of every model with label as the model of the paper, and its rank per dataset and metric:
     ([[mse, mae] per model], [(dataset, metric, rank, models with a result)])"""
     firsts, ranks = [[0, 0] for _ in range(1 + len(BASELINES))], []
     for d in DATASETS:
         for i, metric in enumerate(("mse", "mae")):
-            cells = [f3(mean_h(label, d, metric))]
-            for _, _, key in BASELINES:
-                rep = REPORTED[key][3].get(d)
-                cells.append(f3(rep[i]) if rep is not None else None)
-            best = min(float(c) for c in cells if c is not None)
-            for j, c in enumerate(cells):
-                if c is not None and float(c) == best:
-                    firsts[j][i] += 1
-            ranks.append((d, metric, 1 + sum(1 for c in cells[1:] if c is not None and float(c) < float(cells[0])), sum(c is not None for c in cells)))
+            cells = [f3(mean_h(label, d, metric))] + [printed(x) for x in reported(d, i)]
+            numbers = [float(c) if c not in (NR, TBD) else None for c in cells]
+            best = min(c for c in numbers if c is not None)
+            for j, c in enumerate(numbers):
+                firsts[j][i] += c == best
+            if numbers[0] is not None:
+                ranks.append((d, metric, 1 + sum(c is not None and c < numbers[0] for c in numbers[1:]), sum(c is not None for c in numbers)))
     return firsts, ranks
 
 
@@ -198,7 +231,7 @@ def main_table():
     names = ["\\model{}"] + [b[0] for b in BASELINES]
     cites = ["(Ours)"] + ["\\citeyearpar{{{}}}".format(b[1]) for b in BASELINES]
     n = len(names)
-    lines = [comment("Table 1") + ": test MSE and MAE averaged over the four horizons (look-back 96).",
+    lines = [comment("Table 1: test MSE and MAE averaged over the four horizons (look-back 96)", "v6/main.tsv and reported.py"),
              "\\begin{table*}[t]",
              "\\caption{Long-term forecasting results, averaged over the four horizons (96, 192, 336 and 720 steps; PEMS: 12, 24,",
              "48 and 96), with a look-back of $T = 96$. Lower is better; the best result is in \\textbf{bold} and the second",
@@ -217,12 +250,11 @@ def main_table():
              "Metric & " + " & ".join(["MSE & MAE"] * n) + " \\\\",
              "\\midrule"]
     for d in DATASETS:
-        cols = []
-        for i, metric in enumerate(("mse", "mae")):
-            reported = [REPORTED[key][3].get(d) for _, _, key in BASELINES]
-            cols.append(mark([f3(mean_h(OURS, d, metric))] + [f3(r[i]) if r is not None else None for r in reported]))
+        cols = [mark([f3(mean_h(OURS, d, metric))] + [printed(x) for x in reported(d, i)]) for i, metric in enumerate(("mse", "mae"))]
         lines.append(d + " & " + " & ".join("{} & {}".format(a, b) for a, b in zip(*cols)) + " \\\\")
-    firsts, _ = standing(OURS)
+    firsts = [[str(x) for x in pair] for pair in standing(OURS)[0]]
+    if any(mean_h(OURS, d, "mse") is None for d in DATASETS):
+        firsts = [[TBD, TBD]] * n
     lines += ["\\midrule",
               "$1^{\\text{st}}$ count & " + " & ".join("{} & {}".format(a, b) for a, b in firsts) + " \\\\",
               "\\bottomrule", "\\end{tabular}}", "\\end{table*}"]
@@ -230,19 +262,14 @@ def main_table():
 
 
 # ---------------------------------------------------------------- the results at every horizon
-FULL = [("\\model{}", OURS), ("(f) w/o transfer", "abl_f"), ("(o) w/o neighbours", "abl_o")]
+FULL = [("\\model{}", OURS), ("w/o neighbours", "no_neighbours"), ("anchor alone", ANCHOR)]
 
 
 def full(name, label, datasets, caption):
     n = len(FULL)
-    rows = [comment(name) + ": test MSE and MAE at every horizon.",
-            "\\begin{table}[!ht]",
-            "\\caption{" + caption + "}",
-            "\\label{" + label + "}",
-            "\\centering",
-            "\\small",
-            "\\begin{tabular}{ll" + "cc" * n + "}",
-            "\\toprule",
+    rows = [comment("test MSE and MAE at every horizon", "v6/main.tsv, v6/ablation.tsv and anchor.tsv"),
+            "\\begin{table}[!ht]", "\\caption{" + caption + "}", "\\label{" + label + "}", "\\centering", "\\small",
+            "\\begin{tabular}{ll" + "cc" * n + "}", "\\toprule",
             "\\multicolumn{2}{l}{Variant} & " + " & ".join("\\multicolumn{{2}}{{c}}{{{}}}".format(m) for m, _ in FULL) + " \\\\",
             " ".join("\\cmidrule(lr){{{}-{}}}".format(3 + 2 * i, 4 + 2 * i) for i in range(n)),
             "\\multicolumn{2}{l}{Metric} & " + " & ".join(["MSE & MAE"] * n) + " \\\\"]
@@ -253,33 +280,24 @@ def full(name, label, datasets, caption):
             cols = []
             for metric in ("mse", "mae"):
                 cells = [f3(mean_h(lab, d, metric) if h == "Avg." else value(lab, d, h, metric)) for _, lab in FULL]
-                cols.append(["\\textbf{" + c + "}" if float(c) == min(float(x) for x in cells) else c for c in cells])
+                best = None if TBD in cells else min(float(c) for c in cells)
+                cols.append(["\\textbf{" + c + "}" if best is not None and float(c) == best else c for c in cells])
             rows.append("{} & {} & {} \\\\".format(first, h, " & ".join("{} & {}".format(a, b) for a, b in zip(*cols))))
-    rows += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
-    write("tables/" + name + ".tex", rows)
+    write("tables/" + name + ".tex", rows + ["\\bottomrule", "\\end{tabular}", "\\end{table}"])
 
 
 # ---------------------------------------------------------------- Table 2: ablation
-FEW = [d for d in DATASETS if d.startswith("ETT") or d == "Exchange"]            # 7 or 8 variables: every other one is a neighbour
-MANY = [d for d in DATASETS if d not in FEW]                                     # 21 to 883 variables
-
-
-def group_mean(changes, datasets):
-    return statistics.fmean(changes[(d, h)] for d in datasets for h in HOR[d])
-
-
 def ablation():
-    rows = [comment("Table 2") + ": the mean relative changes of the validation and of the test MSE",
-            "% against DLTNet over the 52 settings, with their standard error over the datasets, and over the datasets with few and",
-            "% with many variables; the options of every variant are in tab:ablation-options of the appendix.",
+    rows = [comment("Table 2: the mean relative changes of the validation and of the test MSE against the configuration", "the runs v6"),
             "\\begin{table}[t]",
             "\\caption{Ablation. Mean relative change of the validation and of the test MSE against \\model{} (\\%; positive: the",
             "variant is worse) over all 52 settings, $\\pm$ its standard error over the 13 datasets, and over the datasets with $C",
-            "\\le 8$ variables (ETT, Exchange) and $C \\ge 21$ (the other eight). \\Cref{tab:ablation-full} gives every dataset.}",
+            "\\le 8$ variables (ETT, Exchange) and $C \\ge 21$ (the other eight). n/a: the choice of the neighbours changes nothing",
+            "for $C \\le 8$, where every other variable is one. \\Cref{tab:ablation-full} gives every dataset.}",
             "\\label{tab:ablation}",
             "\\centering",
             "\\setlength{\\tabcolsep}{3pt}",
-            "\\resizebox{\\columnwidth}{!}{%",
+            "\\fitcolumn{\\small",
             "\\begin{tabular}{lrrrrrr}",
             "\\toprule",
             " & \\multicolumn{2}{c}{All} & \\multicolumn{2}{c}{$C \\le 8$} & \\multicolumn{2}{c}{$C \\ge 21$} \\\\",
@@ -287,223 +305,171 @@ def ablation():
             "Variant & " + " & ".join(3 * ["\\multicolumn{1}{c}{val.}", "\\multicolumn{1}{c}{test}"]) + " \\\\"]
     for _, items in GROUPS:
         rows.append("\\midrule")
-        for tag, name, lab in items:
+        for name, lab in items:
             changes = [relative(lab, OURS, key) for key in ("val_mse", "mse")]
-            cells = [with_se(*mean_se(c)[:2]) for c in changes] + [signed(group_mean(c, ds)) for ds in (FEW, MANY) for c in changes]
-            rows.append("({}) {} & {} \\\\".format(tag, name, " & ".join(cells)))
-    rows += ["\\bottomrule", "\\end{tabular}}", "\\end{table}"]
-    write("tables/ablation.tex", rows)
+            if lab in CHOICE:
+                cells = [NONE] * 4
+            else:
+                cells = [with_se(summary(c)) for c in changes] + [signed(over(c, FEW)) for c in changes]
+            rows.append("{} & {} \\\\".format(name, " & ".join(cells + [signed(over(c, MANY)) for c in changes])))
+    write("tables/ablation.tex", rows + ["\\bottomrule", "\\end{tabular}}", "\\end{table}"])
 
 
 def ablation_full():
     n = len(DATASETS)
-    head = " & ".join("\\rotatebox{60}{" + d + "}" for d in DATASETS)
-    rows = [comment("the ablation by dataset") + ".",
-            "\\begin{table}[!ht]",
-            "\\caption{The ablation of \\cref{tab:ablation} by dataset: test MSE averaged over the four horizons, and the mean",
-            "relative change of the validation MSE against \\model{} over the four horizons (\\%; positive: worse).}",
-            "\\label{tab:ablation-full}",
-            "\\centering",
-            "\\footnotesize",
-            "\\setlength{\\tabcolsep}{3.2pt}",
-            "\\begin{tabular}{l" + "r" * n + "}",
-            "\\toprule",
-            "Variant & " + head + " \\\\",
-            "\\midrule",
-            "\\multicolumn{{{}}}{{l}}{{\\textit{{Test MSE}}}} \\\\".format(n + 1),
-            "\\model{} & " + " & ".join(f3(mean_h(OURS, d, "mse")) for d in DATASETS) + " \\\\"]
-    for tag, name, lab in VARIANTS:
-        rows.append("({}) {} & {} \\\\".format(tag, name, " & ".join(f3(mean_h(lab, d, "mse")) for d in DATASETS)))
-    rows += ["\\midrule", "\\multicolumn{{{}}}{{l}}{{\\textit{{Change of the validation MSE (\\%)}}}} \\\\".format(n + 1)]
-    for tag, name, lab in VARIANTS:
-        per = by_dataset(relative(lab, OURS))
-        rows.append("({}) {} & {} \\\\".format(tag, name, " & ".join(signed(per[d]) for d in DATASETS)))
-    rows += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
-    write("tables/ablation_full.tex", rows)
+
+    def line(name, lab, cell):
+        return "{} & {} \\\\".format(name, " & ".join(NONE if lab in CHOICE and d in FEW else cell(d) for d in DATASETS))
+
+    body = ["\\multicolumn{{{}}}{{l}}{{\\textit{{Test MSE}}}} \\\\".format(n + 1), line("\\model{}", OURS, lambda d: f3(mean_h(OURS, d, "mse")))]
+    body += [line(name, lab, lambda d: f3(mean_h(lab, d, "mse"))) for name, lab in VARIANTS]
+    body += ["\\midrule", "\\multicolumn{{{}}}{{l}}{{\\textit{{Change of the validation MSE (\\%)}}}} \\\\".format(n + 1)]
+    for name, lab in VARIANTS:
+        changes = relative(lab, OURS)
+        body.append(line(name, lab, lambda d: signed(over(changes, [d]))))
+    write("tables/ablation_full.tex", [comment("the ablation by dataset", "the runs v6 and anchor.tsv")] + small_table(
+        ["The ablation of \\cref{tab:ablation} by dataset: test MSE averaged over the four horizons, and the mean relative",
+         "change of the validation MSE against \\model{} over the four horizons (\\%; positive: worse)."],
+        "tab:ablation-full", "l" + "r" * n, ["Variant & " + " & ".join("\\rotatebox{60}{" + d + "}" for d in DATASETS) + " \\\\"], body,
+        "\\footnotesize", "3.2pt"))
 
 
 # ---------------------------------------------------------------- the error by lead time
-LEADS = {(r["label"], r["dataset"], int(r["pred_len"]), r["split"], int(r["first"])): r for r in tsv("leads.tsv")}
-LEAD_LABELS = (OURS, "abl_o", "abl_p", "abl_f", "abl_h", "abl_r", "abl_q")
-BANDS = sorted({(int(r["first"]), max(int(x["last"]) for x in LEADS.values() if x["first"] == r["first"])) for r in LEADS.values()})
-for _lab in LEAD_LABELS:                                       # the runs scored by lead time are those of the tables
-    for (_d, _h) in SETTINGS:
-        if abs(float(LEADS[(_lab, _d, _h, "test", 1)]["test_mse"]) / value(_lab, _d, _h, "mse") - 1) > 1e-6:
-            raise SystemExit("leads.tsv: {} {} {} is not the run of the tables".format(_lab, _d, _h))
+LEADS = {(r["label"], r["dataset"], int(r["pred_len"]), r["split"], int(r["first"])): r for r in tsv("v6", "leads.tsv")}
+BANDS = [(1, 1), (2, 2), (3, 3), (4, 6), (7, 12), (13, 24), (25, 48), (49, 96), (97, 192), (193, 336), (337, 720)]
+LEAD_LABELS = [("w/o neighbours", "no_neighbours"), ("w/o mixer", "no_mixer")]
+for (_lab, _d, _h, _split, _first), _r in LEADS.items():       # the runs scored by lead time are those of the tables
+    check(value(_lab, _d, _h, "mse") and same(_r["test_mse"], value(_lab, _d, _h, "mse")), "leads.tsv: {} {} {} is not the run of the tables".format(_lab, _d, _h))
 
 
 def band_name(band):
     return str(band[0]) if band[0] == band[1] else "{}--{}".format(*band)
 
 
-def at_lead(label, first, split="val", key="mse", datasets=DATASETS, base=OURS):
-    """{dataset: the change of the error of label against base (%) in the band of the lead time that starts at first, the mean
-    over the horizons that reach it}; key mse_led: over the variables with an observed leader only"""
-    out = {}
+def at_lead(label, first, split, datasets):
+    """(the mean over the datasets, its standard error) of the change of the MSE against the configuration (%) in the band of
+    the lead time that starts at first, on a dataset the mean over the horizons that reach it; None where a run is missing"""
+    per = []
     for d in datasets:
-        pairs = [(LEADS.get((label, d, h, split, first)), LEADS.get((base, d, h, split, first))) for h in HOR[d]]
-        changes = [100 * (float(a[key]) / float(b[key]) - 1) for a, b in pairs if a and a[key] and b[key]]
-        if changes:
-            out[d] = statistics.fmean(changes)
-    return out
-
-
-def spread(per):
-    """(the mean over the datasets, its standard error)"""
-    return statistics.fmean(per.values()), statistics.stdev(per.values()) / math.sqrt(len(per))
-
-
-def led_share(first):
-    """the share of the errors of a band that belong to a variable with an observed leader (%), the mean over the datasets"""
-    per = {d: [float(LEADS[(OURS, d, h, "val", first)]["led"]) for h in HOR[d] if (OURS, d, h, "val", first) in LEADS] for d in DATASETS}
-    return 100 * statistics.fmean(statistics.fmean(v) for v in per.values() if v)
-
-
-# (column, label, base): the last isolates the lag of the transfer, one tap per pair at its peak lag or at lag 0
-LEAD_COLUMNS = (("(o)", "abl_o", OURS), ("(h)", "abl_h", OURS), ("(q)", "abl_q", OURS), ("(r) vs.\\ (h)", "abl_r", "abl_h"))
+        reach = [h for h in HOR[d] if h >= first]
+        pairs = [(LEADS.get((label, d, h, split, first)), LEADS.get((OURS, d, h, split, first))) for h in reach]
+        if any(a is None or b is None for a, b in pairs):
+            return None
+        if pairs:
+            per.append(statistics.fmean(ratio(float(a["mse"]), float(b["mse"])) for a, b in pairs))
+    return statistics.fmean(per), statistics.stdev(per) / math.sqrt(len(per))
 
 
 def leads():
-    names = " & ".join("\\multicolumn{1}{c}{" + t + "}" for t, _, _ in LEAD_COLUMNS)
-    rows = [comment("the error by lead time") + " from leads.tsv.",
-            "\\begin{table}[!ht]",
-            "\\caption{The error by lead time $h$: mean relative change of the MSE (\\%, $\\pm$ its standard error over the datasets)",
-            "against \\model{} without the neighbours (o), with the transfer at lag 0 (h) and with the loss at lag 0 (q), and of one",
-            "tap per pair at its peak lag (r) against one at lag 0 (h); positive: worse. Left: all variables of the eight datasets with",
-            "$C \\ge 21$ (\\cref{fig:analysis}c; beyond 96 steps the four without PEMS). Right: the led variables, those with a",
-            "neighbour whose peak lag is at least $h$, so that its move has been observed, on the datasets that have them, and their",
-            "share of the errors at $h$, the mean over the datasets.}",
-            "\\label{tab:leads}",
-            "\\centering",
-            "\\footnotesize",
-            "\\setlength{\\tabcolsep}{4pt}",
-            "\\begin{tabular}{l" + "r" * 9 + "}",
-            "\\toprule",
-            " & \\multicolumn{4}{c}{All variables, $C \\ge 21$} & \\multicolumn{5}{c}{Led variables} \\\\",
-            "\\cmidrule(lr){2-5} \\cmidrule(lr){6-10}",
-            "$h$ & " + names + " & Share & " + names + " \\\\"]
-    for split, what in (("val", "Validation MSE"), ("test", "Test MSE")):
-        rows += ["\\midrule", "\\multicolumn{{10}}{{l}}{{\\textit{{{}}}}} \\\\".format(what)]
-        for band in BANDS:
-            share = led_share(band[0])
-            cells = [with_se(*spread(at_lead(lab, band[0], split, "mse", MANY, base))) for _, lab, base in LEAD_COLUMNS]
-            led = [with_se(*spread(at_lead(lab, band[0], split, "mse_led", base=base))) if share > 0 else NR for _, lab, base in LEAD_COLUMNS]
-            rows.append("{} & {} & {} & {} \\\\".format(band_name(band), " & ".join(cells), "{:.0f}\\%".format(share), " & ".join(led)))
-    rows += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
-    write("tables/leads.tex", rows)
+    head = [" & \\multicolumn{4}{c}{$C \\ge 21$} & \\multicolumn{4}{c}{$C \\le 8$} \\\\", "\\cmidrule(lr){2-5} \\cmidrule(lr){6-9}",
+            " & " + " & ".join(2 * ["\\multicolumn{{2}}{{c}}{{{}}}".format(n) for n, _ in LEAD_LABELS]) + " \\\\",
+            "\\cmidrule(lr){2-3} \\cmidrule(lr){4-5} \\cmidrule(lr){6-7} \\cmidrule(lr){8-9}",
+            "$h$ & " + " & ".join(4 * ["\\multicolumn{1}{c}{val.}", "\\multicolumn{1}{c}{test}"]) + " \\\\"]
+    body = ["{} & {} \\\\".format(band_name(b), " & ".join(with_se(at_lead(lab, b[0], split, ds)) for ds in (MANY, FEW) for _, lab in LEAD_LABELS
+                                                         for split in ("val", "test"))) for b in BANDS]
+    write("tables/leads.tex", [comment("the error by lead time", "v6/leads.tsv")] + small_table(
+        ["The error by lead time $h$: mean relative change of the validation and of the test MSE against \\model{} (\\%, $\\pm$ its",
+         "standard error over the datasets; positive: worse) without the neighbours and without the mixer. Beyond 96 steps the",
+         "datasets with $C \\ge 21$ are the four without PEMS."],
+        "tab:leads", "l" + "r" * 8, head, body, "\\footnotesize", "4pt"))
 
 
 # ---------------------------------------------------------------- Table 3 and its appendix: the cost
-COST = {(r["label"], r["dataset"], int(r["n_vars"]), int(r["batch_size"])): r for r in tsv("efficiency.tsv")}
-COST_ROWS = [("\\model{} ($k = 8$)", "dltnet"), ("(j) $+$ attention over all", "global"), ("all variables as neighbours", "dense"),
-             ("(o) w/o neighbours", "ci")]
+COST = {(r["label"], r["dataset"], int(r["n_vars"]), int(r["batch_size"])): r for r in tsv("v6", "efficiency.tsv")}
+COST_ROWS = [("\\model{} ($k = 8$)", "dltnet"), ("$+$ attention over all", "global"), ("all variables as neighbours", "dense"),
+             ("w/o neighbours", "ci")]
 SCALING = {"PEMS07": (100, 200, 400, 883), "Traffic": (100, 200, 400, 862)}
+PROTOCOL = (("ETTm1", 7, 96), ("Weather", 21, 96), ("ECL", 321, 336), ("PEMS08", 170, 12))
+
+
+def cost(run, key, scale, digits):
+    if run is None:
+        return TBD
+    return "{:.{}f}".format(float(run[key]) / scale, digits) if run["status"] == "ok" else "OOM"
 
 
 def cost_rows(dataset):
     """the rows of the cost by the number of variables of a dataset: ms per training step, then GB at its peak"""
     out = []
     for name, label in COST_ROWS:
-        runs = [COST[(label, dataset, c, 32)] for c in SCALING[dataset]]
-        times = ["{:.1f}".format(float(r["train_ms"])) if r["status"] == "ok" else "OOM" for r in runs]
-        memory = ["{:.2f}".format(float(r["train_mb"]) / 1024) if r["status"] == "ok" else "OOM" for r in runs]
-        out.append("{} & {} \\\\".format(name, " & ".join(times + memory)))
+        runs = [COST.get((label, dataset, c, 32)) for c in SCALING[dataset]]
+        out.append("{} & {} \\\\".format(name, " & ".join([cost(r, "train_ms", 1, 1) for r in runs] + [cost(r, "train_mb", 1024, 2) for r in runs])))
     return out
 
 
+def cost_head(dataset, name):
+    return [" & \\multicolumn{4}{c}{Time per step (ms)} & \\multicolumn{4}{c}{Peak memory (GB)} \\\\", "\\cmidrule(lr){2-5} \\cmidrule(lr){6-9}",
+            name + " & " + " & ".join(2 * [str(c) for c in SCALING[dataset]]) + " \\\\"]
+
+
 def efficiency():
-    rows = [comment("Table 3") + " from efficiency.tsv.",
+    rows = [comment("Table 3", "v6/efficiency.tsv"),
             "\\begin{table}[t]",
             "\\caption{Cost in training by the number of variables $C$: PEMS07 with its first 100, 200 and 400 variables and with",
             "all 883, at $H = 96$ and a batch of 32 on one RTX 4090 (24 GB, FP32; OOM: out of memory). The mean time of a step over",
             "100 steps, and the peak memory. \\Cref{tab:efficiency-full} gives Traffic and other settings.}",
-            "\\label{tab:efficiency}",
-            "\\centering",
-            "\\setlength{\\tabcolsep}{2.8pt}",
-            "\\resizebox{\\columnwidth}{!}{%",
-            "\\begin{tabular}{lrrrrrrrr}",
-            "\\toprule",
-            " & \\multicolumn{4}{c}{Time per step (ms)} & \\multicolumn{4}{c}{Peak memory (GB)} \\\\",
-            "\\cmidrule(lr){2-5} \\cmidrule(lr){6-9}",
-            "$C$ & " + " & ".join(2 * [str(c) for c in SCALING["PEMS07"]]) + " \\\\",
-            "\\midrule"] + cost_rows("PEMS07") + ["\\bottomrule", "\\end{tabular}}", "\\end{table}"]
-    write("tables/efficiency.tex", rows)
+            "\\label{tab:efficiency}", "\\centering", "\\setlength{\\tabcolsep}{2.8pt}", "\\fitcolumn{\\small",
+            "\\begin{tabular}{lrrrrrrrr}", "\\toprule"] + cost_head("PEMS07", "$C$") + ["\\midrule"] + cost_rows("PEMS07")
+    write("tables/efficiency.tex", rows + ["\\bottomrule", "\\end{tabular}}", "\\end{table}"])
 
 
 def efficiency_full():
-    rows = [comment("the cost, second part") + " from efficiency.tsv.",
+    rows = [comment("the cost, second part", "v6/efficiency.tsv"),
             "\\begin{table}[!ht]",
             "\\caption{Cost, continued. Top: Traffic with its first 100, 200 and 400 variables and with all 862, as in",
             "\\cref{tab:efficiency}. Bottom: \\model{} at a batch of 16, the protocol of a benchmark framework (10 epochs, seed",
             "2023): parameters, those that are trained, the time of a training step and of the forward pass of a test batch, the peak",
             "memory in training, and the test MSE of that run.}",
-            "\\label{tab:efficiency-full}",
-            "\\centering",
-            "\\small",
-            "\\begin{tabular}{lrrrrrrrr}",
-            "\\toprule",
-            " & \\multicolumn{4}{c}{Time per step (ms)} & \\multicolumn{4}{c}{Peak memory (GB)} \\\\",
-            "\\cmidrule(lr){2-5} \\cmidrule(lr){6-9}",
-            "Traffic, $C$ & " + " & ".join(2 * [str(c) for c in SCALING["Traffic"]]) + " \\\\",
-            "\\midrule"] + cost_rows("Traffic") + [
-            "\\bottomrule", "\\end{tabular}", "", "\\vspace{0.8em}",
-            "\\begin{tabular}{lrrrrrrrr}",
-            "\\toprule",
-            "Batch 16 & $C$ & $H$ & Parameters & Trained & Step (ms) & Test batch (ms) & Memory (GB) & Test MSE \\\\",
-            "\\midrule"]
-    for (label, d, c, batch), r in COST.items():
-        if batch == 16:
-            rows.append("{} & {} & {} & {:.2f}M & {:.2f}M & {:.1f} & {:.1f} & {:.2f} & {} \\\\".format(
-                d, c, r["pred_len"], float(r["params"]) / 1e6, float(r["trainable"]) / 1e6, float(r["train_ms"]), float(r["infer_ms"]),
-                float(r["train_mb"]) / 1024, f3(float(r["mse"]))))
-    rows += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
-    write("tables/efficiency_full.tex", rows)
+            "\\label{tab:efficiency-full}", "\\centering", "\\small",
+            "\\begin{tabular}{lrrrrrrrr}", "\\toprule"] + cost_head("Traffic", "Traffic, $C$") + ["\\midrule"] + cost_rows("Traffic") + [
+            "\\bottomrule", "\\end{tabular}", "", "\\vspace{0.8em}", "\\begin{tabular}{lrrrrrrrr}", "\\toprule",
+            "Batch 16 & $C$ & $H$ & Parameters & Trained & Step (ms) & Test batch (ms) & Memory (GB) & Test MSE \\\\", "\\midrule"]
+    for d, c, h in PROTOCOL:
+        r = COST.get(("dltnet", d, c, 16))
+        cells = [cost(r, "params", 1e6, 2), cost(r, "trainable", 1e6, 2)]
+        cells = [x if x == TBD else x + "M" for x in cells] + [cost(r, "train_ms", 1, 1), cost(r, "infer_ms", 1, 1), cost(r, "train_mb", 1024, 2), cost(r, "mse", 1, 3)]
+        rows.append("{} & {} & {} & {} \\\\".format(d, c, h, " & ".join(cells)))
+    write("tables/efficiency_full.tex", rows + ["\\bottomrule", "\\end{tabular}", "\\end{table}"])
 
 
 # ---------------------------------------------------------------- the curve of kappa
 def kappa_change(kappa, key):
-    return {(d, h): 100 * (float(KAPPA[(d, h, kappa)][key]) / float(KAPPA[(d, h, 0.0)][key]) - 1) for d, h in SETTINGS}
+    def cell(d, h, k):
+        r = KAPPA.get((d, h, k))
+        return None if r is None else float(r[key])
+    return {(d, h): ratio(cell(d, h, kappa), cell(d, h, 0.0)) for d, h in SETTINGS}
 
 
 def kappa_table():
-    shown = [k for k in KAPPAS if k > 0]
-    rows = [comment("the curve of kappa") + " from kappa_v4.tsv.",
-            "\\begin{table}[!ht]",
-            "\\caption{The shrinkage constant $\\kappa$ of \\cref{eq:shrink}: mean relative change of the MSE against no shrinkage",
-            "($\\kappa = 0$) over the 52 settings (\\%), and the number of settings with a lower MSE. The checkpoints are those of",
-            "\\model{}, chosen with $\\kappa = 15$, and are only scored again.}",
-            "\\label{tab:kappa}",
-            "\\centering",
-            "\\small",
-            "\\begin{tabular}{l" + "r" * len(shown) + "}",
-            "\\toprule",
-            "$\\kappa$ & " + " & ".join("{:g}".format(k) for k in shown) + " \\\\",
-            "\\midrule"]
+    body = []
     for name, key in (("Validation", "val_mse"), ("Test", "test_mse")):
-        stats = [mean_se(kappa_change(k, key)) for k in shown]
-        rows.append("{} & {} \\\\".format(name, " & ".join(signed(m, 2) for m, _, _ in stats)))
-        rows.append("\\quad settings with a lower MSE & {} \\\\".format(" & ".join(str(n) for _, _, n in stats)))
-    rows += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
-    write("tables/kappa.tex", rows)
+        changes = [kappa_change(k, key) for k in KAPPAS]
+        means = [over(c, DATASETS) for c in changes]
+        body.append("{} & {} \\\\".format(name, " & ".join(signed(m, 2) for m in means)))
+        body.append("\\quad settings with a lower MSE & {} \\\\".format(" & ".join(TBD if m is None else str(lower(c)) for m, c in zip(means, changes))))
+    write("tables/kappa.tex", [comment("the curve of kappa", "v6/kappa.tsv")] + small_table(
+        ["The shrinkage constant $\\kappa$ of \\cref{eq:shrink}: mean relative change of the MSE against no shrinkage ($\\kappa =",
+         "0$) over the 52 settings (\\%), and the number of settings with a lower MSE. The checkpoints are those of \\model{},",
+         "chosen with $\\kappa = 15$, and are only scored again."],
+        "tab:kappa", "l" + "r" * len(KAPPAS), ["$\\kappa$ & " + " & ".join("{:g}".format(k) for k in KAPPAS) + " \\\\"], body))
 
 
 # ---------------------------------------------------------------- the attention of the mixer
-BUCKETS = ("lag0", "lag1", "lag2_3", "lag4_7", "lag8_15", "lag16_31", "lag32_48")
+NB = {r["dataset"]: r for r in tsv("neighbours.tsv")}
 
 
 def attention_means():
-    """{dataset: the mean over the horizons of the attention on the variable itself, on the neighbours that peak at lag 0 and
-    at a positive lag and on the core, the share of the pairs with a positive peak lag, and the weight of one lagged
-    neighbour relative to one at lag 0 (None below 1% of lagged pairs)}"""
-    rows, out = tsv("attention_v4.tsv"), {}
+    """{dataset: the mean over the horizons of the attention on the variable itself, on its neighbours, on the closest and
+    on the last of them, and on the core}, for the datasets with all four horizons"""
+    rows, out = tsv("v6", "attention.tsv"), {}
     for d in DATASETS:
         mine = [r for r in rows if r["dataset"] == d]
-        if sorted(int(r["pred_len"]) for r in mine) != HOR[d]:
-            raise SystemExit("attention_v4.tsv: the horizons of {} are incomplete".format(d))
-        m = {k: statistics.fmean(float(r[k]) for r in mine) for k in ("self", "core") + BUCKETS + tuple("share_" + b for b in BUCKETS)}
-        lagged, share = sum(m[b] for b in BUCKETS[1:]), sum(m["share_" + b] for b in BUCKETS[1:])
-        out[d] = {"self": m["self"], "lag0": m["lag0"], "lagged": lagged, "core": m["core"], "share": share,
-                  "ratio": (lagged / share) / (m["lag0"] / m["share_lag0"]) if share > 0.01 else None}
+        for r in mine:
+            check(same(r["test_mse"], value(OURS, d, int(r["pred_len"]), "mse") or 0.1), "attention.tsv: {} {} is not the run v6".format(d, r["pred_len"]))
+        if sorted(int(r["pred_len"]) for r in mine) == HOR[d]:
+            last = "n" + NB[d]["k"]
+            out[d] = {name: statistics.fmean(float(r[key]) for r in mine) for name, key in (
+                ("self", "self"), ("neighbours", "neighbours"), ("first", "n1"), ("last", last), ("core", "core"))}
     return out
 
 
@@ -511,322 +477,367 @@ ATTENTION = attention_means()
 
 
 def attention():
-    rows = [comment("the attention of the mixer") + " from attention_v4.tsv.",
-            "\\begin{table}[!ht]",
-            "\\caption{Attention of the mixer on the test windows (\\%), the mean over the horizons, windows, variables, heads and",
-            "blocks: on the variable itself, on its neighbours whose peak lag is 0 and above 0, and on the core token. Ratio: the",
-            "weight of one lagged neighbour relative to that of one at lag 0. Equal weights would give 10\\% to each of the ten tokens",
-            "(12.5\\% on ETT, 11.1\\% on Exchange).}",
-            "\\label{tab:attention}",
-            "\\centering",
-            "\\small",
-            "\\begin{tabular}{lrrrrrr}",
-            "\\toprule",
-            "Dataset & Itself & Neighbours, lag 0 & Neighbours, lag $> 0$ & Core & Pairs with lag $> 0$ & Ratio \\\\",
-            "\\midrule"]
-    for d in DATASETS:
-        a = ATTENTION[d]
-        rows.append("{} & {:.1f} & {:.1f} & {:.1f} & {:.1f} & {:.0f}\\% & {} \\\\".format(
-            d, 100 * a["self"], 100 * a["lag0"], 100 * a["lagged"], 100 * a["core"], 100 * a["share"], NR if a["ratio"] is None else "{:.2f}".format(a["ratio"])))
-    rows += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
-    write("tables/attention.tex", rows)
+    names = ("self", "neighbours", "first", "last", "core")
+    body = ["{} & {} & {} & {:.1f} \\\\".format(d, NB[d]["k"], " & ".join("{:.1f}".format(100 * ATTENTION[d][n]) if d in ATTENTION else TBD for n in names),
+                                              100 / (int(NB[d]["k"]) + 2)) for d in DATASETS]
+    write("tables/attention.tex", [comment("the attention of the mixer", "v6/attention.tsv")] + small_table(
+        ["Attention of the mixer on the test windows (\\%), the mean over the horizons, windows, variables, heads and blocks: on",
+         "the variable itself, on all its $k$ neighbours, on the closest and on the last of them, and on the core token. Equal: the",
+         "weight of a token if all $k + 2$ had the same."],
+        "tab:attention", "lrrrrrrr", ["Dataset & $k$ & Itself & Neighbours & Closest & Last & Core & Equal \\\\"], body))
 
 
 # ---------------------------------------------------------------- hyperparameter sensitivity
 SENS_DATASETS = ["ETTh1", "ETTm1", "Weather", "ECL", "PEMS08"]
-SENS = {(r["dataset"], r["des"]): r for r in tsv("sensitivity.tsv")}
-SWEEPS = [("dlt_k", "Neighbours $k$", ("2", "4", "8", "16"), "8"), ("dlt_L", "Largest lag $L$", ("12", "24", "48", "72"), "48"),
+SENS = {(r["dataset"], r["des"]): r for r in tsv("v6", "sensitivity.tsv") if r["seed"] == "2021"}
+SWEEPS = [("dn_k", "Neighbours $k$", ("2", "4", "8", "16"), "8"), ("pair_loss", "Pair loss $\\alpha$", ("0", "0.25", "0.5", "1"), "0.5"),
           ("d_model", "Width $d$", ("64", "128", "256", "512"), "256"),
           ("learning_rate", "Learning rate", ("0.0005", "0.001", "0.003", "0.01"), "0.003"),
           ("seq_len", "Look-back $T$", ("48", "96", "192", "336", "720"), "96")]
 
 
 def sens_run(option, v, d):
-    """the run of a value on a dataset; k is at most C - 1 = 6 on ETT, where 8 and 16 are the configuration"""
-    row = SENS.get((d, "sens_{}_{}".format(option, v)))
-    if row is None and option == "dlt_k" and int(v) >= 6 and d.startswith("ETT"):
-        row = SENS[(d, "sens_default")]
-    return row
+    """(the run of a value on a dataset or None, whether it is the configuration): k is at most C - 1 = 6 on ETT, where 8 and
+    16 are the configuration, the run of main"""
+    default = next(s[3] for s in SWEEPS if s[0] == option)
+    if v == default or option == "dn_k" and int(v) >= 6 and d.startswith("ETT"):
+        return RUNS.get(OURS, {}).get((d, 96)), True
+    return SENS.get((d, "sens_{}_{}".format(option, v))), False
 
 
-def sens_change(option, v, default, key):
-    """the mean over the five datasets of the change against the configuration (%), 0 for the configuration"""
-    if v == default:
-        return 0.0
-    return 100 * statistics.fmean(float(sens_run(option, v, d)[key]) / float(SENS[(d, "sens_default")][key]) - 1 for d in SENS_DATASETS)
+def sens_change(option, v, key):
+    """the mean over the five datasets of the change against the configuration (%)"""
+    changes = []
+    for d in SENS_DATASETS:
+        row, base = sens_run(option, v, d)[0], value(OURS, d, 96, key)
+        changes.append(None if row is None else ratio(float(row[key]), base))
+    return mean(changes)
 
 
 def sensitivity():
-    rows = [comment("hyperparameter sensitivity") + " from sensitivity.tsv.",
-            "\\begin{table}[!ht]",
-            "\\caption{One hyperparameter at a time at $H = 96$: test MSE, and the mean relative change of the validation and of the",
-            "test MSE against the configuration ($^*$) over the five datasets (\\%). $^\\dagger$: the configuration itself, since $k$ is",
-            "at most $C - 1$. $T = 48$ runs with $L = 47$.}",
-            "\\label{tab:sensitivity}",
-            "\\centering",
-            "\\small",
-            "\\begin{tabular}{ll" + "r" * len(SENS_DATASETS) + "rr}",
-            "\\toprule",
-            "Option & Value & " + " & ".join(SENS_DATASETS) + " & $\\Delta_{\\mathrm{val}}$ & $\\Delta_{\\mathrm{test}}$ \\\\"]
+    body = []
     for option, name, values, default in SWEEPS:
-        rows.append("\\midrule")
+        body.append("\\midrule")
         for i, v in enumerate(values):
             cells = []
             for d in SENS_DATASETS:
-                row = SENS[(d, "sens_default")] if v == default else sens_run(option, v, d)
-                same = v != default and row is SENS[(d, "sens_default")]
-                cells.append(f3(float(row["mse"])) + ("$^\\dagger$" if same else ""))
-            rows.append("{} & {} & {} & {} & {} \\\\".format(name if i == 0 else "", v + ("$^*$" if v == default else ""), " & ".join(cells),
-                                                             *(signed(sens_change(option, v, default, key), 2) for key in ("val_mse", "mse"))))
-    rows += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
-    write("tables/sensitivity.tex", rows)
+                row, configuration = sens_run(option, v, d)
+                cells.append(f3(None if row is None else float(row["mse"])) + ("$^\\dagger$" if configuration and v != default else ""))
+            body.append("{} & {} & {} & {} & {} \\\\".format(name if i == 0 else "", v + ("$^*$" if v == default else ""), " & ".join(cells),
+                                                             *(signed(sens_change(option, v, key), 2) for key in ("val_mse", "mse"))))
+    write("tables/sensitivity.tex", [comment("hyperparameter sensitivity", "v6/sensitivity.tsv")] + small_table(
+        ["One hyperparameter at a time at $H = 96$: test MSE, and the mean relative change of the validation and of the test MSE",
+         "against the configuration ($^*$) over the five datasets (\\%). $^\\dagger$: the configuration itself, since $k$ is at most",
+         "$C - 1$."],
+        "tab:sensitivity", "ll" + "r" * len(SENS_DATASETS) + "rr",
+        ["Option & Value & " + " & ".join(SENS_DATASETS) + " & $\\Delta_{\\mathrm{val}}$ & $\\Delta_{\\mathrm{test}}$ \\\\"], body[1:]))
 
 
 # ---------------------------------------------------------------- robustness
-ROBUST = {(r["label"], r["dataset"], int(r["pred_len"]), r["mode"], float(r["level"])): r for r in tsv("robustness.tsv")}
+ROBUST = {(r["label"], r["dataset"], int(r["pred_len"]), r["mode"], float(r["level"])): r for r in tsv("v6", "robustness.tsv")}
 MODES = [("noise", "Noise, $\\sigma$", (0.1, 0.2, 0.3, 0.5)), ("missing", "Missing values, $p$", (0.1, 0.2, 0.3, 0.5)),
          ("outage", "Failed variables, $p$", (0.1, 0.2, 0.3, 0.5)), ("delay", "Delayed clocks, $s$", (1, 2, 4, 8))]
+for (_lab, _d, _h, _mode, _level), _r in ROBUST.items():
+    check(value(_lab, _d, _h, "mse") and same(_r["clean_mse"], value(_lab, _d, _h, "mse")), "robustness.tsv: {} {} {} is not the run of the tables".format(_lab, _d, _h))
+
+
+def robust(label, mode, level, d, h, key="mse"):
+    r = ROBUST.get((label, d, h, mode, float(level)))
+    return None if r is None else float(r[key])
 
 
 def against_clean(label, mode, level, key="mse", clean="clean_mse"):
     """the mean over the 52 settings of the change of the test MSE against the clean windows (%)"""
-    runs = [ROBUST[(label, d, h, mode, float(level))] for d, h in SETTINGS]
-    return 100 * statistics.fmean(float(r[key]) / float(r[clean]) - 1 for r in runs)
+    return mean(ratio(robust(label, mode, level, d, h, key), robust(label, mode, level, d, h, clean)) for d, h in SETTINGS)
 
 
-def against(label, base, mode="clean", level=0.0):
-    """the change of the test MSE of label against base on the same perturbed windows (%): {setting: change}"""
-    return {(d, h): 100 * (float(ROBUST[(label, d, h, mode, float(level))]["mse"]) / float(ROBUST[(base, d, h, mode, float(level))]["mse"]) - 1)
-            for d, h in SETTINGS}
+def advantage(mode="clean", level=0.0):
+    """{setting: the change of the test MSE of the configuration against the variant without the neighbours on the same windows}"""
+    return {(d, h): ratio(robust(OURS, mode, level, d, h), robust("no_neighbours", mode, level, d, h)) for d, h in SETTINGS}
 
 
 def robustness():
-    labels = ((OURS, "\\model{}"), ("abl_o", "(o)"), ("abl_p", "(p)"))
-    rows = [comment("robustness") + " from robustness.tsv.",
-            "\\begin{table}[!ht]",
-            "\\caption{Perturbed test windows, without training again: Gaussian noise of standard deviation $\\sigma$ on the",
-            "standardised values; values missing with probability $p$, filled with the last value before them; variables missing for",
-            "the whole window with probability $p$, filled with their training mean; the clock of every variable late by 0 to $s$",
-            "steps, drawn at random. The targets stay clean. Left: mean relative change of the test MSE against the clean windows over",
-            "the 52 settings (\\%), for failed variables also over the variables that did not fail. Right: the test MSE of \\model{}",
-            "against that of (o), without the neighbours, and of (p), without the lags and $\\Lcal_{\\mathrm{lag}}$, on the same windows",
-            "(\\%; negative: \\model{} is better).}",
-            "\\label{tab:robustness}",
-            "\\centering",
-            "\\small",
-            "\\begin{tabular}{llrrrrr}",
-            "\\toprule",
-            " & & \\multicolumn{3}{c}{Change against clean windows} & \\multicolumn{2}{c}{\\model{} against} \\\\",
-            "\\cmidrule(lr){3-5} \\cmidrule(lr){6-7}",
-            "Perturbation & Level & " + " & ".join(n for _, n in labels) + " & (o) & (p) \\\\",
-            "\\midrule",
-            "None & & 0.0 & 0.0 & 0.0 & " + " & ".join(signed(statistics.fmean(against(OURS, b).values())) for b in ("abl_o", "abl_p")) + " \\\\"]
+    labels = (OURS, "no_neighbours")
+    body = ["None & & 0.0 & 0.0 & {} \\\\".format(signed(over(advantage(), DATASETS)))]
     for mode, name, levels in MODES:
-        rows.append("\\midrule")
-        for i, v in enumerate(levels):
-            cells = [signed(against_clean(lab, mode, v)) for lab, _ in labels]
-            pair = [signed(statistics.fmean(against(OURS, b, mode, v).values())) for b in ("abl_o", "abl_p")]
-            rows.append("{} & {} & {} \\\\".format(name if i == 0 else "", v, " & ".join(cells + pair)))
+        body.append("\\midrule")
+        body += ["{} & {} & {} & {} \\\\".format(name if i == 0 else "", v, " & ".join(signed(against_clean(lab, mode, v)) for lab in labels),
+                                               signed(over(advantage(mode, v), DATASETS))) for i, v in enumerate(levels)]
         if mode == "outage":
-            for i, v in enumerate(levels):
-                cells = [signed(against_clean(lab, mode, v, "mse_kept", "clean_kept")) for lab, _ in labels]
-                rows.append("{} & {} & {} & & \\\\".format("\\quad the other variables" if i == 0 else "", v, " & ".join(cells)))
-    rows += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
-    write("tables/robustness.tex", rows)
+            body += ["{} & {} & {} & \\\\".format("\\quad the other variables" if i == 0 else "", v,
+                                                " & ".join(signed(against_clean(lab, mode, v, "mse_kept", "clean_kept")) for lab in labels)) for i, v in enumerate(levels)]
+    write("tables/robustness.tex", [comment("robustness", "v6/robustness.tsv")] + small_table(
+        ["Perturbed test windows, without training again: Gaussian noise of standard deviation $\\sigma$ on the standardised",
+         "values; values missing with probability $p$, filled with the last value before them; variables missing for the whole",
+         "window with probability $p$, filled with their training mean; the clock of every variable late by 0 to $s$ steps, drawn at",
+         "random. The targets stay clean. Left: mean relative change of the test MSE against the clean windows over the 52 settings",
+         "(\\%), for failed variables also over the variables that did not fail. Right: the test MSE of \\model{} against that of the",
+         "variant without the neighbours on the same windows (\\%; negative: \\model{} is better)."],
+        "tab:robustness", "llrrr", [" & & \\multicolumn{2}{c}{Change against clean windows} & \\model{} against \\\\", "\\cmidrule(lr){3-4}",
+                                    "Perturbation & Level & \\model{} & w/o neighbours & w/o neighbours \\\\"], body))
 
 
-# ---------------------------------------------------------------- neighbours, cycles and corrections per dataset
-NB = {r["dataset"]: r for r in tsv("neighbours.tsv")}
-CYCLE_ANCHOR = by_dataset(relative(OURS, DAY, "anchor_val_mse"))               # the shrunk week against the day: the anchor alone
-CYCLE_MODEL = by_dataset(relative(OURS, DAY))                                  # the same, the trained model
-CORRECTIONS = by_dataset(relative(OURS, OURS, "val_mse", "anchor_val_mse"))    # the trained model against its anchor
-NEIGHBOURS = by_dataset(relative("abl_o", OURS))                               # without the neighbours
-LAGS = by_dataset(relative("abl_p", OURS))                                     # without the lags and the lag-aligned loss
+# ---------------------------------------------------------------- what is known before training: neighbours, cycle, anchor
+def cycle_change(name):
+    """{setting: the change of the validation MSE of the anchor with the cycle name (week, shrunk) against the daily one (%)}"""
+    return {s: ratio(float(r[name]), float(r["day"])) for s, r in ANCHORS.items()}
 
 
 def datastats():
-    rows = [comment("neighbours, cycles and corrections by dataset") + " from neighbours.tsv (scripts/neighbour_check.py of",
-            "% the code) and the validation MSE of the runs.",
-            "\\begin{table}[!ht]",
-            "\\caption{Neighbours, cycle and corrections per dataset. Lag $> 0$: share of the selected pairs whose peak lag is",
-            "above 0; Lag: the mean peak lag of all selected pairs, in minutes; $|\\rho|$: mean absolute cross-correlation of the",
-            "differences of the selected pairs at their peak lag; $b_i$: median (quartiles) over the variables of the weekly",
-            "share of \\cref{eq:cycle}. The last five columns are mean relative changes of the validation MSE over the four",
-            "horizons (\\%): the shrunk weekly cycle against the daily cycle, for the anchor alone and for the trained model; the",
-            "trained model against its anchor; and the variants without the neighbours (o) and without the lags and",
-            "$\\Lcal_{\\mathrm{lag}}$ (p) against \\model{} (\\cref{fig:analysis}b).}",
-            "\\label{tab:datastats}",
-            "\\centering",
-            "\\footnotesize",
-            "\\setlength{\\tabcolsep}{4.5pt}",
-            "\\begin{tabular}{lrrrrrlrrrrr}",
-            "\\toprule",
-            " & & & \\multicolumn{3}{c}{Neighbours} & & \\multicolumn{2}{c}{Week vs.\\ day} & Model vs. & \\multicolumn{2}{c}{Without} \\\\",
-            "\\cmidrule(lr){4-6} \\cmidrule(lr){8-9} \\cmidrule(lr){11-12}",
-            "Dataset & $C$ & Step (min) & Lag $> 0$ & Lag (min) & $|\\rho|$ & $b_i$ & Anchor & Model & anchor & neighb. & lags \\\\",
-            "\\midrule"]
+    week, shrunk = cycle_change("week"), cycle_change("shrunk")
+    head = [" & & & \\multicolumn{4}{c}{$|\\rho_{ij}|$ inside the windows} & & & \\multicolumn{2}{c}{Anchor vs.\\ day} & \\multicolumn{2}{c}{Anchor alone} \\\\",
+            "\\cmidrule(lr){4-7} \\cmidrule(lr){10-11} \\cmidrule(lr){12-13}",
+            "Dataset & $C$ & $k$ & closest & $k$-th & mean & others & Copies & $b_i$ & week & shrunk & MSE & MAE \\\\"]
+    body = []
     for d in DATASETS:
         r = NB[d]
-        rows.append("{} & {} & {} & {:.0f}\\% & {:.0f} & {:.2f} & {:.2f} ({:.2f}--{:.2f}) & {} \\\\".format(
-            d, r["variables"], r["minutes"], 100 * float(r["nonzero"]), float(r["lag_minutes"]), float(r["ccf"]), float(r["b_median"]),
-            float(r["b_q1"]), float(r["b_q3"]), " & ".join(signed(x[d]) for x in (CYCLE_ANCHOR, CYCLE_MODEL, CORRECTIONS, NEIGHBOURS, LAGS))))
-    rows += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
-    write("tables/datastats.tex", rows)
+        body.append("{} & {} & {} & {} & {} & {:.2f} ({:.2f}--{:.2f}) & {} & {} & {} & {} \\\\".format(
+            d, r["variables"], r["k"], " & ".join("{:.2f}".format(float(r[c])) for c in ("corr_first", "corr_last", "corr_mean", "corr_all")),
+            "0" if float(r["copies"]) == 0 else "{:.0f}\\%".format(100 * float(r["copies"])), float(r["b_median"]), float(r["b_q1"]), float(r["b_q3"]),
+            signed(over(week, [d])), signed(over(shrunk, [d])), f3(mean_h(ANCHOR, d, "mse")), f3(mean_h(ANCHOR, d, "mae"))))
+    write("tables/datastats.tex", [comment("what is known before training, by dataset", "neighbours.tsv and anchor.tsv")] + small_table(
+        ["What is known before training, by dataset. $|\\rho_{ij}|$ of \\cref{eq:corr}, the mean over the variables $i$: with the closest",
+         "neighbour, the $k$-th, all $k$ neighbours and all other variables. Copies: share of the neighbours that hold the same series",
+         "as the variable or as a closer neighbour. $b_i$: median (quartiles) over the variables of the weekly share of",
+         "\\cref{eq:cycle}. Anchor vs.\\ day: mean relative change of the validation MSE of the anchor over the four horizons (\\%)",
+         "with the plain and with the shrunk weekly cycle against the daily one. Anchor alone: its test errors, averaged over the four",
+         "horizons."],
+        "tab:datastats", "lrrrrrrrlrrrr", head, body, "\\footnotesize", "3.6pt"))
 
 
-# ---------------------------------------------------------------- Figure 2
-LAG_CLASSES = [("0", ("lag0",), "lagzero"), ("1", ("lag1",), "lagone"), ("2--7", ("lag2_3", "lag4_7"), "lagshort"),
-               ("8--48", ("lag8_15", "lag16_31", "lag32_48"), "laglong")]
-COLOURS = {"lagzero": "D9D9D9", "lagone": "84B9F3", "lagshort": "257DE0", "laglong": "0F4A96",   # grey, blue 250/450/650
-           "seriesone": "257DE0", "seriestwo": "F47230", "seriesthree": "00B894", "seriesfour": "6A4CE2",
-           "ink": "666666", "grid": "E7E7E7", "axis": "C2C2C2"}
+# ---------------------------------------------------------------- the lags of the earlier version
+LAG_ROWS = [("no lag embeddings in the attention", "abl_g"), ("loss at lag 0 instead of the peak lags", "abl_q"),
+            ("transfer with one tap per pair, at its peak lag", "abl_r"), ("transfer with one tap per pair, at lag 0", "abl_h"), ("no transfer", "abl_f"),
+            ("no lag at all, and no loss on the errors of the neighbours", "abl_p"), ("no loss on the errors of the neighbours", "abl_m"),
+            ("no neighbours", "abl_o")]
 
 
-def coords(values):
-    return " ".join("({:.2f},{})".format(v, d) for d, v in values.items())
+def earlier_runs(name, label, rules=True):
+    """the runs {setting: row} of a label of an earlier version: seed 2021, trained jointly, on the GPU, the last row of a
+    setting; with rules, a run on Weather counts when it had both data rules of Appendix A"""
+    out = {}
+    for row in tsv("earlier", name):
+        if row["des"] == label and row["seed"] == "2021" and row["dn_train"] == "joint" and row["device"] == "cuda":
+            args = json.loads(row["args"])
+            if not rules or row["dataset"] != "Weather" or args.get("fill_sentinel", 0) == 1 == args.get("clock_phase", 0):
+                out[(row["dataset"], int(row["pred_len"]))] = row
+    check(sorted(out) == sorted(SETTINGS), "earlier/{}: the runs {} are incomplete".format(name, label))
+    return out
 
 
-def by_dataset_panel(letter, left, title, pair, names, colours, step):
-    """a panel of grouped bars: two changes of the validation MSE per dataset, the first above the second (the last plot of a
-    reversed axis lies on top, so the plots and the legend run backwards)"""
-    values = [v for part in pair for v in part.values()]
-    lo, hi = step * math.floor(min(values) / step), step * math.ceil(max(values) / step)
-    lines = ["    \\begin{axis}[dltpanel, name=p" + letter + ", at={(" + left + ".east)}, anchor=west, xshift=0.6cm, yticklabels={}, xbar,",
-             "      bar width=2.2pt, xmin={}, xmax={}, xlabel={{validation MSE change (\\%)}}, ymajorgrids, reverse legend,".format(lo, hi),
-             "      title={(" + letter + ") " + title + "}, legend image code/.code={\\draw[#1] (0cm,-0.07cm) rectangle (0.22cm,0.07cm);}]",
-             "      \\draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});"]
-    lines += ["      \\addplot[fill=" + c + ", draw=" + c + ", line width=0.1pt] coordinates {" + coords(part) + "};"
-              for part, c in reversed(list(zip(pair, colours)))]
-    return lines + ["      \\legend{" + ", ".join(reversed(names)) + "}", "    \\end{axis}"]
+def lags():
+    RUNS["v4"] = earlier_runs("results_gpu_v4.tsv", "v4")
+    for _, label in LAG_ROWS:
+        RUNS[label] = earlier_runs("results_gpu_v5.tsv", label)
+    body = ["{} & {} \\\\".format(name, " & ".join(with_se(summary(relative(label, "v4", key))) for key in ("val_mse", "mse"))) for name, label in LAG_ROWS]
+    body.insert(6, "\\midrule")
+    write("tables/lags.tex", [comment("the lags of the earlier version", "earlier/results_gpu_v4.tsv and earlier/results_gpu_v5.tsv")] + small_table(
+        ["An earlier version of the model, with explicit lags: mean relative change of the validation and of the test MSE against",
+         "that version (\\%, $\\pm$ its standard error over the 13 datasets; positive: worse) when one of its parts is changed, over",
+         "all 52 settings. Above the line, the uses of the lags; below, two parts that \\model{} keeps without them."],
+        "tab:lags", "lrr", ["Change to the earlier version & Validation & Test \\\\"], body))
 
 
-# (label, name, colour, mark) of the variants that Figure 2c follows over the lead time
-LEAD_LINES = (("abl_o", "(o) w/o neighbours", "seriesthree", "*"), ("abl_h", "(h) transfer at lag 0", "seriestwo", "square*"),
-              ("abl_q", "(q) $\\Lcal_{\\mathrm{lag}}$ at lag 0", "seriesone", "triangle*"))
+def lags_by_lead(label):
+    """the largest and the smallest change of the validation MSE (%) of a variant of the earlier version by lead time, up to
+    step 96, the mean over the datasets with C >= 21"""
+    rows = {(r["label"], r["dataset"], int(r["pred_len"]), int(r["first"])): float(r["mse"]) for r in tsv("earlier", "leads.tsv") if r["split"] == "val"}
+    means = []
+    for first, last in BANDS:
+        if last <= 96:
+            means.append(statistics.fmean(statistics.fmean(ratio(rows[(label, d, h, first)], rows[("v4", d, h, first)]) for h in HOR[d] if h >= first) for d in MANY))
+    return min(means), max(means)
 
 
-def by_lead_panel(letter, left, title):
-    """a panel of lines: the change of the validation MSE by lead time on the datasets with many variables, with its standard error"""
+# ---------------------------------------------------------------- the figures
+COLOURS = {"seriesone": "257DE0", "seriestwo": "F47230", "seriesthree": "00936F", "seriesfour": "6A4CE2",   # blue, orange, green, violet
+           "pale": "9CDCCB", "muted": "9A9A9A", "ink": "444444", "grid": "E7E7E7", "axis": "C2C2C2"}
+STYLE = ["\\pgfplotsset{dltaxes/.style={scale only axis, tick label style={font=\\scriptsize, color=ink}, label style={font=\\scriptsize, color=ink},",
+         "  title style={font=\\footnotesize, yshift=-2pt}, axis line style={axis}, tick style={draw=none}, major grid style={draw=grid, line width=0.4pt},",
+         "  axis x line*=bottom, axis y line*=left, y axis line style={draw=none}, legend cell align=left,",
+         "  legend style={at={(0.5,-0.19)}, anchor=north, font=\\scriptsize, draw=none, fill=none, text=ink, column sep=2pt, inner sep=0pt}},",
+         "  dltpanel/.style={dltaxes, y dir=reverse, xmajorgrids, symbolic y coords={" + ",".join(DATASETS) + "},",
+         "  ytick={" + ",".join(DATASETS) + "}, enlarge y limits=0.05}}"]
+
+
+def standalone(what, body):
+    """a figure of its own, built by figures/src/build.sh"""
+    return ["% {}, written by tables/src/make_tables.py; figures/src/build.sh makes the PDF file of it.".format(what),
+            "\\documentclass[border=1pt]{standalone}", "\\input{preamble}"] + ["\\definecolor{{{}}}{{HTML}}{{{}}}".format(k, v) for k, v in COLOURS.items()] \
+        + STYLE + ["\\begin{document}", "\\begin{tikzpicture}"] + body + ["\\end{tikzpicture}", "\\end{document}"]
+
+
+def points(values):
+    return " ".join("({:.3f},{})".format(v, d) for d, v in values.items())
+
+
+def dots(values, colour, mark="*", size=1.7, extra=""):
+    return "  \\addplot[only marks, mark={1}, mark size={2}pt, mark options={{fill={0}, draw=white, line width=0.35pt}}{3}] coordinates {{{4}}};".format(
+        colour, mark, size, extra, points(values))
+
+
+BEYOND = 60                                                    # the published results further above the lowest one (%) are left out of the figure
+
+
+def published():
+    """{dataset: [the published MSEs against the lowest of them (%)]}"""
+    out = {}
+    for d in DATASETS:
+        mse = [x for x in reported(d, 0) if x is not None]
+        out[d] = [100 * (x / min(mse) - 1) for x in mse]
+    return out
+
+
+def closed_form_figure():
+    """what is known before training: (a) the correlations inside the windows, (b) the cycles, (c) the anchor against the published
+    results, and the trained model beside it once its runs are there"""
+    nb = {name: {d: float(NB[d][key]) for d in DATASETS} for name, key in (("first", "corr_first"), ("last", "corr_last"), ("all", "corr_all"))}
+    week, shrunk = ({d: over(cycle_change(name), [d]) for d in DATASETS} for name in ("week", "shrunk"))
+    field = published()
+    lowest = {d: min(x for x in reported(d, 0) if x is not None) for d in DATASETS}
+    alone = {d: 100 * (mean_h(ANCHOR, d, "mse") / lowest[d] - 1) for d in DATASETS}
+    model = {d: ratio(mean_h(OURS, d, "mse"), lowest[d]) for d in DATASETS}
+    left = min([-6] + [2 * math.floor(v / 2) - 2 for v in model.values() if v is not None])
+    size = "width=4.86cm, height=4.6cm"
+    lines = ["\\begin{axis}[dltpanel, name=pa, " + size + ", xmin=0, xmax=1, xtick={0,0.2,...,1}, xlabel={\\strut$|\\rho_{ij}|$, mean over the variables $i$},",
+             "  title={(a) Correlation inside the windows}, legend columns=3]"]
+    lines += ["  \\draw[pale, line width=1.6pt] (axis cs:{:.3f},{}) -- (axis cs:{:.3f},{});".format(nb["last"][d], d, nb["first"][d], d) for d in DATASETS]
+    lines += [dots(nb["first"], "seriesthree"), dots(nb["last"], "pale"), dots(nb["all"], "muted", "diamond*", 2.1),
+              "  \\legend{closest,$k$-th,all others}", "\\end{axis}",
+              "\\begin{axis}[dltpanel, name=pb, at={(pa.east)}, anchor=west, xshift=0.55cm, yticklabels={}, " + size + ", xmin=-46, xmax=8, xtick={-40,-20,0},",
+              "  xlabel={\\strut validation MSE against the daily cycle (\\%)}, title={(b) Weekly cycle of the anchor}, legend columns=2]",
+              "  \\draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});",
+              dots(week, "seriestwo", "square*", 1.6), dots(shrunk, "seriesone"), "  \\legend{week,shrunk week}", "\\end{axis}",
+              "\\begin{axis}[dltpanel, name=pc, at={(pb.east)}, anchor=west, xshift=0.55cm, yticklabels={}, " + size + ",",
+              "  xmin=" + str(left) + ", xmax=" + str(BEYOND + 2) + ", xtick={0,20,...,60},",
+              "  xlabel={\\strut test MSE against the lowest published (\\%)}, title={(c) Against the published results}, legend columns=3]",
+              "  \\draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});",
+              "  \\addplot[only marks, mark=|, mark size=2.1pt, mark options={draw=muted, line width=0.7pt}] coordinates {"
+              + " ".join("({:.2f},{})".format(x, d) for d in DATASETS for x in field[d] if x <= BEYOND) + "};",
+              dots(alone, "seriesone")]
+    names = ["published", "anchor"]
+    if all(v is not None for v in model.values()):
+        lines.append(dots(model, "seriesfour", "triangle*", 2.1))
+        names.append("trained")
+    lines += ["  \\legend{" + ",".join(names) + "}", "\\end{axis}"]
+    write("figures/src/closed_form.tex", standalone("Figure 2, from neighbours.tsv, anchor.tsv and reported.py", lines))
+
+
+def results_figure():
+    """what the neighbours add: (a) by dataset, (b) by lead time; written once the runs are there"""
+    without, rand = (relative(lab, OURS) for lab in ("no_neighbours", "random_neighbours"))
     shown = [b for b in BANDS if b[1] <= 96]
-    lines = ["    \\begin{axis}[dltaxes, name=p" + letter + ", at={(" + left + ".east)}, anchor=west, xshift=1.05cm, width=0.36\\textwidth,",
-             "      xmin=0.6, xmax={}.4, ymin=-3, ymax=15, ytick={{0,5,10,15}}, xtick={{1,...,{}}}, ymajorgrids,".format(len(shown), len(shown)),
-             "      xticklabels={" + ",".join(band_name(b) for b in shown) + "}, x tick label style={rotate=45, anchor=north east, inner sep=1pt},",
-             "      xlabel={lead time $h$ (steps)}, ylabel={validation MSE change (\\%)}, ylabel shift=-4pt, title={(" + letter + ") " + title + "},",
-             "      legend columns=1, legend style={at={(0.01,1.0)}, anchor=north west, font=\\scriptsize, draw=none, fill=none, text=ink, row sep=-1.5pt}]",
-             "      \\draw[axis, line width=0.6pt] ({rel axis cs:0,0} |- {axis cs:1,0}) -- ({rel axis cs:1,0} |- {axis cs:1,0});"]
-    for label, _, colour, mark in LEAD_LINES:
-        stats = [spread(at_lead(label, b[0], "val", "mse", MANY)) for b in shown]
-        lines.append("      \\addplot[draw={0}, line width=0.9pt, mark={1}, mark size=1.5pt, mark options={{fill={0}, draw=white, line width=0.3pt}},".format(colour, mark))
-        lines.append("        error bars/.cd, y dir=both, y explicit, error mark=none, error bar style={{draw={}, line width=0.5pt}}]".format(colour))
-        lines.append("        coordinates {" + " ".join("({},{:.2f}) +- (0,{:.2f})".format(i + 1, m, se) for i, (m, se) in enumerate(stats)) + "};")
-    return lines + ["      \\legend{" + ", ".join(n for _, n, _, _ in LEAD_LINES) + "}", "    \\end{axis}"]
-
-
-def figure():
-    ys = ",".join(DATASETS)
-    lines = ["% Figure 2, written by tables/src/make_tables.py from neighbours.tsv, results_gpu_v4.tsv, results_gpu_v5.tsv and leads.tsv;",
-             "% the values of (b) are also in Table tab:datastats and those of (c) in Table tab:leads of the appendix.",
-             "\\begin{figure*}[t]",
-             "  \\centering"]
-    lines += ["  \\definecolor{{{}}}{{HTML}}{{{}}}".format(k, v) for k, v in COLOURS.items()]
-    lines += ["  \\pgfplotsset{dltaxes/.style={height=5.2cm,",
-              "    tick label style={font=\\scriptsize, color=ink}, label style={font=\\scriptsize, color=ink},",
-              "    title style={font=\\footnotesize}, axis line style={axis}, tick style={draw=none}, major grid style={draw=grid, line width=0.4pt},",
-              "    axis x line*=bottom, axis y line*=left, y axis line style={draw=none}, legend cell align=left}}",
-              "  \\pgfplotsset{dltpanel/.style={dltaxes, width=0.33\\textwidth, y dir=reverse, xmajorgrids,",
-              "    symbolic y coords={" + ys + "}, ytick=data, enlarge y limits=0.05,",
-              "    legend columns=2, legend style={at={(0.5,-0.2)}, anchor=north, font=\\scriptsize, draw=none, fill=none, text=ink, column sep=3pt}}}",
-              "  \\begin{tikzpicture}",
-              "    \\begin{axis}[dltpanel, name=pa, xbar stacked, bar width=5pt, xmin=0, xmax=100,",
-              "      xlabel={selected pairs (\\%)}, title={(a) Peak lag (steps)}]"]
-    for name, keys, colour in LAG_CLASSES:
-        values = {d: 100 * sum(float(NB[d][k]) for k in keys) for d in DATASETS}
-        lines.append("      \\addplot[fill={}, draw=white, line width=0.5pt] coordinates {{{}}};".format(colour, coords(values)))
-    lines += ["      \\legend{" + ",".join("lag " + n for n, _, _ in LAG_CLASSES) + "}", "    \\end{axis}"]
-    lines += by_dataset_panel("b", "pa", "Without neighbours or lags", (NEIGHBOURS, LAGS),
-                              ("(o) w/o neighbours", "(p) w/o lags{,} $\\Lcal_{\\mathrm{lag}}$"), ("seriesthree", "seriesfour"), 5)
-    lines += by_lead_panel("c", "pb", "By lead time, $C \\ge 21$")
-    lines += ["  \\end{tikzpicture}",
-              "  \\caption{What the neighbours and their lags do. (a) Peak lag, in steps, of the selected neighbour pairs (\\cref{eq:ccf});",
-              "  one step is 5 minutes on PEMS, 10 on Weather and Solar, 15 on ETTm, an hour on ETTh, ECL and Traffic and a day on",
-              "  Exchange. (b) Mean change of the validation MSE over the four horizons when \\model{} loses its neighbours, variant (o) of",
-              "  \\cref{tab:ablation}, or their lags together with the loss that uses them, variant (p); the rows are those of (a), the",
-              "  values in \\cref{tab:datastats}. (c) The change by lead time on the eight datasets with at least 21 variables, the mean over",
-              "  them $\\pm$ its standard error, without the neighbours (o) and with the lags of the transfer (h) or of the loss (q) set to",
-              "  zero (\\cref{tab:leads}). Positive: the part helps.}",
-              "  \\label{fig:analysis}",
-              "\\end{figure*}"]
-    write("figures/analysis.tex", lines)
+    curves = [(name, [at_lead(lab, b[0], "val", MANY) for b in shown], colour, mark) for (name, lab), colour, mark in zip(
+        LEAD_LABELS, ("seriesthree", "seriestwo"), ("*", "square*"))]
+    if any(over(without, [d]) is None for d in DATASETS) or any(over(rand, [d]) is None for d in MANY) or any(None in stats for _, stats, _, _ in curves):
+        return False
+    bars = [("w/o neighbours", {d: over(without, [d]) for d in DATASETS}, "seriesthree"), ("random", {d: over(rand, [d]) for d in MANY}, "seriesfour")]
+    values = [v for _, part, _ in bars for v in part.values()]
+    lo, hi = 5 * math.floor(min(values + [0]) / 5), 5 * math.ceil(max(values) / 5)
+    tops = [m + se for _, stats, _, _ in curves for m, se in stats]
+    lows = [m - se for _, stats, _, _ in curves for m, se in stats]
+    lines = ["\\begin{axis}[dltpanel, name=pa, width=2.55cm, height=4.2cm, xbar, bar width=2pt, xmin=" + str(lo) + ", xmax=" + str(hi) + ",",
+             "  reverse legend, legend columns=1, legend style={at={(0.5,-0.3)}},",
+             "  xlabel={val.\\ MSE change (\\%)}, title={(a) By dataset}, legend image code/.code={\\draw[#1] (0cm,-0.06cm) rectangle (0.2cm,0.06cm);}]",
+             "  \\draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});"]
+    lines += ["  \\addplot[fill={0}, draw={0}, line width=0.1pt] coordinates {{{1}}};".format(colour, points(part)) for _, part, colour in reversed(bars)]
+    lines += ["  \\legend{" + ",".join(name for name, _, _ in reversed(bars)) + "}", "\\end{axis}",
+              "\\begin{axis}[dltaxes, name=pb, at={(pa.east)}, anchor=west, xshift=1.05cm, width=2.75cm, height=4.2cm, xmin=0.6, xmax=" + str(len(shown)) + ".4,",
+              "  ymin={:g}, ymax={:g}, xtick={{1,...,{}}}, ymajorgrids, legend columns=1,".format(5 * math.floor(min(lows + [0]) / 5), 5 * math.ceil(max(tops) / 5), len(shown)),
+              "  xticklabels={" + ",".join(band_name(b) for b in shown) + "}, x tick label style={rotate=60, anchor=north east, inner sep=1pt},",
+              "  xlabel={lead time (steps)}, xlabel style={yshift=2pt}, ylabel={val.\\ MSE change (\\%)}, ylabel style={yshift=-4pt},",
+              "  title={(b) By lead time, $C \\ge 21$}, legend style={at={(0.5,-0.3)}}]",
+              "  \\draw[axis, line width=0.6pt] ({rel axis cs:0,0} |- {axis cs:1,0}) -- ({rel axis cs:1,0} |- {axis cs:1,0});"]
+    for name, stats, colour, mark_ in curves:
+        lines.append("  \\addplot[draw={0}, line width=0.9pt, mark={1}, mark size=1.5pt, mark options={{fill={0}, draw=white, line width=0.3pt}},".format(colour, mark_))
+        lines.append("    error bars/.cd, y dir=both, y explicit, error mark=none, error bar style={{draw={}, line width=0.5pt}}]".format(colour))
+        lines.append("    coordinates {" + " ".join("({},{:.2f}) +- (0,{:.2f})".format(i + 1, m, se) for i, (m, se) in enumerate(stats)) + "};")
+    lines += ["  \\legend{" + ",".join(name for name, _, _, _ in curves) + "}", "\\end{axis}"]
+    write("figures/src/results.tex", standalone("Figure 3, from the runs v6", lines))
+    return True
 
 
 # ---------------------------------------------------------------- the numbers the text quotes
-def show(name, stats, unit="%"):
-    m, se, lower = stats
-    return "{} {:+.2f}{} (se {:.2f}; lower on {} of 52)".format(name, m, unit, se, lower)
+def show(changes, datasets=DATASETS):
+    stats = summary(changes, datasets)
+    n = sum(len(HOR[d]) for d in datasets)
+    return "not run" if stats is None else "{:+.2f}% (se {:.2f}; lower on {} of {})".format(*stats, lower(changes, datasets), n)
+
+
+def report_standing(label, name):
+    firsts, ranks = standing(label)
+    print("{}: first places (MSE/MAE): {}".format(name, ", ".join("{} {}/{}".format(m, a, b) for m, (a, b) in zip([name] + [x[0] for x in BASELINES], firsts))))
+    for i, metric in enumerate(("mse", "mae")):
+        rs = [(d, r, n) for d, m, r, n in ranks if m == metric]
+        print("  rank by {}: {}; mean {:.2f}".format(metric, ", ".join("{} {}/{}".format(d, r, n) for d, r, n in rs), statistics.fmean(r for _, r, _ in rs)))
+        print("  {} against the lowest published: ".format(metric) + ", ".join("{} {:+.1f}%".format(
+            d, 100 * (mean_h(label, d, metric) / min(x for x in reported(d, i) if x is not None) - 1)) for d in DATASETS))
+        below = {}
+        for j, (_, _, key) in enumerate(BASELINES):
+            pairs = [(float(f3(mean_h(label, d, metric))), reported(d, i)[j]) for d in DATASETS if reported(d, i)[j] is not None]
+            below[key] = "{} of {}".format(sum(a < b for a, b in pairs), len(pairs))
+        print("  lower {} than, of the datasets with a result: {}".format(metric, ", ".join("{} {}".format(k, v) for k, v in below.items())))
 
 
 def report():
-    for label, name in ((OURS, "DLTNet"), ("abl_f", "(f), without the transfer")):
-        firsts, ranks = standing(label)
-        print("Table 1 with {}: first places (MSE, MAE): {}".format(name, ", ".join("{} {}/{}".format(m, a, b) for m, (a, b) in zip(
-            ["DLTNet"] + [x[0] for x in BASELINES], firsts))))
-        for metric in ("mse", "mae"):
-            rs = [(d, r, n) for d, m, r, n in ranks if m == metric]
-            print("  rank by {} (of the models with a result): {}; mean {:.2f}".format(
-                metric, ", ".join("{} {}/{}".format(d, r, n) for d, r, n in rs), statistics.fmean(r for _, r, _ in rs)))
-        best = {d: min(REPORTED[key][3][d][0] for _, _, key in BASELINES if REPORTED[key][3].get(d) is not None) for d in DATASETS}
-        print("  MSE against the best baseline: " + ", ".join("{} {:+.1f}%".format(d, 100 * (mean_h(label, d, "mse") / best[d] - 1)) for d in DATASETS))
-    for tag, name, label in VARIANTS:
-        parts = []
-        for key, what in (("val_mse", "validation"), ("mse", "test")):
-            changes = relative(label, OURS, key)
-            parts.append("{}, few variables {:+.2f}, many {:+.2f} (lower on {} of 32): {}".format(
-                show(what, mean_se(changes)), group_mean(changes, FEW), group_mean(changes, MANY), sum(changes[(d, h)] < 0 for d in MANY for h in HOR[d]),
-                ", ".join("{} {:+.1f}".format(d, v) for d, v in by_dataset(changes).items())))
-        print("({}) {} against DLTNet: {}".format(tag, name, "; ".join(parts)))
-    same = [s for s in SETTINGS if s[0] in FEW]                                      # random neighbours are the same neighbours
-    for key in ("val_mse", "mse"):
-        changes = relative("abl_i", OURS, key)
-        rerun, rest = [changes[s] for s in same], [changes[s] for s in SETTINGS if s not in same]
-        print("(i) {}: a rerun on ETT and Exchange, mean {:+.2f}%, |change| median {:.2f}%, sd {:.2f}; the other 8 datasets {:+.2f}% (lower on {} of 32)".format(
-            key, statistics.fmean(rerun), statistics.median(map(abs, rerun)), statistics.stdev(rerun), statistics.fmean(rest), sum(v < 0 for v in rest)))
-    print("trained model against its anchor: " + show("validation", mean_se(relative(OURS, OURS, "val_mse", "anchor_val_mse")))
-          + "; by dataset " + ", ".join("{} {:+.1f}".format(d, v) for d, v in CORRECTIONS.items()))
-    print("the settings above their anchor: " + ", ".join("{} {} {:+.1f}%".format(*s, v) for s, v in relative(OURS, OURS, "val_mse", "anchor_val_mse").items() if v > 0))
-    for k in KAPPAS[1:]:
-        print("kappa {:g} against 0: {}; {}".format(k, show("validation", mean_se(kappa_change(k, "val_mse"))), show("test", mean_se(kappa_change(k, "test_mse")))))
-    print("attention: " + "; ".join("{} itself {:.1f}, neighbours {:.1f} + {:.1f}, core {:.1f}, ratio {}".format(
-        d, *(100 * a[k] for k in ("self", "lag0", "lagged", "core")), "-" if a["ratio"] is None else "{:.2f}".format(a["ratio"])) for d, a in ATTENTION.items()))
-    for mode, _, levels in MODES:
-        print("robustness, {}: ".format(mode) + "; ".join("{} clean -> v4 {:+.1f}, o {:+.1f}, p {:+.1f}, v4 against o {:+.1f} (lower on {})".format(
-            v, *(against_clean(lab, mode, v) for lab in (OURS, "abl_o", "abl_p")), statistics.fmean(against(OURS, "abl_o", mode, v).values()),
-            sum(x < 0 for x in against(OURS, "abl_o", mode, v).values())) for v in levels))
-    print("robustness, clean: v4 against o {:+.2f}%, against p {:+.2f}%".format(*(statistics.fmean(against(OURS, b).values()) for b in ("abl_o", "abl_p"))))
-    first = load("", "results_gpu_v3.tsv", rules=False)                             # both on Weather as the file is
-    second = load("v3", "results_gpu_v3b.tsv", rules=False)
-    var = {s: abs(float(second[s]["mse"]) / float(first[s]["mse"]) - 1) * 100 for s in SETTINGS}
+    print("---- known before training")
+    report_standing(ANCHOR, "the anchor alone")
+    for name in ("week", "shrunk"):
+        c = cycle_change(name)
+        print("validation MSE of the anchor, {} against day: {}; by dataset {}".format(name, show(c), ", ".join("{} {:+.2f}".format(d, over(c, [d])) for d in DATASETS)))
+    raw = {(r["dataset"], int(r["pred_len"])): r for r in tsv("anchor_weather_as_is.tsv")}
+    print("Weather without the data rules, the anchor alone: test MSE {:.3f}, MAE {:.3f} (with them {:.3f}, {:.3f}); the rules change its validation MSE by {:+.2f}%".format(
+        *(mean(float(raw[("Weather", h)][k]) for h in HOR["Weather"]) for k in ("test_mse", "test_mae")), *(mean_h(ANCHOR, "Weather", k) for k in ("mse", "mae")),
+        mean(ratio(value(ANCHOR, "Weather", h, "val_mse"), float(raw[("Weather", h)]["shrunk"])) for h in HOR["Weather"])))
+    print("published results more than {}% above the lowest, left out of Figure 2c: {}".format(BEYOND, sum(x > BEYOND for v in published().values() for x in v)))
+    print("---- the earlier version, with lags")
+    first, second = (earlier_runs(*x, rules=False) for x in (("results_gpu_v3.tsv", ""), ("results_gpu_v3b.tsv", "v3")))    # Weather as the file is
+    var = {s: abs(ratio(float(second[s]["mse"]), float(first[s]["mse"]))) for s in SETTINGS}
     top = max(var, key=var.get)
     print("two runs of the third version, |test MSE change| per setting: median {:.2f}%, mean {:.2f}%, largest {:.2f}% ({} {})".format(
         statistics.median(var.values()), statistics.fmean(var.values()), var[top], *top))
-    print("training time of the 52 settings: {:.2f} h; mean epochs {:.1f}; parameters at the first horizon: {}".format(
-        sum(value(OURS, d, h, "train_secs") for d, h in SETTINGS) / 3600, statistics.fmean(value(OURS, d, h, "epochs") for d, h in SETTINGS),
-        ", ".join("{} {:.2f}M".format(d, value(OURS, d, HOR[d][-1] if d.startswith("PEMS") else 96, "n_params") / 1e6) for d in ("Traffic", "PEMS07"))))
+    for label in ("day", "global"):                                              # keys of their own: global is a variant of v6 too
+        RUNS["v4 " + label] = earlier_runs("results_gpu_v4.tsv", label)
+    for name, label in LAG_ROWS + [("daily cycle", "v4 day"), ("attention over all variables", "v4 global")]:
+        print("{}: validation {}, test {}; C >= 21: {}, {}".format(name, *(show(relative(label, "v4", k)) for k in ("val_mse", "mse")),
+                                                                 *(show(relative(label, "v4", k), MANY) for k in ("val_mse", "mse"))))
+    for name, label in (("transfer", "abl_h"), ("loss", "abl_q"), ("no neighbours", "abl_o")):
+        print("by lead time up to step 96, C >= 21, {} ({}): validation {:+.2f} to {:+.2f}%".format(name, label, *lags_by_lead(label)))
+    print("---- the runs v6: {} of 52".format(len(RUNS.get(OURS, {}))))
+    if len(RUNS.get(OURS, {})) < len(SETTINGS):
+        return
+    report_standing(OURS, "the model")
+    for name, label in VARIANTS:
+        ds = MANY if label in CHOICE else DATASETS
+        print("{} against the model: validation {}, test {}; by dataset {}".format(
+            name, *(show(relative(label, OURS, k), ds) for k in ("val_mse", "mse")),
+            ", ".join("{} {}".format(d, signed(over(relative(label, OURS), [d])).replace("$-$", "-")) for d in ds)))
+    corrections = relative(OURS, OURS, "val_mse", "anchor_val_mse")
+    print("the model against its anchor: validation {}; above it: {}".format(show(corrections), ", ".join(
+        "{} {} {:+.1f}%".format(*s, v) for s, v in corrections.items() if v > 0)))
+    for k in KAPPAS:
+        print("kappa {:g} against 0: validation {}, test {}".format(k, show(kappa_change(k, "val_mse")), show(kappa_change(k, "test_mse"))))
+    print("attention: " + "; ".join("{} itself {self:.0%}, neighbours {neighbours:.0%}, core {core:.0%}".format(d, **a) for d, a in ATTENTION.items()))
+    print("training time of the 52 settings: {:.2f} h; mean epochs {:.1f}; parameters {:.2f}M to {:.2f}M".format(
+        sum(value(OURS, *s, "train_secs") for s in SETTINGS) / 3600, statistics.fmean(value(OURS, *s, "epochs") for s in SETTINGS),
+        *(f(value(OURS, *s, "n_params") for s in SETTINGS) / 1e6 for f in (min, max))))
 
 
 def main():
     main_table()
     full("full_a", "tab:full-a", DATASETS[:8],
-         "Test results of \\model{} and of the variants (f) and (o) of \\cref{tab:ablation} at every horizon on ETT, "
-         "Weather, ECL, Traffic and Exchange (look-back 96; lower is better; the lowest of the three in \\textbf{bold}). "
-         "Avg.: the mean over the four horizons, as in \\cref{tab:main}.")
+         "Test results of \\model{}, of the variant without the neighbours and of the anchor alone at every horizon on ETT, Weather, "
+         "ECL, Traffic and Exchange (look-back 96; lower is better; the lowest of the three in \\textbf{bold}). Avg.: the mean over "
+         "the four horizons, as in \\cref{tab:main}.")
     full("full_b", "tab:full-b", DATASETS[8:],
-         "Test results of \\model{} and of the variants (f) and (o) at every horizon on Solar and PEMS (look-back 96; "
-         "lower is better; the lowest of the three in \\textbf{bold}). Avg.: the mean over the four horizons, as in "
+         "Test results of \\model{}, of the variant without the neighbours and of the anchor alone at every horizon on Solar and PEMS "
+         "(look-back 96; lower is better; the lowest of the three in \\textbf{bold}). Avg.: the mean over the four horizons, as in "
          "\\cref{tab:main}.")
-    for make in (ablation, ablation_full, leads, efficiency, efficiency_full, kappa_table, attention, sensitivity, robustness, datastats, figure):
+    for make in (ablation, ablation_full, leads, efficiency, efficiency_full, kappa_table, attention, sensitivity, robustness, datastats, lags, closed_form_figure):
         make()
+    done = results_figure()
     report()
-    print("written")
+    print("written" + ("" if done else "; no runs for Figure 3 yet, its place in the paper stays empty"))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,24 @@
+% the lags of the earlier version, written by tables/src/make_tables.py from earlier/results_gpu_v4.tsv and earlier/results_gpu_v5.tsv.
+\begin{table}[!ht]
+\caption{An earlier version of the model, with explicit lags: mean relative change of the validation and of the test MSE against
+that version (\%, $\pm$ its standard error over the 13 datasets; positive: worse) when one of its parts is changed, over
+all 52 settings. Above the line, the uses of the lags; below, two parts that \model{} keeps without them.}
+\label{tab:lags}
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Change to the earlier version & Validation & Test \\
+\midrule
+no lag embeddings in the attention & $-$0.1\,{\scriptsize$\pm$0.1} & $-$0.2\,{\scriptsize$\pm$0.1} \\
+loss at lag 0 instead of the peak lags & +0.1\,{\scriptsize$\pm$0.1} & $-$0.1\,{\scriptsize$\pm$0.1} \\
+transfer with one tap per pair, at its peak lag & $-$0.8\,{\scriptsize$\pm$0.5} & $-$1.1\,{\scriptsize$\pm$0.7} \\
+transfer with one tap per pair, at lag 0 & $-$0.7\,{\scriptsize$\pm$0.5} & $-$1.5\,{\scriptsize$\pm$0.6} \\
+no transfer & $-$0.8\,{\scriptsize$\pm$0.4} & $-$1.4\,{\scriptsize$\pm$0.6} \\
+no lag at all, and no loss on the errors of the neighbours & +0.3\,{\scriptsize$\pm$0.5} & $-$0.3\,{\scriptsize$\pm$0.6} \\
+\midrule
+no loss on the errors of the neighbours & +1.3\,{\scriptsize$\pm$0.5} & +1.8\,{\scriptsize$\pm$0.5} \\
+no neighbours & +4.3\,{\scriptsize$\pm$1.2} & +4.3\,{\scriptsize$\pm$1.8} \\
+\bottomrule
+\end{tabular}
+\end{table}

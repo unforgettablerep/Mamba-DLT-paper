@@ -45,12 +45,17 @@ the standard deviation of OT from 18.18 to 383.96), so that all errors stay on t
 Second, the phase of a window comes from its time stamp and not from its row number. The rules change the training data
 and the phase that \model{} reads, at test time too, but no value of a validation or test window: those splits hold no
 $-9999$. The standard loaders, and as far as we know those of the baselines, read the file as it is. Without the rules,
-\model{} has an MSE of 0.254 and an MAE of 0.292 on Weather, against 0.244 and 0.278 with them (\cref{tab:main});
-\cref{app:selection} gives the validation errors that made them part of the configuration.
+the anchor alone has a test MSE of 0.294 and an MAE of 0.342 on Weather, against 0.292 and 0.340 with them, and an
+earlier version of \model{} had 0.254 and 0.292 against 0.244 and 0.278; \cref{app:selection} gives the validation
+errors that made the rules part of the configuration.
 
-\Cref{tab:datastats} gives, for every dataset, the neighbours and peak lags of \cref{eq:ccf} and the weekly shares of
-\cref{eq:cycle}, computed on the training split before training (\texttt{scripts/neighbour\_check.py}), and the effects
-of the cycle, of the corrections and of the neighbours on the validation error.
+\paragraph{What is known before training.} \Cref{tab:datastats} gives, for every dataset, the correlations of
+\cref{eq:corr} and the weekly shares of \cref{eq:cycle}, computed on the training split
+(\texttt{scripts/neighbour\_check.py}), and the validation and test errors of the anchor alone
+(\texttt{scripts/cycle\_check.py}). A neighbour counts as a copy if its first differences correlate above 0.9999 with
+those of the variable itself or of a closer neighbour. The PEMS files hold such sensors, and copies make up 6\% of the
+neighbours on PEMS03 and PEMS04, 20\% on PEMS07 and 47\% on PEMS08. We keep them: leaving them out did not lower the
+error of the closed-form check of \cref{app:selection}.
 
 \input{tables/datastats}
 
@@ -94,8 +99,8 @@ a weekly pattern can receive a share well above 0, which the corrections then ha
 even weeks keeps the two halves interleaved in time, so a slow drift of the level affects both alike.
 
 \begin{proof}[Proof of \cref{prop:shrink}]
-  With $\delta_h \sim \mathcal{N}(0, \eta^2)$ and $\hat\delta_h \mid \delta_h \sim \mathcal{N}(\delta_h, \nu / n_h)$, the
-  posterior of $\delta_h$ is Gaussian with mean $\frac{\eta^2}{\eta^2 + \nu / n_h} \hat\delta_h = \frac{n_h}{n_h +
+  With $\delta_h \sim \mathcal{N}(0, \eta^2)$ and $\hat\delta_h \mid \delta_h \sim \mathcal{N}(\delta_h, \nu / n_h)$,
+  the posterior of $\delta_h$ is Gaussian with mean $\frac{\eta^2}{\eta^2 + \nu / n_h} \hat\delta_h = \frac{n_h}{n_h +
   \nu / \eta^2} \hat\delta_h = w(h)\, \hat\delta_h$ for $\kappa = \nu / \eta^2$.
 \end{proof}
 Overlapping $h$-step windows are not independent: the $N - h + 1$ training windows of a lead $h$ hold about $N / h$
@@ -103,42 +108,19 @@ moves that do not overlap. If these are taken as independent, the variance of an
 / N$ rather than $1 / N$, the argument of~\citet{valkanov2003} and~\citet{boudoukh2008myth} for long-horizon
 regressions. Moves next to each other can still be correlated, so $N / h$ is an approximation, and outside the Gaussian
 model of \cref{prop:shrink} the weight $w(h)$ is a shrinkage factor without a posterior behind it. \Cref{fig:weights}
-shows the weights for the training splits of three datasets.
+shows the weights for the training splits of five datasets.
 
 \begin{figure}[ht]
   \centering
-  \begin{tikzpicture}
-    \begin{axis}[width=0.55\textwidth, height=5cm, xmin=1, xmax=720, ymin=0, ymax=1.02, xlabel={lead time $h$},
-                 ylabel={weight $w(h)$}, legend pos=south west, legend style={font=\small}, tick label style={font=\small},
-                 label style={font=\small}, xtick={1, 96, 192, 336, 720}, grid=major, grid style={gray!20}]
-      \addplot[thick, blue!70!black, domain=1:720, samples=240] {(34560/x)/((34560/x) + 15)};
-      \addlegendentry{$N = 34{,}560$ (ETTm1, ETTm2)}
-      \addplot[thick, orange!80!black, dashed, domain=1:720, samples=240] {(8640/x)/((8640/x) + 15)};
-      \addlegendentry{$N = 8{,}640$ (ETTh1, ETTh2)}
-      \addplot[thick, red!70!black, dotted, domain=1:720, samples=240] {(5311/x)/((5311/x) + 15)};
-      \addlegendentry{$N = 5{,}311$ (Exchange)}
-    \end{axis}
-  \end{tikzpicture}
+  \includegraphics{figures/weights}
   \caption{Lead-time weights $w(h) = n_h / (n_h + \kappa)$ of \cref{eq:shrink}, $n_h = N / h$, $\kappa = 15$, for the
-  numbers of training steps $N$ of three datasets.}
+  numbers of training steps $N$ of five datasets.}
   \label{fig:weights}
 \end{figure}
 
-\paragraph{Observed and predicted parts of the transfer.} With $x^{o}_j(t) = \xt_j(\min(t, T))$, the window held at
-its last value, and $\delta_j(t) = 0$ for $t \le T$ and $u^0_j(t - T) - \xt_j(T)$ for $t > T$, $\bar{x}_j = x^o_j +
-\delta_j$ and \cref{eq:transfer} splits into
-\begin{equation}
-  f^{\mathrm{obs}}_i(h) = \sum_{j \in \N(i)} \sum_{\tau = 0}^{L} K_{ij}(\tau) \bigl[x^o_j(T + h - \tau) - \xt_j(T - \tau)\bigr],
-  \qquad
-  f^{\mathrm{pred}}_i(h) = \sum_{j \in \N(i)} \sum_{\tau = 0}^{h - 1} K_{ij}(\tau) \bigl[u^0_j(h - \tau) - \xt_j(T)\bigr] .
-  \label{eq:parts}
-\end{equation}
-$f^{\mathrm{pred}}$ is a causal convolution of the forecast moves of the leaders. $f^{\mathrm{obs}}$ is constant from
-$h = L$ on, where every term reads the held value, so it is computed for the first $\min(H, L)$ steps only. Both
-parts are linear in the coefficients, which start at zero, so the transfer starts at zero; the gains start at 1.
-
 \section{Implementation details}
 \label{app:implementation}
+\Cref{tab:hyper} lists the configuration and \cref{alg:dltnet} the steps of training and inference.
 
 \begin{table}[ht]
   \caption{The configuration of \model{}, the same on all datasets.}
@@ -151,19 +133,17 @@ parts are linear in the coefficients, which start at zero, so the transfer start
     \midrule
     Input & look-back $T$; normalisation & 96; per window, without affine parameters \\
      & missing values; phase in the week & the last value before them; from the time stamps (\cref{app:datasets}) \\
-    Anchor & cycle & a week ($W = 7D$) shrunk toward a day by \cref{eq:cycle} \\
+    Anchor & cycle & a week ($W = 7D$) shrunk towards a day by \cref{eq:cycle} \\
      & ridge $\lambda$; pairs of windows and variables & $10^{-4} \times$ mean diagonal; at most $2 \times 10^6$ \\
      & training of the anchor & fixed \\
-    Neighbours & $k$; maximum lag $L$; steps of the selection $n$ & $\min(8, C - 1)$; 48; the last 8{,}000 training steps \\
+    Neighbours & $k$ & $\min(8, C - 1)$ \\
+     & rule; steps $n$; windows & $|\rho_{ij}|$ of \cref{eq:corr}; the last 8{,}000 training steps; one every $T / 2 = 48$ steps \\
     MLP & hidden layers; width; activation; dropout & 1; 256; GELU; 0.1 \\
     Mixer & blocks; width $d$; heads; feed-forward width & 2; 256; 4; 256 \\
-     & core tokens; lag buckets & 1; 7 (lags $0, 1, 2$--$3, \ldots, 32$--$48$) and one for the variable itself \\
+     & core tokens; role embeddings & 1; 2 (the variable itself, a neighbour) \\
      & periodic query; calendar features; all-variable attention & on; off; off \\
-    Transfer & lag profiles $R$; onsets & 7; $0, 1, 2, 4, 8, 16, 32$ \\
-     & coefficient network: summary width; hidden units & 16; 32 (GELU, last layer at zero) \\
-     & per-step gains & initialised at 1 \\
     Shrinkage & $\kappa$ & 15 \\
-    Objective & $a$ (lag-aligned loss); $\beta$ (base forecast); $\gamma$ (FreDF) & 0.5; 0.5; 0.8 \\
+    Objective & $\alpha$ (pair loss); $\gamma$ (FreDF) & 0.5; 0.8 \\
     Training & optimiser; learning rate; batch & Adam; $3 \times 10^{-3}$; 32 \\
      & schedule & linear warm-up over epoch 1; halved after every epoch from epoch 3 \\
      & validation; early stopping; epochs & every 50 steps and every epoch; patience 3 epochs; at most 20 \\
@@ -179,10 +159,10 @@ parts are linear in the coefficients, which start at zero, so the transfer start
     \STATE {\bfseries Input:} standardised training, validation and test splits; $T$, $H$; the configuration of \cref{tab:hyper}
     \STATE Fit the cycle $s_i$ of every variable by \cref{eq:cycle} on the training split
     \STATE Fit the anchor map $A, b$ by \cref{eq:ridge-solution} on the training windows without the cycle
-    \STATE Select the neighbours $\N(i)$ and peak lags $d_{ij}$ by \cref{eq:ccf}; set $n_h = N / h$
-    \STATE Initialise the MLP's output layer, the mixer's head and the transfer coefficients at zero (the model is the anchor)
+    \STATE Select the neighbours $\N(i)$ by \cref{eq:corr}; set $n_h = N / h$
+    \STATE Initialise the MLP's output layer and the mixer's head at zero (the model is the anchor)
     \REPEAT
-      \STATE Forecast a batch by \cref{eq:norm,eq:base,eq:transfer,eq:output} (no shrinkage)
+      \STATE Forecast a batch by \cref{eq:norm,eq:mixer,eq:output} (no shrinkage)
       \STATE Update every parameter but the cycle and the anchor map with the gradient of \cref{eq:loss}
       \STATE Every 50 steps and every epoch: validate with the shrinkage of \cref{eq:shrink}; keep the best checkpoint
     \UNTIL{3 epochs without a lower validation MSE, or 20 epochs}
@@ -192,8 +172,9 @@ parts are linear in the coefficients, which start at zero, so the transfer start
 
 \paragraph{Optional temporal path.} With \texttt{--dn\_backbone mamba} the mixer tokens also receive temporal features:
 the window of every variable is cut into patches of 8 steps, embedded (width 64) and passed through a bidirectional
-Mamba-2 block~\citep{dao2024mamba2} (state 16) in its quadratic dual form; the flattened patch tokens enter the token
-and the horizon. The default configuration leaves this path out.
+Mamba-2 block~\citep{dao2024mamba2} (state 16) in its quadratic dual form; the flattened patch tokens enter the token of
+the variable and, through a linear head, its forecast. The default configuration leaves this path out, and no result of
+this paper uses it.
 
 \section{Baselines}
 \label{app:baselines}
@@ -241,106 +222,108 @@ versions address, long lead times above all, were also found on test errors. We 
 development data: the test errors of \cref{tab:main} are not those of an untouched hold-out.
 
 \paragraph{Decisions by validation error.} From the anchor on, the fixed anchor, the warm-up, the validation every 50
-steps, the frequency error of FreDF and $\kappa$ were chosen by this rule. The last decisions were made on GPU runs. The
-first two used all 52 settings, with the Weather file as it is. (i) The shrunk weekly cycle against the daily cycle
-(\texttt{-{}-cycle\_week 0}, ablation c): the daily cycle changes the validation MSE by $+2.56$\% on average and is lower
-on 21 of the 52 settings, so the week stays. (ii) Attention over all variables in every mixer block
-(\texttt{-{}-dn\_global 1}, ablation j): $+0.39$\%, lower on 20 settings, so it stays off. (iii) The two data rules of
-\cref{app:datasets}, on the four settings of Weather, the only ones that they change: filling the missing values
-(\texttt{-{}-fill\_sentinel 1}) lowers the validation MSE by 1.46\% on average, and the phase from the time stamps
-(\texttt{-{}-clock\_phase 1}) by another 1.45\%, each at all four horizons, so both joined the configuration. The results
-of \model{} on Weather are those with both rules. Run again on Weather with the rules, (c) and (j) change the validation
-MSE by $+2.63$\% and $+0.48$\% over the 52 settings (\cref{tab:ablation}), so the first two decisions stand.
+steps, the frequency error of FreDF and $\kappa$ were chosen by this rule. The versions that they were chosen on also
+had explicit lags (\cref{app:lags}); \model{} keeps the decisions. The last three rest on GPU runs. (i) The daily cycle
+in place of the shrunk week changes the validation MSE by $+2.63$\% on average over the 52 settings, so the week stays.
+(ii) Attention over all variables in every mixer block changes it by $+0.48$\%, so it stays off. (iii) The two data
+rules of \cref{app:datasets} were tested on the four settings of Weather, the only ones that they change: filling the
+missing values lowers the validation MSE by 1.46\% on average, and the phase from the time stamps by another 1.45\%,
+each at all four horizons, so both joined the configuration. The first two were decided with the Weather file as it is,
+at $+2.56$ and $+0.39$\%; the numbers above include the data rules. \Cref{tab:ablation} tests (i) and (ii) again on
+\model{}.
 
-\paragraph{The shrinkage constant.} $\kappa = 15$ was set before these runs, on the validation errors of 15 settings.
-\Cref{tab:kappa} gives its curve over all 52: the mean validation MSE is lowest at 20, 0.02 points below that at 15, and
-the test MSE keeps falling up to 50. We leave $\kappa$ at 15. By dataset, the weights at 15 help most on Exchange (2.0\%
-on validation), ECL and ETTh2 (0.5\% each), and they hurt on Solar alone (0.3\%).
+\paragraph{The rule for the neighbours.} The versions with lags chose the neighbours by the peak of the lagged
+cross-correlation of first differences. Two rules without a lag can take its place: the same correlation at lag 0, and
+that inside the normalised windows, \cref{eq:corr}. Two checks on the validation splits compared them, neither with a
+fully trained model. The first is in closed form: a ridge regression shared by the variables, from the window of a
+variable, the mean window of all variables and the mean window of its neighbours to the next 96 steps, on the eight
+datasets with at least 21 variables. The neighbours of \cref{eq:corr} change its validation MSE by $-0.19$\% on average
+over the 96 steps and by $-1.05$\% over the first 12. For those chosen on the differences the changes are $+0.01$ and
+$-0.51$\%, for those of the old rule $-0.03$ and $-0.58$\%, and for random ones $+0.08$ and $+0.07$\%. \Cref{eq:corr} is
+better than the rule on differences on seven of the eight datasets. The second check trained the model with either rule
+from the same initial weights, for the first steps only: \cref{eq:corr} was better at all 15 checks on PEMS08 at 12
+steps, by 0.8\% on average, and worse at five of six on Solar at 96 steps, by 0.2\%. We use \cref{eq:corr}. The
+differences are small, and \cref{tab:ablation} compares the two rules on trained models.
+
+\paragraph{The shrinkage constant.} $\kappa = 15$ was set on the validation errors of 15 settings of an earlier version.
+\Cref{tab:kappa} scores the checkpoints of \model{} again with other values. \todo{Where the validation MSE is lowest,
+and what 15 gives away; whether the weights hurt on any dataset.}
 
 \input{tables/kappa}
 
-\paragraph{What the ablation says about the configuration.} The ablation of \cref{tab:ablation} ran after the
-configuration was fixed, and we did not select again on it: \model{} keeps every use of the lags that this paper examines,
-and the ablation is the examination. By the rule above, four variants would replace it: without the transfer (f,
-$-0.81$\%), with one tap per pair at the peak lag (r, $-0.78$\%) or at lag 0 (h, $-0.69$\%), and without the lag
-embeddings (g, $-0.09$\%). The first three are level with one another: (r) and (h) differ from (f) by $0.0 \pm 0.2$ and
-$+0.1 \pm 0.2$\%. Hence a transfer beside the mixer brings nothing, and its kernels over many lags cost about 1\%. The
-transfer dates from the first version of the model, which had no mixer. In place of the mixer it lowers the validation MSE
-of the model without neighbours by $0.6 \pm 0.6$\% ((e) against (o)); beside the mixer, which reads the same windows, it
-raises it by $0.9 \pm 0.4$\% (\model{} against (f)). A forecaster built on these results would leave it out. Its mean ranks
-in \cref{tab:main} would be 3.8 by MSE and 3.6 by MAE, with the lowest MSE on ECL, PEMS04 and PEMS07;
-\cref{tab:full-a,tab:full-b} give its errors.
-
 \begin{table}[ht]
   \caption{The options of the ablation variants of \cref{tab:ablation} (\texttt{run.py} of the code); every other
-  option keeps its default.}
+  option keeps its default. The anchor alone needs no run.}
   \label{tab:ablation-options}
   \centering
   \small
   \begin{tabular}{lll}
     \toprule
-    & Variant & Options \\
+    Variant & Options & What changes \\
     \midrule
-    (a) & w/o closed form & \texttt{--dn\_anchor none} (cycle and map learned from random values; no shrinkage) \\
-    (b) & trainable anchor & \texttt{--dn\_anchor\_lr 1} \\
-    (c) & daily cycle & \texttt{--cycle\_week 0} \\
-    (d) & w/o cycle & \texttt{--dn\_cycle 0} \\
-    (e) & w/o mixer & \texttt{--dn\_backbone ci} (the transfer stays) \\
-    (f) & w/o transfer & \texttt{--dn\_transfer none} \\
-    (g) & w/o lag embeddings & \texttt{--dn\_mixer\_lags 0} \\
-    (h) & transfer at lag 0 & \texttt{--dn\_transfer lag0} (one tap per pair, at lag 0) \\
-    (i) & random neighbours & \texttt{--dlt\_neighbours random} \\
-    (j) & $+$ attention over all variables & \texttt{--dn\_global 1} \\
-    (k) & w/o shrinkage & \texttt{--dn\_shrink 0} (the checkpoints of \model{}) \\
-    (l) & MSE instead of $\Lcal_F$ & \texttt{--freq\_loss 0} \\
-    (m) & w/o $\Lcal_{\mathrm{lag}}$ & \texttt{--lag\_loss 0} \\
-    (n) & w/o supervision of $\hat{Y}^0$ & \texttt{--dn\_aux 0} \\
-    (o) & w/o neighbours & \texttt{--dn\_backbone ci --dn\_transfer none} \\
-    (p) & w/o lags and $\Lcal_{\mathrm{lag}}$ & \texttt{--dn\_mixer\_lags 0 --dn\_transfer lag0 --lag\_loss 0} \\
-    (q) & $\Lcal_{\mathrm{lag}}$ at lag 0 & \texttt{--lag\_loss\_lags zero} (the same pairs) \\
-    (r) & transfer at $d_{ij}$ only & \texttt{--dn\_transfer shift} (one tap per pair, at its peak lag) \\
+    w/o neighbours & \texttt{--dn\_backbone ci --pair\_loss 0} & no mixer, no pair loss \\
+    w/o mixer & \texttt{--dn\_backbone ci} & the pair loss stays \\
+    w/o pair loss & \texttt{--pair\_loss 0} & the mixer stays \\
+    core token only & \texttt{--dn\_attend core} & the mixer reads no neighbour; the pair loss stays \\
+    w/o core token & \texttt{--dn\_attend neighbours} & the mixer reads the neighbours only \\
+    random neighbours & \texttt{--dn\_neighbours random} & $k$ others drawn at random, in the mixer and the loss \\
+    chosen on differences & \texttt{--dn\_neighbours diff} & the correlation of the first differences \\
+    $+$ attention over all & \texttt{--dn\_global 1} & and attention over all variables in every block \\
+    \midrule
+    w/o closed form & \texttt{--dn\_anchor none} & cycle and linear map learned in training; no shrinkage \\
+    trainable anchor & \texttt{--dn\_anchor\_lr 1} & the anchor trained along \\
+    daily cycle & \texttt{--cycle\_week 0} & $b_i = 0$ in \cref{eq:cycle} \\
+    w/o cycle & \texttt{--dn\_cycle 0} & neither the cycle nor the periodic query \\
+    \midrule
+    w/o shrinkage & \texttt{--dn\_shrink 0} & $w(h) = 1$ on the checkpoints of \model{} \\
+    MSE instead of $\Lcal_F$ & \texttt{--freq\_loss 0} & $\gamma = 0$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
+\section{Explicit lags}
+\label{app:lags}
+The versions of \model{} before this one also modelled the delays between the variables. For every pair of a variable
+$i$ and a neighbour $j$ they estimated a peak lag $d_{ij}$ of 0 to 48 steps, from the cross-correlation of the first
+differences, and used it three times. Embeddings in the keys and values of the mixer told the attention by how much a
+neighbour leads. A transfer moved the forecast of a variable with the observed and the forecast moves of its neighbours,
+through distributed-lag kernels~\citep{anonymous2026dlt}. The pair loss compared the errors at the peak lag,
+$|\varepsilon_i(t) - \varepsilon_j(t - d_{ij})|$. \Cref{tab:lags} takes these uses away one by one, on all 52 settings
+of the last version with lags.
+
+\input{tables/lags}
+
+No use of the lags lowers the error measurably. The attention does as well without the lag embeddings, and the loss as
+well at lag 0. The transfer raises the error by about 1\%, and with a single tap per pair it is level with none, at the
+peak lag as at lag 0. The lead times agree. A lag of $d$ steps shows what a leader has already done for the first $d$
+steps of a forecast, so lags should help there if anywhere. On the eight datasets with at least 21 variables, setting
+them to zero changes the validation MSE at the lead times up to 96 steps by $-0.9$ to $-0.2$\% in the transfer and by
+$-0.1$ to $+0.3$\% in the loss. What did help are the neighbours and the comparison of their errors, the two parts that
+\model{} keeps, both at the same step. We found one exception: three radiation variables of Weather, led by up to 47
+steps through a correlation of 0.1 with the temperature of the logger, have a 6 to 9\% higher test MSE from step 7 on
+without the transfer. The MSE of Weather as a whole is then 0.245 instead of 0.244.
+
+The table describes that earlier version, not \model{}, whose neighbours are also chosen by another rule
+(\cref{app:selection}). It covers one lag per pair, estimated by a linear correlation on the training split.
 
 \section{Reproducibility}
 \label{app:reproducibility}
-The code will be released with the paper. One command trains, validates and tests one setting, and a script runs every
-horizon of every dataset:
+The code will be released with the paper. One command trains, validates and tests one setting, and a launcher runs the
+experiments of the paper:
+{\small
 \begin{verbatim}
   bash scripts/download_data.sh
   python run.py --dataset ETTh1 --pred_len 96 --device cuda  # one setting
-  bash scripts/train_all.sh                                   # all 52 settings
-  python scripts/results_table.py                             # result tables
-\end{verbatim}
+  python scripts/experiments.py main ablation --gpus 0       # all settings, all variants
+  python scripts/experiments.py robustness analysis sensitivity efficiency --gpus 0
+\end{verbatim}}
 The defaults of \texttt{run.py} are the configuration of \cref{tab:hyper}.
-
-\section{Relation to a companion manuscript}
-\label{app:companion}
-A manuscript under review shares a part with \model{}; an anonymised copy is in the supplementary material.
-
-\paragraph{Taken from it.} From~\citet{anonymous2026dlt} come the selection of the neighbours by the lagged
-cross-correlation of differences (\cref{eq:ccf}) and the kernels of the transfer: lag profiles shared by all pairs, with
-a coefficient per pair and profile that depends on the input. The code of that study also has a variant that runs the
-kernels over the observed window continued by the forecast of a backbone, and LIFT~\citep{zhao2024lift} completes its
-shifted indicators with preliminary predictions. Reading preliminary forecasts beyond the window is therefore not
-claimed here.
-
-\paragraph{Where the transfer differs from that code.} The transfer of \cref{sec:corrections} applies the kernels to moves
-relative to the aligned step, $\bar{x}_j(T + h - \tau) - \bar{x}_j(T - \tau)$, where that code reads levels or first
-differences; it splits them into an observed and a predicted part with a gain per step each; and it starts from lag
-profiles with log-spaced onsets, where that code spaces the onsets evenly up to $0.6 L$. The ablation finds no gain from
-the transfer (\cref{sec:ablation}), so we claim none for these differences.
-
-\paragraph{New in this paper.} The closed-form anchor, the sparse delay-aware mixer, the lag-aligned form of
-CvLoss~\citep{ding2026cvloss} in \cref{eq:lagloss}, the lead-time shrinkage and the evaluation with one configuration.
 
 \section{Full results}
 \label{app:full}
-\Cref{tab:full-a,tab:full-b} give the test errors of \model{} and of the variants without the transfer (f) and without the
-neighbours (o) at every horizon; the averages of \model{} are those of \cref{tab:main}. The baselines' results at every
-horizon are in their sources (\cref{tab:baselines}).
+\Cref{tab:full-a,tab:full-b} give the test errors of \model{}, of the variant without the neighbours and of the anchor
+alone at every horizon; the averages of \model{} are those of \cref{tab:main}. The baselines' results at every horizon
+are in their sources (\cref{tab:baselines}).
 
 \input{tables/full_a}
 \input{tables/full_b}
@@ -348,42 +331,36 @@ horizon are in their sources (\cref{tab:baselines}).
 \section{Further experiments}
 \label{app:further}
 
-\paragraph{Ablation by dataset.} \Cref{tab:ablation-full} breaks \cref{tab:ablation} down. On ETT and Exchange every other
-variable is a neighbour, so the random neighbours of (i) are the same ones in another order, and the changes there are
-those of a second run: 0.3\% of the test MSE at the median of the 20 settings, and up to 12\%, on Exchange at 96 steps.
-The mixer alone, (f) against (o), lowers the validation MSE on the eight datasets with 21 or more variables by 6.8\% and
-the test MSE by 8.8\%, each on all 32 settings.
+\paragraph{Ablation by dataset.} \Cref{tab:ablation-full} breaks \cref{tab:ablation} down. On ETT and Exchange every
+other variable is a neighbour, so random neighbours and those chosen on the differences would be the same ones in
+another order; these two variants run on the other eight datasets only. \todo{Which datasets carry the changes of
+\cref{tab:ablation}.}
 
 \input{tables/ablation_full}
 
-\paragraph{Error by lead time.} \Cref{tab:leads} scores the checkpoints again by lead time. (r) against (h) isolates the
-lag of the transfer: one tap per pair in both, at its peak lag or at lag 0. Over the led variables, where the lag shows a
-move that has been observed, it changes the validation MSE by at most 0.4\% on average, either way. Two datasets widen the
-standard errors on the right. On PEMS08 the led variables do better without the lags: from step 7 on, their validation MSE
-is 8 to 18\% lower with the transfer at lag 0 and 7 to 13\% lower without the transfer. On Weather the kernels over many
-lags do help, the one place where we find this. Three radiation variables are led there by up to 47 steps, through a
-correlation of 0.1 with the temperature of the logger. From step 7 on, their MSE is small, 0.03 to 0.05 on test. It is 3
-to 5\% higher on validation and 6 to 9\% on test without the transfer, 16 to 33\% on test with a single tap, (h) or (r),
-and two to four times as high on test without any neighbour (o).
+\paragraph{Error by lead time.} \Cref{tab:leads} scores the checkpoints of \model{} and of the variants without the
+neighbours and without the mixer again by lead time. \todo{Where along the horizon the neighbours help, on both groups
+of datasets.}
 
 \input{tables/leads}
 
-\paragraph{Attention.} \Cref{tab:attention} gives the attention of the mixer behind \cref{sec:analysis}. A weight says what
-the mixer reads, not what it gains from it: without the lag embeddings (g), the errors are the same.
+\paragraph{Attention.} \Cref{tab:attention} gives the attention of the mixer. A weight says what the mixer reads, not
+what it gains from it; the gain is the subject of \cref{tab:ablation}. \todo{The shares of the variable itself, of its
+neighbours and of the core token.}
 
 \input{tables/attention}
 
-\paragraph{Hyperparameter sensitivity.} One option at a time takes other values at $H = 96$ on five datasets with 7 to 321
-variables (\cref{tab:sensitivity}). The table was made after the configuration was fixed, and the configuration stays as
-it is. None of $k$, $L$, $d$ and the learning rate moves the mean validation MSE by 1\%. A longer look-back helps PEMS08
-most, whose test MSE falls from 0.187 to 0.153 at $T = 336$; the main results keep the $T = 96$ of the baselines.
+\paragraph{Hyperparameter sensitivity.} One option at a time takes other values at $H = 96$ on five datasets with 7 to
+321 variables (\cref{tab:sensitivity}). The configuration was fixed before and stays as it is, and the main results keep
+the $T = 96$ of the baselines. \todo{How far each option moves the mean validation MSE.}
 
 \input{tables/sensitivity}
 
-\paragraph{Robustness.} The checkpoints of \model{}, (o) and (p) forecast every test window again from a perturbed look-back
-window; every model sees the same perturbations (\cref{tab:robustness}). A failed variable costs every model most, since
-its own window is gone. A window that is late by some steps no longer matches the phase of its cycle, so late clocks hurt
-the model without neighbours almost as much. The lags bring no advantage under any perturbation, delays included.
+\paragraph{Robustness.} The checkpoints of \model{} and of the variant without the neighbours forecast every test window
+again from a perturbed look-back window; both see the same perturbations (\cref{tab:robustness}). A failed variable
+costs every model its own window. The rows for the other variables show what the failure does to those that did not
+fail: without neighbours nothing, with neighbours what they would have read. \todo{How the gain from the neighbours
+changes with the perturbations.}
 
 \input{tables/robustness}
 

@@ -1,15 +1,15 @@
 \section{Introduction}
 \label{sec:intro}
 
-A rise in traffic flow at an upstream sensor may precede a similar rise downstream.
-Suppose the delay is three steps and the latest observation is at time $T$.
-For a downstream forecast at $T+2$, the corresponding upstream reading at $T-1$ is already available.
-For a forecast at $T+5$, the corresponding reading at $T+2$ must itself be predicted.
+When congestion builds up, the flow at a road sensor departs from its usual course for that hour of the week.
+The sensor's own readings hardly tell whether the departure is noise or will last.
+Readings from other sensors can help: if those that usually move with it depart as well, noise is a less likely
+explanation.
 This example raises two questions.
-How much does a target series benefit from access to other series, and how much does it gain from modelling their
-delays explicitly?
+How much does the forecast of a target series benefit from access to other series, and how much does it matter which
+series it reads?
 
-The first question concerns which observations enter the forecast.
+The first question concerns access.
 A channel-independent model can share parameters across variables, yet it predicts each variable from its own
 history alone~\citep{nie2023patchtst}.
 A channel-dependent model can also use recent observations of other variables, for example through attention over
@@ -19,56 +19,49 @@ distribution shift~\citep{han2024capacity}.
 The relative performance of the two approaches also depends on the length of the observed
 history~\citep{abdelmalak2025bias}.
 
-The second question concerns how the model uses that history.
-Attention over entire windows can capture a delayed association without assigning it a specific lag.
-Other methods represent delays explicitly.
-VCformer aggregates query--key correlations across lags to compute attention scores~\citep{yang2024vcformer}.
-LIFT estimates a leading lag for each selected series in each window, shifts the series accordingly and fills
-the resulting gaps with preliminary forecasts~\citep{zhao2024lift}.
-Comparing either method with a channel-independent baseline changes both access to other series and the treatment
-of time, leaving the contribution of explicit lags unclear.
+The second question concerns selection.
+Attention over all variables scores every pair, although most pairs may be unrelated.
+On PEMS07, with 883 sensors, the correlation inside windows of 96 steps, averaged over the windows, has a mean absolute
+value of 0.07 over all pairs of sensors, and of 0.70 between a sensor and its closest one (\cref{tab:datastats}).
+A core token avoids the pairwise scores, but it hands every variable the same summary.
+Other models select.
+MTGNN keeps the closest nodes of a learned graph~\citep{wu2020mtgnn}, while TimeFilter and DUET decide for every input
+which relations to keep~\citep{hu2025timefilter,qiu2025duet}.
+Comparing any of these models with a channel-independent baseline changes both the access to other series and their
+selection, leaving the contribution of the selection unclear.
 
 To separate these effects, we introduce \model{} (\cref{fig:arch}).
 We first fit a seasonal cycle for each variable and a shared ridge regression on the normalised residuals.
 Together they form a fixed forecast, which we call the \emph{anchor}.
 A shared multilayer perceptron corrects the anchor using only the target's own history.
-We then add two cross-variable corrections that use the same neighbours.
-For each target, we select the series with the strongest absolute cross-correlations between first differences
-over a range of non-negative lags.
-We estimate these relationships on the training split and retain the peak lag for each pair, including peaks at zero.
+A second correction, the \emph{neighbour mixer}, reads other series.
+In a sparse attention, it combines the target's history with those of $k$ neighbours and a core token pooled across all
+variables.
 
-The first correction uses a \emph{sparse delay-aware mixer} to combine the target's history with those of its
-neighbours and a core token pooled across all variables.
-Each neighbour's key and value encode its peak lag.
-The second correction, the \emph{forward lead-lag transfer}, combines changes in neighbouring series across multiple
-lags using input-dependent kernels~\citep{anonymous2026dlt}.
-For a lag $\tau$, the change relevant to lead time $h$ ends at $T+h-\tau$.
-When $h \leq \tau$, the entire change is observable.
-Otherwise, the transfer uses the preliminary forecast from the anchor, the perceptron and the mixer to complete the
-neighbour's trajectory.
+We choose the neighbours once, on the training split, and in the form in which the mixer reads them: as normalised
+windows without their cycle.
+The neighbours of a target are the series with the largest absolute correlation inside these windows.
+The training loss uses the same pairs and also penalises the differences between their forecast errors.
+Random neighbours, or the core token alone, then change the selection while the access to other series stays.
 
-We evaluate one configuration on 13 datasets at four horizons each, with one run per setting.
-The corrections reduce validation MSE relative to the anchor in 49 of 52 settings, by 7.8\% on average across all 52.
-Removing both cross-variable corrections raises validation MSE by 6.4\% on the eight datasets with at least 21
-variables and by 0.9\% on the remaining five.
-Yet removing the transfer alone lowers validation MSE by 0.8\% overall.
-Setting the lags to zero in the attention, the transfer or the loss raises it by at most 0.1\%.
-On 12 of the 13 datasets, most selected pairs peak at lag zero, limiting the scope for exploiting a positive
-delay (\cref{sec:analysis}).
+We evaluate one configuration on 13 datasets at four horizons each, with one run per setting. The anchor has no trained
+weight, yet its test MSE is lower than the published results of iTransformer on nine of the 13 datasets and of PatchTST
+on ten (\cref{sec:main-results}). \todo{What the corrections add to the anchor; what the model loses without the
+neighbours, with random neighbours and with the core token alone, on the eight datasets with at least 21 variables and
+on the other five.}
 
 Our contributions are as follows.
 \begin{itemize}
-  \item Our closed-form anchor weights weekly deviations from the daily cycle by their reproducibility across odd
-  and even training weeks (\cref{sec:anchor}). All corrections start at zero.
-  \item We use one neighbour graph for attention, transfer and a loss that aligns neighbouring forecast errors
-  (\cref{sec:corrections,sec:objective}). We ablate each component across all 52 settings (\cref{sec:ablation}).
-  \item At inference, we shrink corrections towards the anchor as lead time increases (\cref{sec:shrinkage}).
-  The weight uses the number of non-overlapping training spans and one shared constant.
-  Under the Gaussian assumptions of \cref{prop:shrink}, the weighted correction is a posterior mean.
+  \item Our closed-form anchor weights weekly deviations from the daily cycle by their reproducibility across odd and
+  even training weeks (\cref{sec:anchor}). Against a daily cycle, this lowers its validation MSE by 19 to 44\% on six
+  datasets and changes it by less than 2\% on the other seven. All corrections start at zero. \item We select neighbours
+  on what the model reads, the normalised windows without their cycle, and use one set of neighbours for the attention
+  and for the loss (\cref{sec:neighbours,sec:corrections,sec:objective}). Our ablation separates the access to other
+  series from their selection (\cref{sec:ablation}). \item At inference, we shrink corrections towards the anchor as
+  lead time increases (\cref{sec:shrinkage}). The weight uses the number of non-overlapping training spans and one
+  shared constant. Under the Gaussian assumptions of \cref{prop:shrink}, the weighted correction is a posterior mean.
 \end{itemize}
 
-On PEMS04 and PEMS07, \model{} achieves lower horizon-averaged MSE and MAE than all ten baselines with
-published results on both datasets (\cref{sec:main-results}).
-Its MSE ranks eighth of twelve on Traffic and seventh on Weather.
+\todo{Where \model{} stands among the published results.}
 These comparisons are descriptive. Baseline results come from published tables with differing tuning budgets,
 and test errors informed early design decisions (\cref{app:selection}).

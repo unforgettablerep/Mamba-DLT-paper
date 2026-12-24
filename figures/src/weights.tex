@@ -1,0 +1,22 @@
+% The weights of the corrections by lead time (appendix): w(h) = n_h / (n_h + kappa), n_h = N / h, kappa = 15, for the
+% numbers of training steps N of three datasets. figures/src/build.sh makes the PDF file of it.
+\documentclass[border=1pt]{standalone}
+\input{preamble}
+\definecolor{seriesone}{HTML}{257DE0}\definecolor{seriestwo}{HTML}{F47230}\definecolor{seriesthree}{HTML}{00936F}
+\definecolor{ink}{HTML}{444444}\definecolor{grid}{HTML}{E7E7E7}\definecolor{axis}{HTML}{C2C2C2}
+\begin{document}
+\begin{tikzpicture}
+  \begin{axis}[scale only axis, width=7.6cm, height=3.9cm, xmin=1, xmax=720, ymin=0, ymax=1, clip=false,
+    xlabel={lead time $h$ (steps)}, ylabel={weight $w(h)$}, xtick={1, 96, 192, 336, 720}, ytick={0, 0.25, 0.5, 0.75, 1},
+    tick label style={font=\footnotesize, color=ink}, label style={font=\footnotesize, color=ink}, grid=major,
+    major grid style={draw=grid, line width=0.4pt}, axis line style={axis}, tick style={draw=none},
+    axis x line*=bottom, axis y line*=left, declare function={w(\h,\n) = (\n / \h) / (\n / \h + 15);}]
+    \addplot[seriesone, line width=1pt, domain=1:720, samples=240] {w(x, 34560)};
+    \addplot[seriestwo, line width=1pt, dashed, domain=1:720, samples=240] {w(x, 8640)};
+    \addplot[seriesthree, line width=1pt, dotted, domain=1:720, samples=240] {w(x, 5311)};
+    \node[font=\footnotesize, text=ink, anchor=west] at (axis cs:724, 0.762) {ETTm1, ETTm2: $N = 34{,}560$};
+    \node[font=\footnotesize, text=ink, anchor=west] at (axis cs:724, 0.444) {ETTh1, ETTh2: $N = 8{,}640$};
+    \node[font=\footnotesize, text=ink, anchor=west] at (axis cs:724, 0.330) {Exchange: $N = 5{,}311$};
+  \end{axis}
+\end{tikzpicture}
+\end{document}
