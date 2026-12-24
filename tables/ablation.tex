@@ -1,9 +1,9 @@
 % Table 2: the mean relative changes of the validation and of the test MSE against the configuration, written by tables/src/make_tables.py from the runs v6.
 \begin{table}[t]
 \caption{Ablation. Mean relative change of the validation and of the test MSE against \model{} (\%; positive: the
-variant is worse) over all 52 settings, $\pm$ its standard error over the 13 datasets, and over the datasets with $C
-\le 8$ variables (ETT, Exchange) and $C \ge 21$ (the other eight). n/a: the choice of the neighbours changes nothing
-for $C \le 8$, where every other variable is one. \Cref{tab:ablation-full} gives every dataset.}
+variant is worse), $\pm$ its standard error over the datasets: over all 52 settings, and over the datasets with $C
+\le 8$ variables (ETT, Exchange) and $C \ge 21$ (the other eight). n/a: for $C \le 8$ every other variable is a
+neighbour, whatever the choice. \Cref{tab:ablation-full} gives every dataset.}
 \label{tab:ablation}
 \centering
 \setlength{\tabcolsep}{3pt}
@@ -14,16 +14,18 @@ for $C \le 8$, where every other variable is one. \Cref{tab:ablation-full} gives
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
 Variant & \multicolumn{1}{c}{val.} & \multicolumn{1}{c}{test} & \multicolumn{1}{c}{val.} & \multicolumn{1}{c}{test} & \multicolumn{1}{c}{val.} & \multicolumn{1}{c}{test} \\
 \midrule
-w/o neighbours & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+w/o neighbours & +5.4\,{\scriptsize$\pm$1.2} & +6.1\,{\scriptsize$\pm$1.4} & +1.3 & +1.2 & +8.0\,{\scriptsize$\pm$1.2} & +9.2\,{\scriptsize$\pm$1.3} \\
 w/o mixer & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 w/o pair loss & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-core token only & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+itself only & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+core token only & +0.7\,{\scriptsize$\pm$0.2} & +0.4\,{\scriptsize$\pm$0.3} & +0.1 & +0.4 & +1.0\,{\scriptsize$\pm$0.3} & +0.3\,{\scriptsize$\pm$0.4} \\
 w/o core token & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-random neighbours & n/a & n/a & n/a & n/a & \tbd{} & \tbd{} \\
-chosen on differences & n/a & n/a & n/a & n/a & \tbd{} & \tbd{} \\
+random neighbours & n/a & n/a & n/a & n/a & +0.8\,{\scriptsize$\pm$0.4} & 0.0\,{\scriptsize$\pm$0.6} \\
+random, w/o core token & n/a & n/a & n/a & n/a & \tbd{} & \tbd{} \\
+chosen on differences & n/a & n/a & n/a & n/a & +0.3\,{\scriptsize$\pm$0.2} & 0.0\,{\scriptsize$\pm$0.3} \\
 $+$ attention over all & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 \midrule
-anchor alone & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+anchor alone & +9.9\,{\scriptsize$\pm$1.8} & +10.1\,{\scriptsize$\pm$2.2} & +3.8 & +2.3 & +13.7\,{\scriptsize$\pm$1.9} & +15.1\,{\scriptsize$\pm$1.8} \\
 w/o closed form & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 trainable anchor & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 daily cycle & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\

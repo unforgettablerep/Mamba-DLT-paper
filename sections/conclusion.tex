@@ -1,16 +1,18 @@
 \section{Conclusion}
 \label{sec:conclusion}
 We asked how much a forecast gains from other series, and how much it matters which ones it reads. \model{} is built to
-tell the two apart. Its anchor reads no other series and has no trained weight. One of its two corrections reads a few
-neighbours and a summary of all series; the neighbours are selected once, on what the model reads, and the same
-selection enters the loss. Exchanging the selection then leaves the rest of the model as it is. \todo{The two answers,
-with the numbers of \cref{tab:ablation}.} One result needs no training: a weekly cycle, kept as far as it repeats, and a
-ridge regression, both in closed form and the same on all thirteen datasets, have a lower test MSE than the published
-results of iTransformer on nine of them. Such an anchor is a cheap reference for learned forecasters.
+tell the two apart. Its anchor reads no other series and has no trained weight; in its neighbour mixer the selection can
+be exchanged, or the other series taken away, while the network stays as it is. \todo{What access is worth: the mixer
+that reads the variable itself only.} The selection counts for little: on the eight datasets with at least 21 variables,
+random neighbours raise the validation MSE by 0.8\% and leave the test MSE as it is, and the summary of all series alone
+does about as well. These benchmarks give little reason to search for the right neighbours. One result needs no
+training: a weekly cycle, kept as far as it repeats, and a ridge regression, both in closed form and the same on all
+thirteen datasets, have a lower test MSE than the published results of iTransformer on nine of them. Such an anchor is a
+cheap reference for learned forecasters.
 
 \paragraph{Limitations.} The neighbours are selected once, by a linear correlation at the same step over the last part
-of the training split. A relation that is nonlinear or delayed, or that appears later, is not what the rule looks for;
-the core token is the only path to the variables that it leaves out. The cycle assumes a day and a week. The baselines'
-results are published ones, with other tuning budgets, and those of \model{} come from one seed, while a rerun can
-change a setting by several percent (\cref{sec:main-results}). A forecast that reads neighbours also depends on their
-sensors (\cref{tab:robustness}).
+of the training split. The rule can miss a relation that is nonlinear or delayed, or that appears later, and only the
+core token reaches the variables left out. The cycle assumes a day and a week. The baselines' results are published
+ones, with other tuning budgets; those of \model{} come from one seed, and a rerun can change a setting by several
+percent (\cref{sec:main-results}). A forecast that reads neighbours also depends on their sensors
+(\cref{tab:robustness}).

@@ -5,7 +5,7 @@ values; values missing with probability $p$, filled with the last value before t
 window with probability $p$, filled with their training mean; the clock of every variable late by 0 to $s$ steps, drawn at
 random. The targets stay clean. Left: mean relative change of the test MSE against the clean windows over the 52 settings
 (\%), for failed variables also over the variables that did not fail. Right: the test MSE of \model{} against that of the
-variant without the neighbours on the same windows (\%; negative: \model{} is better).}
+variant whose mixer reads the variable itself only, on the same windows (\%; negative: \model{} is better).}
 \label{tab:robustness}
 \centering
 \small
@@ -13,7 +13,7 @@ variant without the neighbours on the same windows (\%; negative: \model{} is be
 \toprule
  & & \multicolumn{2}{c}{Change against clean windows} & \model{} against \\
 \cmidrule(lr){3-4}
-Perturbation & Level & \model{} & w/o neighbours & w/o neighbours \\
+Perturbation & Level & \model{} & itself only & itself only \\
 \midrule
 None & & 0.0 & 0.0 & \tbd{} \\
 \midrule

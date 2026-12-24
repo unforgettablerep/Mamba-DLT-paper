@@ -27,8 +27,8 @@ A core token avoids the pairwise scores, but it hands every variable the same su
 Other models select.
 MTGNN keeps the closest nodes of a learned graph~\citep{wu2020mtgnn}, while TimeFilter and DUET decide for every input
 which relations to keep~\citep{hu2025timefilter,qiu2025duet}.
-Comparing any of these models with a channel-independent baseline changes both the access to other series and their
-selection, leaving the contribution of the selection unclear.
+Comparing any of these models with a channel-independent baseline changes the access to other series, their selection
+and usually the size of the network at once, leaving the contribution of each unclear.
 
 To separate these effects, we introduce \model{} (\cref{fig:arch}).
 We first fit a seasonal cycle for each variable and a shared ridge regression on the normalised residuals.
@@ -42,26 +42,33 @@ We choose the neighbours once, on the training split, and in the form in which t
 windows without their cycle.
 The neighbours of a target are the series with the largest absolute correlation inside these windows.
 The training loss uses the same pairs and also penalises the differences between their forecast errors.
-Random neighbours, or the core token alone, then change the selection while the access to other series stays.
+The variants of our ablation change one thing at a time in the same network. With random neighbours, or with the core
+token alone, the selection changes and the access to other series stays; with a mixer that reads only the target's own
+history, the access goes.
 
 We evaluate one configuration on 13 datasets at four horizons each, with one run per setting. The anchor has no trained
 weight, yet its test MSE is lower than the published results of iTransformer on nine of the 13 datasets and of PatchTST
-on ten (\cref{sec:main-results}). \todo{What the corrections add to the anchor; what the model loses without the
-neighbours, with random neighbours and with the core token alone, on the eight datasets with at least 21 variables and
-on the other five.}
+on ten (\cref{sec:main-results}). Training the corrections lowers its validation MSE on all 52 settings, by 8.7\% on
+average. Without the mixer and the loss on pairs, the validation MSE of the trained model is 8.0\% higher on the eight
+datasets with at least 21 variables, and 1.3\% higher on the other five. \todo{The share of it that is access.} The
+selection matters little: on the eight datasets, random neighbours raise the validation MSE by 0.8\% and the core token
+alone by 1.0\%, and neither changes the test MSE measurably (\cref{sec:ablation}).
 
 Our contributions are as follows.
 \begin{itemize}
   \item Our closed-form anchor weights weekly deviations from the daily cycle by their reproducibility across odd and
   even training weeks (\cref{sec:anchor}). Against a daily cycle, this lowers its validation MSE by 19 to 44\% on six
-  datasets and changes it by less than 2\% on the other seven. All corrections start at zero. \item We select neighbours
-  on what the model reads, the normalised windows without their cycle, and use one set of neighbours for the attention
-  and for the loss (\cref{sec:neighbours,sec:corrections,sec:objective}). Our ablation separates the access to other
-  series from their selection (\cref{sec:ablation}). \item At inference, we shrink corrections towards the anchor as
-  lead time increases (\cref{sec:shrinkage}). The weight uses the number of non-overlapping training spans and one
-  shared constant. Under the Gaussian assumptions of \cref{prop:shrink}, the weighted correction is a posterior mean.
+  datasets and changes it by less than 2\% on the other seven. All corrections start at zero.
+  \item We select neighbours on what the model reads, the normalised windows without their cycle, and use one set of
+  neighbours for the attention and for the loss (\cref{sec:neighbours,sec:corrections,sec:objective}). Our ablation
+  separates the access to other series from their selection, and finds that the selection matters little
+  (\cref{sec:ablation}).
+  \item At inference, we shrink corrections towards the anchor as lead time increases (\cref{sec:shrinkage}). The
+  weight uses the number of non-overlapping training spans and one shared constant. Under the Gaussian assumptions of
+  \cref{prop:shrink}, the weighted correction is a posterior mean.
 \end{itemize}
 
-\todo{Where \model{} stands among the published results.}
+Among the published results, \model{} has the lowest average MSE on six of the thirteen datasets and the lowest average
+MAE on four (\cref{tab:main}).
 These comparisons are descriptive. Baseline results come from published tables with differing tuning budgets,
 and test errors informed early design decisions (\cref{app:selection}).

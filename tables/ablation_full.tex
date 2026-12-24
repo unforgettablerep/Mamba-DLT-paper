@@ -11,14 +11,16 @@ change of the validation MSE against \model{} over the four horizons (\%; positi
 Variant & \rotatebox{60}{ETTh1} & \rotatebox{60}{ETTh2} & \rotatebox{60}{ETTm1} & \rotatebox{60}{ETTm2} & \rotatebox{60}{Weather} & \rotatebox{60}{ECL} & \rotatebox{60}{Traffic} & \rotatebox{60}{Exchange} & \rotatebox{60}{Solar} & \rotatebox{60}{PEMS03} & \rotatebox{60}{PEMS04} & \rotatebox{60}{PEMS07} & \rotatebox{60}{PEMS08} \\
 \midrule
 \multicolumn{14}{l}{\textit{Test MSE}} \\
-\model{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-w/o neighbours & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+\model{} & 0.425 & 0.378 & 0.363 & 0.273 & 0.252 & 0.157 & 0.430 & 0.349 & 0.215 & 0.098 & 0.085 & 0.071 & 0.109 \\
+w/o neighbours & 0.426 & 0.385 & 0.374 & 0.271 & 0.273 & 0.168 & 0.469 & 0.356 & 0.222 & 0.115 & 0.092 & 0.077 & 0.125 \\
 w/o mixer & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 w/o pair loss & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-core token only & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+itself only & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+core token only & 0.425 & 0.375 & 0.368 & 0.272 & 0.250 & 0.158 & 0.429 & 0.356 & 0.213 & 0.098 & 0.085 & 0.072 & 0.113 \\
 w/o core token & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-random neighbours & n/a & n/a & n/a & n/a & \tbd{} & \tbd{} & \tbd{} & n/a & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-chosen on differences & n/a & n/a & n/a & n/a & \tbd{} & \tbd{} & \tbd{} & n/a & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+random neighbours & n/a & n/a & n/a & n/a & 0.248 & 0.156 & 0.429 & n/a & 0.210 & 0.098 & 0.085 & 0.072 & 0.113 \\
+random, w/o core token & n/a & n/a & n/a & n/a & \tbd{} & \tbd{} & \tbd{} & n/a & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+chosen on differences & n/a & n/a & n/a & n/a & 0.250 & 0.157 & 0.429 & n/a & 0.213 & 0.099 & 0.085 & 0.071 & 0.111 \\
 $+$ attention over all & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 anchor alone & 0.428 & 0.375 & 0.391 & 0.279 & 0.292 & 0.170 & 0.488 & 0.353 & 0.248 & 0.121 & 0.095 & 0.080 & 0.130 \\
 w/o closed form & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
@@ -29,15 +31,17 @@ w/o shrinkage & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \
 MSE instead of $\Lcal_F$ & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 \midrule
 \multicolumn{14}{l}{\textit{Change of the validation MSE (\%)}} \\
-w/o neighbours & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+w/o neighbours & +0.6 & +0.5 & +3.7 & $-$0.6 & +5.0 & +7.1 & +5.7 & +2.4 & +4.0 & +8.0 & +8.2 & +14.5 & +11.5 \\
 w/o mixer & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 w/o pair loss & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-core token only & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+itself only & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+core token only & $-$0.1 & +0.2 & +0.2 & $-$0.4 & $-$0.4 & +1.2 & +0.3 & +0.7 & +0.3 & +1.2 & +0.6 & +2.1 & +2.5 \\
 w/o core token & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-random neighbours & n/a & n/a & n/a & n/a & \tbd{} & \tbd{} & \tbd{} & n/a & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-chosen on differences & n/a & n/a & n/a & n/a & \tbd{} & \tbd{} & \tbd{} & n/a & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+random neighbours & n/a & n/a & n/a & n/a & $-$0.5 & +0.4 & +0.6 & n/a & $-$0.4 & +0.8 & +0.7 & +2.3 & +2.6 \\
+random, w/o core token & n/a & n/a & n/a & n/a & \tbd{} & \tbd{} & \tbd{} & n/a & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+chosen on differences & n/a & n/a & n/a & n/a & $-$0.2 & +0.5 & +0.2 & n/a & $-$0.4 & +0.3 & +0.4 & +0.2 & +1.5 \\
 $+$ attention over all & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-anchor alone & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+anchor alone & +1.5 & +2.0 & +7.0 & +3.0 & +8.8 & +8.8 & +9.8 & +5.9 & +21.3 & +11.7 & +10.9 & +20.6 & +17.8 \\
 w/o closed form & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 trainable anchor & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 daily cycle & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
