@@ -5,15 +5,15 @@
   \centering
   \includegraphics[width=\textwidth]{figures/architecture}
   \caption{The forecast of \model{}. The weekly cycle $s$ (solid; dashed: the daily cycle) is taken out of the window of
-  every variable, which is then normalised. The ridge anchor forecasts it, and two learned corrections add to this
-  forecast: an MLP of the variable's own window and the neighbour mixer. In each of the two mixer blocks, variable $i$
-  attends to $S_i = \{i\} \cup \N(i) \cup \{c\}$: itself, its neighbours and a core token of all variables (the mask is
-  drawn for $C = 10$, $k = 3$). The two corrections are summed, weighted by lead time (at inference only) and added to the
-  anchor's forecast $u^{\mathrm{anc}}$; then the window statistics and the cycle are put back. The neighbours are chosen
-  once, by the correlation inside the normalised windows of the training split; the cycle, the ridge map and the
-  shrinkage weights are also computed once on that split. Both corrections start with their output at zero, so the
-  untrained model is the anchor. The curves and bars are schematic, except $w(h)$, drawn for ETTh1 ($N = 8640$, $\kappa =
-  15$).}
+  every variable, which is then normalised. The closed-form forecaster maps it to the forecast $u^{\mathrm{cf}}$, and
+  two learned corrections add to it: an MLP of the variable's own window and the neighbour mixer. In each of the two
+  mixer blocks, variable $i$ attends to $S_i = \{i\} \cup \N(i) \cup \{c\}$: itself, its neighbours and a core token of
+  all variables (the mask is drawn for $C = 10$, $k = 3$). The two corrections are summed, weighted by lead time (at
+  inference only) and added to $u^{\mathrm{cf}}$; then the window statistics and the cycle are put back. The neighbours
+  are chosen once, by the correlation inside the normalised windows of the training split; the cycle, the ridge map and
+  the shrinkage weights are also computed once on that split. Both corrections start with their output at zero, so the
+  untrained model is the closed-form forecaster. The curves and bars are schematic, except $w(h)$, drawn for ETTh1 ($N =
+  8640$, $\kappa = 15$).}
   \label{fig:arch}
 \end{figure*}
 
@@ -26,8 +26,8 @@ of variable $i$. From the sampling interval, a day has $D$ steps and a week $W =
 is $t \bmod W$. \model{} forecasts every variable in the space of its normalised window and maps the forecast back
 (\cref{fig:arch}); the learned parts are shared by all variables.
 
-\subsection{Closed-form anchor}
-\label{sec:anchor}
+\subsection{Closed-form forecaster}
+\label{sec:closed-form}
 
 \paragraph{A weekly cycle shrunk towards the daily cycle.} Whether the days of the week differ depends on the variable,
 and a cycle length chosen per dataset would be a per-dataset setting. \model{} therefore lets the training data decide,
@@ -60,8 +60,8 @@ where $s_i^{\mathrm{win}}$ and $s_i^{\mathrm{hor}}$ are the cycle at the phases 
 $\mu_i$ and $\sigma_i$ the mean and standard deviation of $x_i - s_i^{\mathrm{win}}$ over the window (RevIN without
 affine parameters~\citep{kim2022revin}), and $u_i \in \R^H$ the forecast in the normalised space.
 
-\paragraph{Ridge map.} The anchor forecasts $u_i^{\mathrm{anc}} = A \xt_i + b$, with $A \in \R^{H \times T}$ and $b \in
-\R^H$ shared by the variables, fitted on all training windows $m$ and variables $i$:
+\paragraph{Ridge map.} The closed-form forecast is $u_i^{\mathrm{cf}} = A \xt_i + b$, with $A \in \R^{H \times T}$ and
+$b \in \R^H$ shared by the variables, fitted on all training windows $m$ and variables $i$:
 \begin{equation}
   \min_{A, b} \sum_{m, i} \sigma_{mi}^2 \bigl\| A \xt_{mi} + b - \yt_{mi} \bigr\|^2 + \lambda \bigl\| [A, b] \bigr\|_F^2 ,
   \label{eq:ridge}
@@ -90,14 +90,14 @@ Exchange every other variable is a neighbour.
 
 \subsection{Learned corrections}
 \label{sec:corrections}
-Two learned corrections add to the anchor: an MLP, which reads the variable's own window, and the mixer $M_i$, which
-reads other variables. In the normalised space, the forecast is
+Two learned corrections add to the closed-form forecast: an MLP, which reads the variable's own window, and the mixer
+$M_i$, which reads other variables. In the normalised space, the forecast is
 \begin{equation}
   u_i = A \xt_i + b + \mathrm{MLP}(\xt_i) + M_i(\xt, q) .
   \label{eq:output}
 \end{equation}
 The MLP has one hidden layer of 256 GELU units and is shared by the variables. The output layers of both start at zero,
-so the untrained model is the anchor (as zero-initialised residual branches start as the
+so the untrained model is the closed-form forecaster (as zero-initialised residual branches start as the
 identity~\citep{bachlechner2021rezero}).
 
 \paragraph{Neighbour mixer.} Every variable is a token $z_i = W_x \xt_i + W_q q_i$, where $q_i = s_i^{\mathrm{win}}$ is
@@ -123,10 +123,11 @@ instead of $883^2$ on PEMS07.
 \label{sec:shrinkage}
 A correction at lead time $h$ is learned from $h$-step moves, and $N$ training steps hold only about $n_h = N / h$ of
 them that do not overlap~\citep{valkanov2003,boudoukh2008myth}: at $h = 720$, the $8{,}640$ training steps of ETTh1 hold
-12. At inference, \model{} therefore shrinks the two corrections of \cref{eq:output} and leaves the anchor as it is:
+12. At inference, \model{} therefore shrinks the two corrections of \cref{eq:output} and leaves the closed-form forecast
+as it is:
 \begin{equation}
 \begin{gathered}
-  u_i(h) = u_i^{\mathrm{anc}}(h) + w(h) \bigl[ \mathrm{MLP}(\xt_i) + M_i(\xt, q) \bigr]_h , \\
+  u_i(h) = u_i^{\mathrm{cf}}(h) + w(h) \bigl[ \mathrm{MLP}(\xt_i) + M_i(\xt, q) \bigr]_h , \\
   w(h) = \frac{n_h}{n_h + \kappa}, \qquad n_h = \frac{N}{h} .
 \end{gathered}
   \label{eq:shrink}
@@ -163,5 +164,6 @@ asynchronous pairs of patches, here over the pairs that the mixer reads, step by
 0.5$.
 
 \paragraph{Complexity.} Before training, the cycle costs $O(NC)$, the ridge map one pass over the training windows
-and a $(T{+}1)$-dimensional solve, and the neighbour selection $O(C^2 n)$. Per window, the anchor and the MLP cost
-$O(CTH)$ and $O(Cd(T + H))$, a mixer block $O(Ckd + Cd^2)$, and the pair loss $O(CkH)$: linear in $C$ for fixed $k$.
+and a $(T{+}1)$-dimensional solve, and the neighbour selection $O(C^2 n)$. Per window, the ridge map and the MLP
+cost $O(CTH)$ and $O(Cd(T + H))$, a mixer block $O(Ckd + Cd^2)$, and the pair loss $O(CkH)$: linear in $C$ for fixed
+$k$.

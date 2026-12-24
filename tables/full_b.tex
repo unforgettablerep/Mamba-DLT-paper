@@ -1,12 +1,12 @@
-% test MSE and MAE at every horizon, written by tables/src/make_tables.py from v6/main.tsv, v6/ablation.tsv and anchor.tsv.
+% test MSE and MAE at every horizon, written by tables/src/make_tables.py from v6/main.tsv, v6/ablation.tsv and closed_form.tsv.
 \begin{table}[!ht]
-\caption{Test results of \model{}, of the variant without the neighbours and of the anchor alone at every horizon on Solar and PEMS (look-back 96; lower is better; the lowest of the three in \textbf{bold}). Avg.: the mean over the four horizons, as in \cref{tab:main}.}
+\caption{Test results of \model{}, of the variant without the neighbours and of the closed-form forecaster alone at every horizon on Solar and PEMS (look-back 96; lower is better; the lowest of the three in \textbf{bold}). Avg.: the mean over the four horizons, as in \cref{tab:main}.}
 \label{tab:full-b}
 \centering
 \small
 \begin{tabular}{llcccccc}
 \toprule
-\multicolumn{2}{l}{Variant} & \multicolumn{2}{c}{\model{}} & \multicolumn{2}{c}{w/o neighbours} & \multicolumn{2}{c}{anchor alone} \\
+\multicolumn{2}{l}{Variant} & \multicolumn{2}{c}{\model{}} & \multicolumn{2}{c}{w/o neighbours} & \multicolumn{2}{c}{closed form alone} \\
 \cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8}
 \multicolumn{2}{l}{Metric} & MSE & MAE & MSE & MAE & MSE & MAE \\
 \midrule

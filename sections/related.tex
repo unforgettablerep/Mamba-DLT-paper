@@ -7,8 +7,8 @@ iTransformer~\citep{liu2024itransformer} it attends to the tokens of all variabl
 relates such tokens with a bidirectional Mamba layer instead; SOFTS~\citep{han2024softs} pools all variables into one
 core that every variable reads back, at a cost linear in $C$. In \model{} a variable reads itself, a few neighbours and
 a core. \citet{han2024capacity} make channel-dependent training more robust by predicting the residual from the last
-observation under an $\ell_2$ penalty (PRReg). Our corrections are residuals of a fitted anchor instead, and they are
-shrunk at inference, by lead time, not by a penalty in training. Other forecasters also use
+observation under an $\ell_2$ penalty (PRReg). Our corrections are residuals of a closed-form forecast instead, and
+they are shrunk at inference, by lead time, not by a penalty in training. Other forecasters also use
 Mamba~\citep{gu2023mamba,dao2024mamba2}, along the time axis or across the
 variables~\citep{ahamed2024timemachine,liang2024bimamba,zeng2024cmamba,chen2026dmamba}; in \model{}, a Mamba-2 temporal
 path is an option, off by default (\cref{app:implementation}).

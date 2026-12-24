@@ -1,23 +1,32 @@
-# DLTNet: conference draft v0.8 (the first stage of the runs is in)
+# CloCo: conference draft v0.9 (new names; the first stage of the runs is in)
 
-Draft of **DLTNet: Neighbour Corrections on a Closed-Form Anchor for Multivariate Time Series Forecasting**, in the
-format of ICML. DLTNet is the stand-alone forecaster of the code repository `unforgettablerep/Mamba-DLT` (branch `main`,
-commit b428614); this draft describes its default configuration, the one used on all thirteen datasets. It is the only
-manuscript of this repository.
+Draft of **CloCo: Neighbour Corrections to a Closed-Form Forecaster for Multivariate Time Series**, in the format of
+ICML. CloCo, a **clo**sed-form forecaster with learned **co**rrections, is the stand-alone forecaster of the code
+repository `unforgettablerep/Mamba-DLT` (branch `main`); this draft describes its default configuration, the one used on
+all thirteen datasets. It is the only manuscript of this repository.
 
-v0.8 (24 December 2026) fills in the first stage of the GPU runs, the configuration and four variants of the ablation
-(220 runs, seed 2021):
+v0.9 (24 December 2026) changes two names and no number:
+
+- **The model** was called DLTNet, after the distributed-lag transfer that it no longer has. The new name holds only what
+  is certain, whatever the open runs show about the neighbours.
+- **The closed-form forecaster** was called the anchor. It is the weekly cycle and the ridge map together; its output is
+  the closed-form forecast (`u^cf` in the equations). Narrow tables and legends say *closed form*.
+
+## Results so far
+
+The first stage of the GPU runs, the configuration and four variants of the ablation (220 runs, seed 2021, commit b428614
+of the code, which still has the former names):
 
 - **Main results (Table 1).** The lowest average MSE on six of the thirteen datasets and the lowest MAE on four; mean
-  rank 3.5 by MSE and 3.7 by MAE. Training lowers the validation MSE of the anchor on all 52 settings, by 8.7% on
-  average.
+  rank 3.5 by MSE and 3.7 by MAE. Training lowers the validation MSE of the closed-form forecaster on all 52 settings, by
+  8.7% on average.
 - **Selection.** Random neighbours raise the validation MSE by 0.8% ± 0.4 on the eight datasets with at least 21
   variables and leave the test MSE as it is; the core token alone costs 1.0% ± 0.3 and 0.3% ± 0.4. The draft therefore
   claims no gain from the selection of the neighbours.
-- **Access.** Without the neighbours the validation MSE is 8.0% ± 1.2 higher on these datasets and 1.3% on the other five.
-  This variant also loses the network of the mixer, with most of the trained weights and the phase of the day and the
-  week, so the change is not the worth of the other series alone. The draft says so and leaves that number open until the
-  control is there: a mixer of the same size in which every variable reads itself only (`self_only`).
+- **Access.** Without the neighbours the validation MSE is 8.0% ± 1.2 higher on these datasets and 1.3% on the other
+  five. This variant also loses the network of the mixer, with most of the trained weights and the phase of the day and
+  the week, so the change is not the worth of the other series alone. The draft says so and leaves that number open until
+  the control is there: a mixer of the same size in which every variable reads itself only (`self_only`).
 
 What the second stage has to bring is still blank: grey bars in the tables, red TODOs in the text and an empty panel in
 Figure 3. No number of the version with the lags stands in for it.
@@ -51,7 +60,7 @@ When results have arrived:
 | File | Figure | Source |
 | --- | --- | --- |
 | `figures/architecture.pdf` | 1: the forecast of the model as one pipeline, without the training objective | `figures/src/architecture.tex` (TikZ) |
-| `figures/closed_form.pdf` | 2: the correlations inside the windows, the weekly cycle, the anchor against the published results | `figures/src/closed_form.tex`, written by `tables/src/make_tables.py` |
+| `figures/closed_form.pdf` | 2: the correlations inside the windows, the weekly cycle, the closed-form forecaster against the published results | `figures/src/closed_form.tex`, written by `tables/src/make_tables.py` |
 | `figures/results.pdf` | 3: the variants of the neighbours by dataset (a) and by lead time (b) | `figures/src/results.tex`, written by the script; (a) takes `self_only` as soon as its runs are there, (b) is an empty frame until `leads.tsv` is |
 | `figures/weights.pdf` | 4: the weights by lead time (appendix) | `figures/src/weights.tex` (pgfplots) |
 
@@ -74,9 +83,9 @@ to date from `main`, and edits made there are merged into `main`. The code and t
 - **Blind submission:** `\usepackage{icml2026}` hides the authors. `\usepackage[preprint]{icml2026}` gives the arXiv
   version, `\usepackage[accepted]{icml2026}` the camera-ready version.
 - **Length:** ICML allows 8 pages for the main body (9 in the camera-ready version); the Impact Statement, the
-  references and the appendix do not count. The main body of v0.8 ends on the last line of page 8: what replaces a TODO
-  must not be longer than the TODO. Table 1, Figure 2 and Table 3 are input a little before the text that cites them, so that they float to the
-  pages of that text.
+  references and the appendix do not count. The main body of v0.9 ends on the last line of page 8: what replaces a TODO
+  must not be longer than the TODO. Table 1, Figure 2 and Table 3 are input a little before the text that cites them, so
+  that they float to the pages of that text.
 - **Required parts:** the Impact Statement (unnumbered, before the references) is there. The DLT manuscript under review
   is cited once, in Appendix F, as *Anonymous (2026)*; ICML asks for an anonymised copy of it in the supplementary
   material.
@@ -95,10 +104,10 @@ body ends on page 8, then the Impact Statement, the references and, from page 12
 
 | File | Content |
 | --- | --- |
-| `main.tex` | preamble, title, abstract, Impact Statement; inputs the sections. `\model` holds the name of the method |
+| `main.tex` | preamble, title, abstract, Impact Statement; inputs the sections. `\model` holds the name of the model |
 | `sections/introduction.tex` | an example of a sensor and its neighbours; the two questions, on access to other series and on their selection; the model; contributions; the comparison with published results |
 | `sections/related.tex` | how variables share information; which variables to read; explicit lags; cycles and linear forecasts; objectives and long horizons |
-| `sections/method.tex` | setup; the anchor: weekly cycle with split-half shrinkage (Eq. 1), normalisation (Eq. 2), ridge map (Eq. 3); the neighbours (Eq. 4); the corrections: MLP and neighbour mixer (Eqs. 5–6); lead-time shrinkage (Eq. 7, Proposition 1); objective (Eqs. 8–9); complexity |
+| `sections/method.tex` | setup; the closed-form forecaster: weekly cycle with split-half shrinkage (Eq. 1), normalisation (Eq. 2), ridge map (Eq. 3); the neighbours (Eq. 4); the corrections: MLP and neighbour mixer (Eqs. 5–6); lead-time shrinkage (Eq. 7, Proposition 1); objective (Eqs. 8–9); complexity |
 | `sections/experiments.tex` | setup; main results (Table 1); ablation (Table 2): access, selection, the other parts; analysis (Figures 2 and 3): what the correlations select, the weekly cycle, when the neighbours help, the corrections and their shrinkage, cost (Table 3), robustness and sensitivity |
 | `sections/conclusion.tex` | conclusion and limitations |
 | `sections/appendix.tex` | A datasets (Table 4), the data rules, and what is known before training (Table 5); B derivations (ridge weights, Lemma 1 on the split-half share, proof of Proposition 1, Figure 4); C implementation (Table 6, Algorithm 1); D sources of the baseline results (Table 7); E selection protocol: where test errors entered, the decisions of the configuration, the rule for the neighbours, the shrinkage constant (Table 8) and the options of the variants (Table 9); F explicit lags (Table 10); G reproducibility; H full results (Tables 11 and 12); I further experiments: the ablation by dataset, the error by lead time, attention, sensitivity, robustness and cost (Tables 13 to 18) |
@@ -109,12 +118,12 @@ body ends on page 8, then the Impact Statement, the references and, from page 12
 
 ## What the paper claims and what it cites
 
-- **Claimed:** the closed-form anchor (a weekly cycle shrunk towards the daily cycle by split-half reliability, a ridge
-  map fitted under the window normalisation), on which the corrections start at zero; the selection of the neighbours on
-  what the mixer reads, with one set of neighbours for the attention and for the loss, and an ablation that tells the
-  access to other series from their selection; the lead-time shrinkage. The evaluation with one configuration on all
-  datasets is a protocol, not a method. The selection is claimed as a rule, not as a gain: random neighbours do about as
-  well.
+- **Claimed:** the closed-form forecaster (a weekly cycle shrunk towards the daily cycle by split-half reliability, a
+  ridge map fitted under the window normalisation), to which the corrections add, starting at zero; the selection of the
+  neighbours on what the mixer reads, with one set of neighbours for the attention and for the loss, and an ablation that
+  tells the access to other series from their selection; the lead-time shrinkage. The evaluation with one configuration
+  on all datasets is a protocol, not a method. The selection is claimed as a rule, not as a gain: random neighbours do
+  about as well.
 - **Cited, not claimed:** the core token (SOFTS), the periodic queries (TQNet), the residual cycle forecasting
   (CycleNet), the penalty on the differences between the errors of variables (CvLoss), the frequency error (FreDF),
   correlations as a channel mask (Lee et al.), and the distributed-lag kernels of the version with the lags (the DLT
@@ -129,13 +138,16 @@ runs of `main.tsv`.
 | File | Content | Source |
 | --- | --- | --- |
 | `v6/main.tsv`, `v6/ablation.tsv` | the runs of the model, label `v6`, and of its variants, seed 2021 | `results/v6/` in `results.zip` of the code repository (commit 6b9b0f1); the model is that of commit b428614 |
-| `anchor.tsv` | the anchor alone: validation MSE under the daily, the weekly and the shrunk weekly cycle, and the test errors with the last | `python scripts/cycle_check.py --dataset all --horizons all --out anchor.tsv` in the code repository |
-| `anchor_weather_as_is.tsv` | the same on Weather without the two data rules | the same with `--dataset Weather --fill_sentinel 0 --clock_phase 0` |
+| `closed_form.tsv` | the closed-form forecaster alone: validation MSE under the daily, the weekly and the shrunk weekly cycle, and the test errors with the last | `python scripts/cycle_check.py --dataset all --horizons all --out closed_form.tsv` in the code repository |
+| `closed_form_weather_as_is.tsv` | the same on Weather without the two data rules | the same with `--dataset Weather --fill_sentinel 0 --clock_phase 0` |
 | `neighbours.tsv` | the correlations of the neighbours, the copies among them and the weekly shares of every dataset | `python scripts/neighbour_check.py --out neighbours.tsv` in the code repository |
 | `reported.py` | the results that the baselines' papers report, with their sources | `REPORTED` of `scripts/compare_latest.py` of the code repository |
 | `earlier/results_gpu_v4.tsv`, `earlier/results_gpu_v5.tsv` | the runs of the version with the lags (`v4`) and of its ablation (`abl_<letter>`): Table 10 and the decisions of Appendix E | copies of the files of the code repository |
 | `earlier/leads.tsv` | their errors by lead time (Appendix F) | `results.zip` of the code repository (commit faf884a) |
 | `earlier/results_gpu_v3.tsv`, `earlier/results_gpu_v3b.tsv` | two GPU runs of an earlier configuration: the variation between runs | copies of the files of the code repository |
+
+The files of the runs keep the names of their time: the column `anchor_val_mse`, the option `dn_anchor` and the labels
+`no_anchor` and `trained_anchor` belong to the closed-form forecaster. The script reads them under the present names.
 
 The other numbers are configuration values (`T = 96`, `k = min(8, C - 1)`, `kappa = 15`, the loss weights, the training
 schedule), dataset statistics (the table of the README of the code repository), the venues and table numbers of the
@@ -150,14 +162,17 @@ trained models, from their paper.
 
 1. **The second stage of the runs**, and with it the TODOs, the grey cells and Figure 3b. `self_only` decides the first
    question of the paper.
-2. **The name.** *DLT* stood for distributed-lag transfer, which the model no longer has. The draft keeps the name and
-   does not spell it out. To rename the method, change `\model` in `main.tex`; the figures do not show it.
+2. **The name.** A web search on 24 December 2026 found no forecasting model called CloCo; search again before the
+   submission. Another name takes two changes: `\model` in `main.tex`, and the sentence of `sections/introduction.tex`
+   that spells the name out in bold letters. The figures do not show it.
 3. **An anonymous link to the code** (Appendix G says that it will be released), and an anonymised copy of the DLT
    manuscript in the supplementary material (its entry in the references says that it is there).
 4. **The style files of ICML 2027**, once they are published.
 
 ## Earlier versions
 
+- **v0.8** (24 December 2026, commit c804b4b) filled in the first stage of the GPU runs. Up to this version the model is
+  called DLTNet and its closed-form forecaster the anchor.
 - **v0.7** (24 December 2026, commit 354f5c7) describes the model without the lags, which its ablation did not support,
   with new figures as PDF files and every cell that needs a run left blank. Appendix F gives the ablation that spoke
   against the lags.

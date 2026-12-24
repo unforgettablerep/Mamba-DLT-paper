@@ -30,10 +30,12 @@ which relations to keep~\citep{hu2025timefilter,qiu2025duet}.
 Comparing any of these models with a channel-independent baseline changes the access to other series, their selection
 and usually the size of the network at once, leaving the contribution of each unclear.
 
-To separate these effects, we introduce \model{} (\cref{fig:arch}).
-We first fit a seasonal cycle for each variable and a shared ridge regression on the normalised residuals.
-Together they form a fixed forecast, which we call the \emph{anchor}.
-A shared multilayer perceptron corrects the anchor using only the target's own history.
+% the bold letters spell the name of the model: they change with it
+To separate these effects, we introduce \model{}, a \textbf{clo}sed-form forecaster with learned \textbf{co}rrections
+(\cref{fig:arch}).
+The closed-form forecaster is a seasonal cycle for each variable and a shared ridge regression on the normalised
+residuals. We fit it first, and it stays fixed.
+A shared multilayer perceptron corrects its forecast using only the target's own history.
 A second correction, the \emph{neighbour mixer}, reads other series.
 In a sparse attention, it combines the target's history with those of $k$ neighbours and a core token pooled across all
 variables.
@@ -46,24 +48,24 @@ The variants of our ablation change one thing at a time in the same network. Wit
 token alone, the selection changes and the access to other series stays; with a mixer that reads only the target's own
 history, the access goes.
 
-We evaluate one configuration on 13 datasets at four horizons each, with one run per setting. The anchor has no trained
-weight, yet its test MSE is lower than the published results of iTransformer on nine of the 13 datasets and of PatchTST
-on ten (\cref{sec:main-results}). Training the corrections lowers its validation MSE on all 52 settings, by 8.7\% on
-average. Without the mixer and the loss on pairs, the validation MSE of the trained model is 8.0\% higher on the eight
-datasets with at least 21 variables, and 1.3\% higher on the other five. \todo{The share of it that is access.} The
-selection matters little: on the eight datasets, random neighbours raise the validation MSE by 0.8\% and the core token
-alone by 1.0\%, and neither changes the test MSE measurably (\cref{sec:ablation}).
+We evaluate one configuration on 13 datasets at four horizons each, with one run per setting. The closed-form forecaster
+has no trained weight, yet its test MSE is lower than the published results of iTransformer on nine of the 13 datasets
+and of PatchTST on ten (\cref{sec:main-results}). Training the corrections lowers its validation MSE on all 52 settings,
+by 8.7\% on average. Without the mixer and the loss on pairs, the validation MSE of the trained model is 8.0\% higher on
+the eight datasets with at least 21 variables, and 1.3\% higher on the other five. \todo{The share of it that is
+access.} The selection matters little: on the eight datasets, random neighbours raise the validation MSE by 0.8\% and
+the core token alone by 1.0\%, and neither changes the test MSE measurably (\cref{sec:ablation}).
 
 Our contributions are as follows.
 \begin{itemize}
-  \item Our closed-form anchor weights weekly deviations from the daily cycle by their reproducibility across odd and
-  even training weeks (\cref{sec:anchor}). Against a daily cycle, this lowers its validation MSE by 19 to 44\% on six
-  datasets and changes it by less than 2\% on the other seven. All corrections start at zero.
+  \item Our closed-form forecaster weights weekly deviations from the daily cycle by their reproducibility across odd
+  and even training weeks (\cref{sec:closed-form}). Against a daily cycle, this lowers its validation MSE by 19 to 44\%
+  on six datasets and changes it by less than 2\% on the other seven. All corrections start at zero.
   \item We select neighbours on what the model reads, the normalised windows without their cycle, and use one set of
   neighbours for the attention and for the loss (\cref{sec:neighbours,sec:corrections,sec:objective}). Our ablation
   separates the access to other series from their selection, and finds that the selection matters little
   (\cref{sec:ablation}).
-  \item At inference, we shrink corrections towards the anchor as lead time increases (\cref{sec:shrinkage}). The
+  \item At inference, we shrink the corrections as the lead time increases (\cref{sec:shrinkage}). The
   weight uses the number of non-overlapping training spans and one shared constant. Under the Gaussian assumptions of
   \cref{prop:shrink}, the weighted correction is a posterior mean.
 \end{itemize}

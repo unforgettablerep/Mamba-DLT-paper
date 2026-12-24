@@ -35,16 +35,16 @@ Adam~\citep{kingma2015adam} at a learning rate of $3 \times 10^{-3}$, halved aft
 batch of 32. Training stops after 3 epochs without a lower validation MSE, or after 20, and the checkpoint with the
 lowest validation MSE is tested. All runs use one seed (2021). One configuration (\cref{tab:hyper}) serves all 52
 settings: the only quantities that differ between datasets are computed from the training split, namely the cycle (from
-the sampling interval and the training values), the neighbours, the anchor map and the shrinkage weights, and $k =
-\min(8, C - 1)$. The first versions of the model were judged by their test errors; since the anchor was introduced,
-design decisions compare the mean relative change of the validation MSE over the settings. The test periods are
-therefore development data rather than an untouched hold-out (\cref{app:selection}). Training all 52 settings took 2.7
-hours on one NVIDIA GeForce RTX 4090, validation included.
+the sampling interval and the training values), the neighbours, the ridge map and the shrinkage weights, and $k =
+\min(8, C - 1)$. The first versions of the model were judged by their test errors; since the closed-form forecaster was
+introduced, design decisions compare the mean relative change of the validation MSE over the settings. The test periods
+are therefore development data rather than an untouched hold-out (\cref{app:selection}). Training all 52 settings took
+2.7 hours on one NVIDIA GeForce RTX 4090, validation included.
 
 \subsection{Main results}
 \label{sec:main-results}
 
-\paragraph{The anchor alone.} The anchor has no trained weight, so its errors are known before training
+\paragraph{The closed-form forecaster alone.} It has no trained weight, so its errors are known before training
 (\cref{fig:closed}c; \cref{tab:datastats}). With one closed form for all datasets, it has the lowest MSE and MAE on
 Exchange and is second in both on PEMS08, behind OLinear. Its MSE is lower than the published one of DLinear on twelve
 datasets, of PatchTST on ten and of iTransformer on nine. It is 20 to 39\% above the lowest published MSE on Traffic,
@@ -56,23 +56,24 @@ among the models that report it: twelve on eight datasets, eleven on PEMS and si
 Exchange, PEMS04, PEMS07 and PEMS08, and the lowest MAE on the last four. Its mean rank is 3.5 by MSE and 3.7 by MAE. Its
 MSE is lower than the published one of iTransformer on twelve datasets and of PatchTST and DLinear on all thirteen. It is
 11 to 13\% above the lowest one on PEMS03, Weather, ETTh2 and Solar, and 5.8\% above it on Traffic. Training lowers the
-test MSE of the anchor by 8.7\% on average, but raises it by 0.8\% on ETTh2. Besides the unequal conditions
-(\cref{sec:setup}), two caveats hold. The numbers of \model{} come from one run, and two GPU runs of an earlier
-configuration with the same seed differ in test MSE by 0.4\% per setting at the median, 2.0\% on average and 24\% at
-most, on Exchange at 720 steps. On Weather the baselines, as far as we know, trained with the missing values in place;
-the two data rules hardly change the test MSE of the anchor there, 0.292 instead of 0.294, but they lowered that of an
-earlier version of \model{} from 0.254 to 0.244.
+test MSE of the closed-form forecaster by 8.7\% on average, but raises it by 0.8\% on ETTh2. Besides the unequal
+conditions (\cref{sec:setup}), two caveats hold. The numbers of \model{} come from one run, and two GPU runs of an
+earlier configuration with the same seed differ in test MSE by 0.4\% per setting at the median, 2.0\% on average and
+24\% at most, on Exchange at 720 steps. On Weather the baselines, as far as we know, trained with the missing values in
+place; the two data rules hardly change the test MSE of the closed-form forecaster there, 0.292 instead of 0.294, but
+they lowered that of an earlier version of \model{} from 0.254 to 0.244.
 
 % Figure 2 is placed here, before the ablation, so that it floats to the top of the page after the main results
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/closed_form}
-  \caption{What the closed form gives before any training, and the trained model beside it. (a) The correlation
+  \caption{What is known before any training, and the trained model beside it. (a) The correlation
   $|\rho_{ij}|$ inside the windows (\cref{eq:corr}) with the closest and with the $k$-th neighbour, and the mean over
-  all other variables. (b) The validation MSE of the anchor with the plain week ($b_i = 1$) and with the shrunk week of
-  \cref{eq:cycle}, against that with the daily cycle ($b_i = 0$); the mean over the four horizons, negative: better. (c)
-  The test MSE of the anchor, of the trained \model{} and of the published models of \cref{tab:main}, averaged over the
-  horizons, against the lowest published one; thirteen published results lie more than 60\% above it and are not drawn.}
+  all other variables. (b) The validation MSE of the closed-form forecaster with the plain week ($b_i = 1$) and with the
+  shrunk week of \cref{eq:cycle}, against that with the daily cycle ($b_i = 0$); the mean over the four horizons,
+  negative: better. (c) The test MSE of the closed-form forecaster, of the trained \model{} and of the published models
+  of \cref{tab:main}, averaged over the horizons, against the lowest published one; thirteen published results lie more
+  than 60\% above it and are not drawn.}
   \label{fig:closed}
 \end{figure*}
 
@@ -86,13 +87,13 @@ validation MSE decides, as in the selection of the configuration (\cref{app:sele
 datasets as the independent units, since the horizons of a dataset share their data.
 
 \paragraph{Access to other series.} Without the neighbours, no variable reads another one: the mixer goes with its core
-token, and the pair loss as well. What remains, the anchor and the MLP, is channel-independent. Its validation MSE is
-$5.4 \pm 1.2$\% higher than that of \model{}, and its test MSE $6.1 \pm 1.4$\%. The eight datasets with at least 21
-variables carry the change: 8.0\% on validation and 9.2\% on test, with a rise on every one of them, against 1.3 and
-1.2\% on ETT and Exchange. This is not the worth of access alone, for the variant is also a smaller network: the mixer
-holds most of the trained weights, and of the two corrections it alone knows the phase of the week. The control is a
-mixer of the same size in which every variable reads itself only. \todo{What access is worth against this control; the
-shares of the network and of the pair loss.}
+token, and the pair loss as well. What remains, the closed-form forecaster and the MLP, is channel-independent. Its
+validation MSE is $5.4 \pm 1.2$\% higher than that of \model{}, and its test MSE $6.1 \pm 1.4$\%. The eight datasets
+with at least 21 variables carry the change: 8.0\% on validation and 9.2\% on test, with a rise on every one of them,
+against 1.3 and 1.2\% on ETT and Exchange. This is not the worth of access alone, for the variant is also a smaller
+network: the mixer holds most of the trained weights, and of the two corrections it alone knows the phase of the week.
+The control is a mixer of the same size in which every variable reads itself only. \todo{What access is worth against
+this control; the shares of the network and of the pair loss.}
 
 \paragraph{Selection.} The other variants of the upper half keep the access and change what is read. Only the eight
 datasets with at least 21 variables can tell them apart: on ETT and Exchange every other variable is a neighbour. With
@@ -104,9 +105,10 @@ measure on test. It matters most on PEMS07 and PEMS08, where random neighbours c
 \todo{Attention over all variables; selected and random neighbours without the core token, which hands every variable a
 summary of all others.}
 
-\paragraph{Anchor, shrinkage and loss.} The lower half of \cref{tab:ablation} tests the other parts of the model. The
-anchor alone has a 9.9\% higher validation MSE than the trained model. \todo{Its closed form replaced by training from
-the initial values, the anchor trained along; the daily cycle and no cycle; no shrinkage; the MSE instead of $\Lcal_F$.}
+\paragraph{Closed form, shrinkage and loss.} The lower half of \cref{tab:ablation} tests the other parts of the model.
+The closed-form forecaster alone has a 9.9\% higher validation MSE than the trained model. \todo{Cycle and linear map
+trained from their initial values, or from the closed form; the daily cycle and no cycle; no shrinkage; the MSE instead
+of $\Lcal_F$.}
 
 \subsection{Analysis}
 \label{sec:analysis}
@@ -123,8 +125,8 @@ same series, and 6 to 47\% of the neighbours there are copies of the variable or
 
 \paragraph{The weekly cycle.} The weekly shares $b_i$ of \cref{eq:cycle} are near 1 on ECL, Traffic and PEMS (medians
 0.87 to 0.99), about one half on ETT and 0 on Weather, Solar and Exchange. On the first group the shrunk week lowers the
-validation MSE of the anchor by 19 to 44\% against the daily cycle; elsewhere it changes it by less than 2\%
-(\cref{fig:closed}b). The plain week is almost as good on the first group, but it costs 4.0\% on ETTm2 and 4.5\% on
+validation MSE of the closed-form forecaster by 19 to 44\% against the daily cycle; elsewhere it changes it by less than
+2\% (\cref{fig:closed}b). The plain week is almost as good on the first group, but it costs 4.0\% on ETTm2 and 4.5\% on
 Weather, where the shrinkage leaves 1.6 and 0.7\%.
 
 % Figure 3 is drawn from the runs by tables/src/make_tables.py; panel (b) waits for the errors by lead time
@@ -146,9 +148,9 @@ example of \cref{sec:intro}, it should last. The change without them lasts: on t
 the two shorter horizons, and 8.9 and 9.2\% at the longer ones. \todo{Whether the worth of access lasts too
 (\cref{fig:results}b, \cref{tab:leads}); the attention on the neighbours and on the core token (\cref{tab:attention}).}
 
-\paragraph{The corrections and their shrinkage.} Training lowers the validation MSE of the anchor on all 52 settings, by
-8.7\% on average: most on Solar (17.5\%) and PEMS07 (17.1\%), least on ETTh1 (1.4\%) and ETTh2 (2.0\%). The test MSE is
-lower than that of the anchor on 47 settings. \todo{The curve of $\kappa$ (\cref{tab:kappa}).}
+\paragraph{The corrections and their shrinkage.} Training lowers the validation MSE of the closed-form forecaster on all
+52 settings, by 8.7\% on average: most on Solar (17.5\%) and PEMS07 (17.1\%), least on ETTh1 (1.4\%) and ETTh2 (2.0\%).
+It lowers the test MSE on 47 settings. \todo{The curve of $\kappa$ (\cref{tab:kappa}).}
 
 \paragraph{Cost.} On PEMS07 a window needs 8{,}830 attention scores per block and head where attention over all
 variables needs 779{,}689. The variables share every learned part, so \model{} trains 0.88 to 1.24 million parameters

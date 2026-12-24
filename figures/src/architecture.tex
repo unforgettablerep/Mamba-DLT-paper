@@ -1,12 +1,12 @@
 % Figure 1: the forecast of the model as one pipeline, at the text width (6.75 in = 17.1 cm), with text of 6 to 7 pt; it
 % is included at its natural size. figures/src/build.sh writes figures/architecture.pdf from it. The training objective is
 % not drawn.
-% The window of every variable has its cycle taken out and is normalised. The ridge anchor forecasts it; an MLP of the
-% variable's own window and the neighbour mixer correct that forecast. The two corrections are summed, weighted by lead
-% time at inference, and added to the anchor's forecast, which is mapped back: the order of forecast() in the code. The
-% neighbours are chosen once, on the training split.
-% Fills: grey with a snowflake, closed form and not trained; blue and orange with a flame, learned, with the output at
-% zero at the start (blue: per variable; orange: across variables). Dashed outline: at inference only. The curves and bars
+% The window of every variable has its cycle taken out and is normalised. The closed-form forecaster, a ridge map,
+% forecasts it; an MLP of the variable's own window and the neighbour mixer correct that forecast. The two corrections are
+% summed, weighted by lead time at inference, and added to the closed-form forecast; the sum is mapped back: the order of
+% forecast() in the code. The neighbours are chosen once, on the training split.
+% Fills: grey with a snowflake, computed and not trained; blue and orange with a flame, learned, with the output at zero
+% at the start (blue: per variable; orange: across variables). Dashed outline: at inference only. The curves and bars
 % are schematic, except w(h), drawn for ETTh1: N = 8640 training steps and kappa = 15 give w(h) = n_h / (n_h + kappa) =
 % 1 / (1 + h / 576).
 \documentclass[border=1pt]{standalone}
@@ -84,7 +84,7 @@
   \node[small, inner sep=0.5pt] at (0.21, 0.0) {$x_j$};
   \node[small, inner sep=0.5pt] at (0.21, -0.33) {$x_i$};
 
-  % ---------------------------------------------------------------- weekly cycle, closed form
+  % ---------------------------------------------------------------- weekly cycle
   \node[fixed, minimum width=14.5mm, minimum height=8mm] (cyc) at (2.1, 1.38) {};
   \archBadge{cyc.north east}{archGreyD}{snow}
   \node[anchor=north, inner sep=0pt] at (2.1, 1.72) {weekly cycle};
@@ -100,7 +100,7 @@
   \draw[flow] (in.east) -- (nrm.west);
   \draw[flow] (cyc.south) -- node[right, small, inner sep=1pt] {$s^{\mathrm{win}}$} (nrm.north);
 
-  % ---------------------------------------------------------------- the choice of the neighbours, closed form
+  % ---------------------------------------------------------------- the choice of the neighbours
   \node[fixed, minimum width=28mm, minimum height=28.5mm, anchor=north west] (nb) at (0, -1.1) {};
   \archBadge{nb.north east}{archGreyD}{snow}
   \node[anchor=north west, inner sep=0pt] at (0.1, -1.18) {neighbours, chosen once};
@@ -130,16 +130,16 @@
   \end{scope}
   \node[small, anchor=north west, inner sep=0pt] at (0.1, -3.68) {$\N(i)$: the $k$ largest $|\rho_{ij}|$};
 
-  % ---------------------------------------------------------------- the anchor and the MLP
+  % ---------------------------------------------------------------- the closed-form forecaster and the MLP
   \coordinate (fork) at (3.08, 0);
-  \node[fixed, minimum width=71mm, minimum height=4.6mm, anchor=west] (anc) at (3.3, 0.72)
-    {ridge anchor\quad $u_i^{\mathrm{anc}} = A \xt_i + b$};
+  \node[fixed, minimum width=71mm, minimum height=4.6mm, anchor=west] (cf) at (3.3, 0.72)
+    {closed-form forecaster\quad $u_i^{\mathrm{cf}} = A \xt_i + b$};
   \node[perv, minimum width=71mm, minimum height=4.6mm, anchor=west] (mlp) at (3.3, 0)
     {MLP of the variable's own window\quad $\mathrm{MLP}(\xt_i)$};
-  \archBadge{anc.north east}{archGreyD}{snow}
+  \archBadge{cf.north east}{archGreyD}{snow}
   \archBadge{mlp.north east}{archBlueD}{flame}
   \draw[flow] (nrm.east) -- (mlp.west);
-  \draw[flow] (fork) |- (anc.west);
+  \draw[flow] (fork) |- (cf.west);
   \fill[archInk] (fork) circle (0.65pt);
   \node[above, inner sep=1.2pt] at ($(nrm.east)!0.46!(fork)$) {$\xt$};
 
@@ -215,7 +215,7 @@
   \end{scope}
   \draw[flow] (2.8, -2.45) -- (3.3, -2.45);
 
-  % ---------------------------------------------------------------- the corrections, shrunk by lead time, and the anchor
+  % ---------------------------------------------------------------- the corrections, shrunk by lead time, and the closed-form forecast
   \node[sum] (s1) at (10.85, 0) {};
   \draw[flow] (mlp.east) -- (s1.west);
   \draw[flow] (b5.east) -| node[pos=0.92, right, small, inner sep=1.5pt] {$M_i$} (s1.south);
@@ -225,7 +225,7 @@
   \draw[flow] (s1.east) -- (shr.west |- s1);
   \node[sum] (s2) at (13.75, 0) {};
   \draw[flow] (shr.east |- s2) -- (s2.west);
-  \draw[flow] (anc.east) -| node[pos=0.25, above, inner sep=1.5pt] {$u^{\mathrm{anc}}$} (s2.north);
+  \draw[flow] (cf.east) -| node[pos=0.25, above, inner sep=1.5pt] {$u^{\mathrm{cf}}$} (s2.north);
 
   % ---------------------------------------------------------------- map back, forecast
   \node[fixed, minimum width=12.5mm, minimum height=12mm] (dn) at (14.98, 0)
@@ -267,7 +267,7 @@
   \begin{scope}[shift={(14.42, -1.62)}, every node/.append style={small}]
     \node[fixed, minimum width=4.6mm, minimum height=2.8mm] (g1) at (0.23, 0) {};
     \pic at (g1) {snow};
-    \node[anchor=west, inner sep=1.5pt] at (0.5, 0) {closed form, not trained};
+    \node[anchor=west, inner sep=1.5pt] at (0.5, 0) {computed, not trained};
     \node[perv, minimum width=4.6mm, minimum height=2.8mm] (g2) at (0.23, -0.44) {};
     \pic at (g2) {flame};
     \node[anchor=west, inner sep=1.5pt] at (0.5, -0.44) {learned, per variable};

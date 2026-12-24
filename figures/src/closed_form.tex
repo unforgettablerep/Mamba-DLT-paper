@@ -1,4 +1,4 @@
-% Figure 2, from neighbours.tsv, anchor.tsv and reported.py, written by tables/src/make_tables.py; figures/src/build.sh makes the PDF file of it.
+% Figure 2, from neighbours.tsv, closed_form.tsv and reported.py, written by tables/src/make_tables.py; figures/src/build.sh makes the PDF file of it.
 \documentclass[border=1pt]{standalone}
 \input{preamble}
 \definecolor{seriesone}{HTML}{257DE0}
@@ -10,15 +10,15 @@
 \definecolor{ink}{HTML}{444444}
 \definecolor{grid}{HTML}{E7E7E7}
 \definecolor{axis}{HTML}{C2C2C2}
-\pgfplotsset{dltaxes/.style={scale only axis, tick label style={font=\scriptsize, color=ink}, label style={font=\scriptsize, color=ink},
+\pgfplotsset{plotaxes/.style={scale only axis, tick label style={font=\scriptsize, color=ink}, label style={font=\scriptsize, color=ink},
   title style={font=\footnotesize, yshift=-2pt}, axis line style={axis}, tick style={draw=none}, major grid style={draw=grid, line width=0.4pt},
   axis x line*=bottom, axis y line*=left, y axis line style={draw=none}, legend cell align=left,
   legend style={at={(0.5,-0.19)}, anchor=north, font=\scriptsize, draw=none, fill=none, text=ink, column sep=2pt, inner sep=0pt}},
-  dltpanel/.style={dltaxes, y dir=reverse, xmajorgrids, symbolic y coords={ETTh1,ETTh2,ETTm1,ETTm2,Weather,ECL,Traffic,Exchange,Solar,PEMS03,PEMS04,PEMS07,PEMS08},
+  plotpanel/.style={plotaxes, y dir=reverse, xmajorgrids, symbolic y coords={ETTh1,ETTh2,ETTm1,ETTm2,Weather,ECL,Traffic,Exchange,Solar,PEMS03,PEMS04,PEMS07,PEMS08},
   ytick={ETTh1,ETTh2,ETTm1,ETTm2,Weather,ECL,Traffic,Exchange,Solar,PEMS03,PEMS04,PEMS07,PEMS08}, enlarge y limits=0.05}}
 \begin{document}
 \begin{tikzpicture}
-\begin{axis}[dltpanel, name=pa, width=4.86cm, height=4.6cm, xmin=0, xmax=1, xtick={0,0.2,...,1}, xlabel={\strut$|\rho_{ij}|$, mean over the variables $i$},
+\begin{axis}[plotpanel, name=pa, width=4.86cm, height=4.6cm, xmin=0, xmax=1, xtick={0,0.2,...,1}, xlabel={\strut$|\rho_{ij}|$, mean over the variables $i$},
   title={(a) Correlation inside the windows}, legend columns=3]
   \draw[pale, line width=1.6pt] (axis cs:0.020,ETTh1) -- (axis cs:0.754,ETTh1);
   \draw[pale, line width=1.6pt] (axis cs:0.018,ETTh2) -- (axis cs:0.614,ETTh2);
@@ -38,21 +38,21 @@
   \addplot[only marks, mark=diamond*, mark size=2.1pt, mark options={fill=muted, draw=white, line width=0.35pt}] coordinates {(0.222,ETTh1) (0.285,ETTh2) (0.224,ETTm1) (0.258,ETTm2) (0.303,Weather) (0.157,ECL) (0.223,Traffic) (0.311,Exchange) (0.204,Solar) (0.070,PEMS03) (0.109,PEMS04) (0.068,PEMS07) (0.113,PEMS08)};
   \legend{closest,$k$-th,all others}
 \end{axis}
-\begin{axis}[dltpanel, name=pb, at={(pa.east)}, anchor=west, xshift=0.55cm, yticklabels={}, width=4.86cm, height=4.6cm, xmin=-46, xmax=8, xtick={-40,-20,0},
-  xlabel={\strut validation MSE against the daily cycle (\%)}, title={(b) Weekly cycle of the anchor}, legend columns=2]
+\begin{axis}[plotpanel, name=pb, at={(pa.east)}, anchor=west, xshift=0.55cm, yticklabels={}, width=4.86cm, height=4.6cm, xmin=-46, xmax=8, xtick={-40,-20,0},
+  xlabel={\strut validation MSE against the daily cycle (\%)}, title={(b) Weekly cycle}, legend columns=2]
   \draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});
   \addplot[only marks, mark=square*, mark size=1.6pt, mark options={fill=seriestwo, draw=white, line width=0.35pt}] coordinates {(-0.025,ETTh1) (1.969,ETTh2) (0.326,ETTm1) (4.019,ETTm2) (4.520,Weather) (-23.251,ECL) (-19.141,Traffic) (0.004,Exchange) (1.512,Solar) (-42.843,PEMS03) (-30.025,PEMS04) (-29.469,PEMS07) (-17.464,PEMS08)};
   \addplot[only marks, mark=*, mark size=1.7pt, mark options={fill=seriesone, draw=white, line width=0.35pt}] coordinates {(-0.203,ETTh1) (0.761,ETTh2) (-0.139,ETTm1) (1.631,ETTm2) (0.676,Weather) (-23.306,ECL) (-19.122,Traffic) (-0.000,Exchange) (0.010,Solar) (-43.690,PEMS03) (-31.670,PEMS04) (-30.728,PEMS07) (-18.637,PEMS08)};
   \legend{week,shrunk week}
 \end{axis}
-\begin{axis}[dltpanel, name=pc, at={(pb.east)}, anchor=west, xshift=0.55cm, yticklabels={}, width=4.86cm, height=4.6cm,
+\begin{axis}[plotpanel, name=pc, at={(pb.east)}, anchor=west, xshift=0.55cm, yticklabels={}, width=4.86cm, height=4.6cm,
   xmin=-8, xmax=62, xtick={0,20,...,60},
   xlabel={\strut test MSE against the lowest published (\%)}, title={(c) Against the published results}, legend columns=3]
   \draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});
   \addplot[only marks, mark=|, mark size=2.1pt, mark options={draw=muted, line width=0.7pt}] coordinates {(4.77,ETTh1) (1.19,ETTh1) (0.24,ETTh1) (5.25,ETTh1) (0.00,ETTh1) (9.07,ETTh1) (7.16,ETTh1) (8.35,ETTh1) (8.59,ETTh1) (11.93,ETTh1) (8.83,ETTh1) (9.73,ETTh2) (8.26,ETTh2) (7.37,ETTh2) (11.50,ETTh2) (0.00,ETTh2) (14.45,ETTh2) (10.03,ETTh2) (12.98,ETTh2) (12.39,ETTh2) (14.16,ETTh2) (0.00,ETTm1) (1.91,ETTm1) (2.72,ETTm1) (2.72,ETTm1) (0.54,ETTm1) (3.27,ETTm1) (7.08,ETTm1) (10.90,ETTm1) (8.45,ETTm1) (5.45,ETTm1) (9.81,ETTm1) (0.75,ETTm2) (1.50,ETTm2) (2.26,ETTm2) (4.14,ETTm2) (1.13,ETTm2) (0.00,ETTm2) (7.89,ETTm2) (8.27,ETTm2) (8.27,ETTm2) (5.64,ETTm2) (31.58,ETTm2) (5.75,Weather) (4.87,Weather) (5.75,Weather) (7.08,Weather) (0.00,Weather) (7.52,Weather) (12.83,Weather) (14.16,Weather) (11.06,Weather) (14.60,Weather) (17.26,Weather) (5.06,ECL) (0.63,ECL) (0.00,ECL) (3.80,ECL) (4.43,ECL) (6.33,ECL) (10.13,ECL) (12.66,ECL) (7.59,ECL) (29.75,ECL) (34.18,ECL) (15.48,Traffic) (10.81,Traffic) (0.00,Traffic) (9.34,Traffic) (2.21,Traffic) (15.97,Traffic) (0.49,Traffic) (5.16,Traffic) (1.72,Traffic) (18.18,Traffic) (53.56,Traffic) (0.28,Exchange) (0.85,Exchange) (1.69,Exchange) (3.67,Exchange) (0.00,Exchange) (0.00,Solar) (10.82,Solar) (14.95,Solar) (2.06,Solar) (4.64,Solar) (8.25,Solar) (18.04,Solar) (20.10,Solar) (23.71,Solar) (39.18,Solar) (0.00,PEMS03) (9.20,PEMS03) (11.49,PEMS03) (35.63,PEMS03) (19.54,PEMS03) (29.89,PEMS03) (40.23,PEMS03) (0.00,PEMS04) (4.60,PEMS04) (4.60,PEMS04) (56.32,PEMS04) (36.78,PEMS04) (17.24,PEMS04) (27.59,PEMS04) (18.39,PEMS04) (1.33,PEMS07) (2.67,PEMS07) (0.00,PEMS07) (50.67,PEMS07) (14.67,PEMS07) (34.67,PEMS07) (18.67,PEMS07) (25.66,PEMS08) (0.00,PEMS08) (25.66,PEMS08) (32.74,PEMS08) (22.12,PEMS08) (32.74,PEMS08) (30.97,PEMS08)};
   \addplot[only marks, mark=*, mark size=1.7pt, mark options={fill=seriesone, draw=white, line width=0.35pt}] coordinates {(2.221,ETTh1) (10.579,ETTh2) (6.630,ETTm1) (4.899,ETTm2) (29.311,Weather) (7.552,ECL) (19.967,Traffic) (-0.257,Exchange) (28.084,Solar) (39.246,PEMS03) (8.883,PEMS04) (6.564,PEMS07) (15.423,PEMS08)};
   \addplot[only marks, mark=triangle*, mark size=2.1pt, mark options={fill=seriesfour, draw=white, line width=0.35pt}] coordinates {(1.502,ETTh1) (11.485,ETTh2) (-1.199,ETTm1) (2.629,ETTm2) (11.641,Weather) (-0.610,ECL) (5.759,Traffic) (-1.343,Exchange) (10.704,Solar) (12.964,PEMS03) (-2.453,PEMS04) (-4.667,PEMS07) (-3.116,PEMS08)};
-  \legend{published,anchor,trained}
+  \legend{published,closed form,trained}
 \end{axis}
 \end{tikzpicture}
 \end{document}

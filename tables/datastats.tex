@@ -1,19 +1,18 @@
-% what is known before training, by dataset, written by tables/src/make_tables.py from neighbours.tsv and anchor.tsv.
+% what is known before training, by dataset, written by tables/src/make_tables.py from neighbours.tsv and closed_form.tsv.
 \begin{table}[!ht]
 \caption{What is known before training, by dataset. $|\rho_{ij}|$ of \cref{eq:corr}, the mean over the variables $i$: with the closest
 neighbour, the $k$-th, all $k$ neighbours and all other variables. Copies: share of the neighbours that hold the same series
 as the variable or as a closer neighbour. $b_i$: median (quartiles) over the variables of the weekly share of
-\cref{eq:cycle}. Anchor vs.\ day: mean relative change of the validation MSE of the anchor over the four horizons (\%)
-with the plain and with the shrunk weekly cycle against the daily one. Anchor alone: its test errors, averaged over the four
-horizons.}
+\cref{eq:cycle}. Closed-form forecaster alone: the mean relative change of its validation MSE over the four horizons (\%) with
+the plain (week) and with the shrunk weekly cycle against the daily one, and its test errors, averaged over the four horizons.}
 \label{tab:datastats}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3.6pt}
 \begin{tabular}{lrrrrrrrlrrrr}
 \toprule
- & & & \multicolumn{4}{c}{$|\rho_{ij}|$ inside the windows} & & & \multicolumn{2}{c}{Anchor vs.\ day} & \multicolumn{2}{c}{Anchor alone} \\
-\cmidrule(lr){4-7} \cmidrule(lr){10-11} \cmidrule(lr){12-13}
+ & & & \multicolumn{4}{c}{$|\rho_{ij}|$ inside the windows} & & & \multicolumn{4}{c}{Closed-form forecaster alone} \\
+\cmidrule(lr){4-7} \cmidrule(lr){10-13}
 Dataset & $C$ & $k$ & closest & $k$-th & mean & others & Copies & $b_i$ & week & shrunk & MSE & MAE \\
 \midrule
 ETTh1 & 7 & 6 & 0.75 & 0.02 & 0.22 & 0.22 & 0 & 0.46 (0.23--0.62) & 0.0 & $-$0.2 & 0.428 & 0.431 \\
