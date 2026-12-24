@@ -45,11 +45,11 @@ are therefore development data rather than an untouched hold-out (\cref{app:sele
 \label{sec:main-results}
 
 \paragraph{The closed-form forecaster alone.} It has no trained weight, so its errors are known before training
-(\cref{fig:closed}c; \cref{tab:datastats}). With one closed form for all datasets, it has the lowest MSE and MAE on
-Exchange and is second in both on PEMS08, behind OLinear. Its MSE is lower than the published one of DLinear on twelve
-datasets, of PatchTST on ten and of iTransformer on nine. It is 20 to 39\% above the lowest published MSE on Traffic,
-Solar, Weather and PEMS03. Its mean rank over the thirteen datasets is 6.4 by MSE and 6.6 by MAE, taken on every dataset
-among the models that report it: twelve on eight datasets, eleven on PEMS and six on Exchange.
+(\cref{tab:datastats}). With one closed form for all datasets, it has the lowest MSE and MAE on Exchange and is second
+in both on PEMS08, behind OLinear. Its MSE is lower than the published one of DLinear on twelve datasets, of PatchTST on
+ten and of iTransformer on nine. It is 20 to 39\% above the lowest published MSE on Traffic, Solar, Weather and PEMS03.
+Its mean rank over the thirteen datasets is 6.4 by MSE and 6.6 by MAE, taken on every dataset among the models that
+report it: twelve on eight datasets, eleven on PEMS and six on Exchange.
 
 \paragraph{\model{}.} \Cref{tab:main} compares the test errors averaged over the four horizons;
 \cref{tab:full-a,tab:full-b} give every horizon. With one configuration, \model{} has the lowest MSE on ETTm1, ECL,
@@ -62,20 +62,6 @@ earlier configuration with the same seed differ in test MSE by 0.4\% per setting
 24\% at most, on Exchange at 720 steps. On Weather the baselines, as far as we know, trained with the missing values in
 place; the two data rules hardly change the test MSE of the closed-form forecaster there, 0.292 instead of 0.294, but
 they lowered that of an earlier version of \model{} from 0.254 to 0.244.
-
-% Figure 2 is placed here, before the ablation, so that it floats to the top of the page after the main results
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{figures/closed_form}
-  \caption{What is known before any training, and the trained model beside it. (a) The correlation
-  $|\rho_{ij}|$ inside the windows (\cref{eq:corr}) with the closest and with the $k$-th neighbour, and the mean over
-  all other variables. (b) The validation MSE of the closed-form forecaster with the plain week ($b_i = 1$) and with the
-  shrunk week of \cref{eq:cycle}, against that with the daily cycle ($b_i = 0$); the mean over the four horizons,
-  negative: better. (c) The test MSE of the closed-form forecaster, of the trained \model{} and of the published models
-  of \cref{tab:main}, averaged over the horizons, against the lowest published one; thirteen published results lie more
-  than 60\% above it and are not drawn.}
-  \label{fig:closed}
-\end{figure*}
 
 \subsection{Ablation}
 \label{sec:ablation}
@@ -117,17 +103,16 @@ of $\Lcal_F$.}
 \input{tables/efficiency}
 
 \paragraph{What the correlations select.} On the eight datasets with at least 21 variables, the closest neighbour has a
-mean $|\rho|$ of 0.34 to 0.81 (\cref{fig:closed}a). The eighth still has 0.22 to 0.50, above the 0.07 to 0.30 of all
+mean $|\rho|$ of 0.34 to 0.81 (\cref{tab:datastats}). The eighth still has 0.22 to 0.50, above the 0.07 to 0.30 of all
 other variables on average, except on Weather, where the two are level. On ETT and Exchange, with six or seven
 neighbours, the last one is close to uncorrelated. Not every neighbour is news: the PEMS files hold sensors with the
-same series, and 6 to 47\% of the neighbours there are copies of the variable or of a closer neighbour
-(\cref{tab:datastats}).
+same series, and 6 to 47\% of the neighbours there are copies of the variable or of a closer neighbour.
 
 \paragraph{The weekly cycle.} The weekly shares $b_i$ of \cref{eq:cycle} are near 1 on ECL, Traffic and PEMS (medians
 0.87 to 0.99), about one half on ETT and 0 on Weather, Solar and Exchange. On the first group the shrunk week lowers the
 validation MSE of the closed-form forecaster by 19 to 44\% against the daily cycle; elsewhere it changes it by less than
-2\% (\cref{fig:closed}b). The plain week is almost as good on the first group, but it costs 4.0\% on ETTm2 and 4.5\% on
-Weather, where the shrinkage leaves 1.6 and 0.7\%.
+2\% (\cref{tab:datastats}). The plain week is almost as good on the first group, but it costs 4.0\% on ETTm2 and 4.5\%
+on Weather, where the shrinkage leaves 1.6 and 0.7\%.
 
 % Figure 3 is drawn from the runs by tables/src/make_tables.py; panel (b) waits for the errors by lead time
 \begin{figure}[t]

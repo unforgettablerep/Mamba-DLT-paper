@@ -65,6 +65,20 @@
 
 \printAffiliationsAndNotice{}
 
+% Figure 1 opens the right column. It stands before the abstract, so that the footnote stays in the left column, and
+% \suppressfloats keeps it out of the top of that column
+\suppressfloats[t]
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/teaser}
+  \caption{The idea of \model{} (schematic). A series has left its weekly cycle. The closed-form forecaster (this cycle
+  and a ridge regression on the series' own window) is computed before training and takes the forecast back to the cycle
+  (dashed). The $k$ neighbours, chosen once for the largest correlation $|\rho|$ inside the training windows, have left
+  their cycles as well. The correction learned from them, the own window and a summary of all series (\cref{fig:arch})
+  is added with a weight $w(h)$ that falls with the lead time $h$.}
+  \label{fig:teaser}
+\end{figure}
+
 \begin{abstract}
   A forecast of one series can draw on others, but attention over all of them scores every pair, related or not.
   How much does a forecast gain from other series, and how much does it matter which ones it reads?

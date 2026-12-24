@@ -2,7 +2,7 @@
 \label{sec:intro}
 
 When congestion builds up, the flow at a road sensor departs from its usual course for that hour of the week.
-The sensor's own readings hardly tell whether the departure is noise or will last.
+The sensor's own readings hardly tell whether the departure is noise or will last (\cref{fig:teaser}).
 Readings from other sensors can help: if those that usually move with it depart as well, noise is a less likely
 explanation.
 This example raises two questions.
@@ -32,7 +32,7 @@ and usually the size of the network at once, leaving the contribution of each un
 
 % the bold letters spell the name of the model: they change with it
 To separate these effects, we introduce \model{}, a \textbf{clo}sed-form forecaster with learned \textbf{co}rrections
-(\cref{fig:arch}).
+(\cref{fig:teaser,fig:arch}).
 The closed-form forecaster is a seasonal cycle for each variable and a shared ridge regression on the normalised
 residuals. We fit it first, and it stays fixed.
 A shared multilayer perceptron corrects its forecast using only the target's own history.
