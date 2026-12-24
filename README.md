@@ -1,41 +1,39 @@
-# DLTNet: conference draft v0.7 (waiting for the runs of the new model)
+# DLTNet: conference draft v0.8 (the first stage of the runs is in)
 
 Draft of **DLTNet: Neighbour Corrections on a Closed-Form Anchor for Multivariate Time Series Forecasting**, in the
 format of ICML. DLTNet is the stand-alone forecaster of the code repository `unforgettablerep/Mamba-DLT` (branch `main`,
 commit b428614); this draft describes its default configuration, the one used on all thirteen datasets. It is the only
 manuscript of this repository.
 
-v0.7 (24 December 2026) describes the model without the lags, which its ablation did not support:
+v0.8 (24 December 2026) fills in the first stage of the GPU runs, the configuration and four variants of the ablation
+(220 runs, seed 2021):
 
-- **The question.** How much does a forecast gain from other series, and how much does it matter which ones it reads?
-  The delays between the series are no longer a contribution. Appendix F gives the ablation that spoke against them, on
-  the version that had them.
-- **The method (Section 3).** The transfer and the lags in the attention and in the loss are gone. The neighbours are
-  chosen by the correlation inside the normalised windows, which is what the mixer reads (Eq. 4). The pair loss compares
-  the errors of the same pairs at the same time step (Eq. 9). The anchor and the shrinkage are as before.
-- **The figures** are PDF files now, one per figure ([below](#figures)). Figure 1 is drawn again for the new model,
-  Figure 2 is new, and Figure 3 will be drawn from the runs.
-- **The authors' abstract and introduction of v0.6** asked about access to other series and about delays. They keep
-  their structure and several sentences; what they said about delays is replaced by the selection of the series. The old
-  text is in the history (commit c090aa1).
+- **Main results (Table 1).** The lowest average MSE on six of the thirteen datasets and the lowest MAE on four; mean
+  rank 3.5 by MSE and 3.7 by MAE. Training lowers the validation MSE of the anchor on all 52 settings, by 8.7% on
+  average.
+- **Selection.** Random neighbours raise the validation MSE by 0.8% ± 0.4 on the eight datasets with at least 21
+  variables and leave the test MSE as it is; the core token alone costs 1.0% ± 0.3 and 0.3% ± 0.4. The draft therefore
+  claims no gain from the selection of the neighbours.
+- **Access.** Without the neighbours the validation MSE is 8.0% ± 1.2 higher on these datasets and 1.3% on the other five.
+  This variant also loses the network of the mixer, with most of the trained weights and the phase of the day and the
+  week, so the change is not the worth of the other series alone. The draft says so and leaves that number open until the
+  control is there: a mixer of the same size in which every variable reads itself only (`self_only`).
 
-**No run of the new model exists yet.** Its cells in the tables are grey bars and the sentences that need its numbers are
-red TODOs. No number of the version with the lags stands in for them. What does not depend on a trained model is filled
-in: the errors of the anchor alone, the correlations between the neighbours, and the ablation of the lags.
+What the second stage has to bring is still blank: grey bars in the tables, red TODOs in the text and an empty panel in
+Figure 3. No number of the version with the lags stands in for it.
 
 ## What the runs fill in
 
-The commands and the GPU time are in the README of the code repository (*What has to run again*): 9.3 hours for the
-first stage and 25 for the second, on one RTX 4090.
+The commands and the GPU time are in the README of the code repository (*What has to run next*).
 
-| `experiments.py` | File in `tables/src/v6/` | Fills |
-| --- | --- | --- |
-| `main` | `main.tsv` | Tables 1, 11 and 12; the trained model in Figure 2c |
-| `ablation`, the choice of the neighbours (first stage) | `ablation.tsv` | Tables 2 and 11 to 13; Figure 3a |
-| `ablation`, the other variants | `ablation.tsv` | Tables 2 and 13 |
-| `analysis` | `kappa.tsv`, `attention.tsv`, `leads.tsv` | Tables 8, 14 and 15; Figure 3b; the row without the shrinkage in Tables 2 and 13 |
-| `robustness`, `sensitivity` | `robustness.tsv`, `sensitivity.tsv` | Tables 17 and 16 |
-| `efficiency` | `efficiency.tsv` | Tables 3 and 18 |
+| `experiments.py` | File in `tables/src/v6/` | Fills | |
+| --- | --- | --- | --- |
+| `main` | `main.tsv` | Tables 1, 11 and 12; the trained model in Figure 2c | **in** |
+| `ablation`: `no_neighbours`, `random_neighbours`, `diff_neighbours`, `core_only` | `ablation.tsv` | Tables 2 and 11 to 13; Figure 3a | **in** |
+| `ablation`: `self_only` first, then the other variants | `ablation.tsv` | Tables 2 and 13; `self_only` also in Figure 3a | open |
+| `analysis` | `kappa.tsv`, `attention.tsv`, `leads.tsv` | Tables 8, 14 and 15; Figure 3b; the row without the shrinkage in Tables 2 and 13 | open |
+| `robustness`, `sensitivity` | `robustness.tsv`, `sensitivity.tsv` | Tables 17 and 16 | open |
+| `efficiency` | `efficiency.tsv` | Tables 3 and 18 | open |
 
 When results have arrived:
 
@@ -43,9 +41,9 @@ When results have arrived:
 2. `python3 tables/src/make_tables.py` writes the tables and the sources of Figures 2 and 3, and prints the numbers for
    the text.
 3. `bash figures/src/build.sh` writes the PDF files of the figures.
-4. Replace the TODOs in the text, and name the trained model in the caption of Figure 2. The answers in the abstract, the
-   introduction, Section 4.3 and the conclusion depend on the runs. If random neighbours do as well as the chosen ones,
-   the paper may claim the access to other series, but not their selection.
+4. Replace the TODOs in the text, and name the new variant in the caption of Figure 3a. The answer to the first question
+   in the abstract, the introduction, Section 4.3 and the conclusion depends on `self_only`: only what the model gains
+   against it may be claimed for the access to other series.
 5. `latexmk -pdf main.tex`
 
 ## Figures
@@ -54,7 +52,7 @@ When results have arrived:
 | --- | --- | --- |
 | `figures/architecture.pdf` | 1: the forecast of the model as one pipeline, without the training objective | `figures/src/architecture.tex` (TikZ) |
 | `figures/closed_form.pdf` | 2: the correlations inside the windows, the weekly cycle, the anchor against the published results | `figures/src/closed_form.tex`, written by `tables/src/make_tables.py` |
-| `figures/results.pdf` | 3: what the neighbours add, by dataset and by lead time | `figures/src/results.tex`, written by the script once `main`, `no_neighbours`, `random_neighbours` and the errors by lead time are there; until then the paper shows an empty frame of the same size |
+| `figures/results.pdf` | 3: the variants of the neighbours by dataset (a) and by lead time (b) | `figures/src/results.tex`, written by the script; (a) takes `self_only` as soon as its runs are there, (b) is an empty frame until `leads.tsv` is |
 | `figures/weights.pdf` | 4: the weights by lead time (appendix) | `figures/src/weights.tex` (pgfplots) |
 
 `bash figures/src/build.sh` builds all of them, `bash figures/src/build.sh architecture` only one. They are vector
@@ -76,8 +74,8 @@ to date from `main`, and edits made there are merged into `main`. The code and t
 - **Blind submission:** `\usepackage{icml2026}` hides the authors. `\usepackage[preprint]{icml2026}` gives the arXiv
   version, `\usepackage[accepted]{icml2026}` the camera-ready version.
 - **Length:** ICML allows 8 pages for the main body (9 in the camera-ready version); the Impact Statement, the
-  references and the appendix do not count. The main body of v0.7 ends on page 8 with a little more than half a column to
-  spare. Table 1, Figure 2 and Table 3 are input a little before the text that cites them, so that they float to the
+  references and the appendix do not count. The main body of v0.8 ends on the last line of page 8: what replaces a TODO
+  must not be longer than the TODO. Table 1, Figure 2 and Table 3 are input a little before the text that cites them, so that they float to the
   pages of that text.
 - **Required parts:** the Impact Statement (unnumbered, before the references) is there. The DLT manuscript under review
   is cited once, in Appendix F, as *Anonymous (2026)*; ICML asks for an anonymised copy of it in the supplementary
@@ -90,7 +88,7 @@ latexmk -pdf main.tex
 ```
 
 TeX Live 2023 or later (the packages of `texlive-latex-extra` and `texlive-science`; the figures also need
-`texlive-pictures`, but the paper builds from their PDF files without it). `main.pdf` is committed: 22 pages; the main
+`texlive-pictures`, but the paper builds from their PDF files without it). `main.pdf` is committed: 23 pages; the main
 body ends on page 8, then the Impact Statement, the references and, from page 12, the appendix (A–I).
 
 ## Files
@@ -115,7 +113,8 @@ body ends on page 8, then the Impact Statement, the references and, from page 12
   map fitted under the window normalisation), on which the corrections start at zero; the selection of the neighbours on
   what the mixer reads, with one set of neighbours for the attention and for the loss, and an ablation that tells the
   access to other series from their selection; the lead-time shrinkage. The evaluation with one configuration on all
-  datasets is a protocol, not a method. The draft claims no gain for the neighbours before the runs are there.
+  datasets is a protocol, not a method. The selection is claimed as a rule, not as a gain: random neighbours do about as
+  well.
 - **Cited, not claimed:** the core token (SOFTS), the periodic queries (TQNet), the residual cycle forecasting
   (CycleNet), the penalty on the differences between the errors of variables (CvLoss), the frequency error (FreDF),
   correlations as a channel mask (Lee et al.), and the distributed-lag kernels of the version with the lags (the DLT
@@ -129,7 +128,7 @@ runs of `main.tsv`.
 
 | File | Content | Source |
 | --- | --- | --- |
-| `v6/` (to come) | the runs of the model, label `v6`, and its variants, seed 2021 | `results/v6/` of the code repository |
+| `v6/main.tsv`, `v6/ablation.tsv` | the runs of the model, label `v6`, and of its variants, seed 2021 | `results/v6/` in `results.zip` of the code repository (commit 6b9b0f1); the model is that of commit b428614 |
 | `anchor.tsv` | the anchor alone: validation MSE under the daily, the weekly and the shrunk weekly cycle, and the test errors with the last | `python scripts/cycle_check.py --dataset all --horizons all --out anchor.tsv` in the code repository |
 | `anchor_weather_as_is.tsv` | the same on Weather without the two data rules | the same with `--dataset Weather --fill_sentinel 0 --clock_phase 0` |
 | `neighbours.tsv` | the correlations of the neighbours, the copies among them and the weekly shares of every dataset | `python scripts/neighbour_check.py --out neighbours.tsv` in the code repository |
@@ -149,7 +148,8 @@ trained models, from their paper.
 
 ## Before submission
 
-1. **The runs**, and with them the TODOs, the grey cells and Figure 3.
+1. **The second stage of the runs**, and with it the TODOs, the grey cells and Figure 3b. `self_only` decides the first
+   question of the paper.
 2. **The name.** *DLT* stood for distributed-lag transfer, which the model no longer has. The draft keeps the name and
    does not spell it out. To rename the method, change `\model` in `main.tex`; the figures do not show it.
 3. **An anonymous link to the code** (Appendix G says that it will be released), and an anonymised copy of the DLT
@@ -158,6 +158,9 @@ trained models, from their paper.
 
 ## Earlier versions
 
+- **v0.7** (24 December 2026, commit 354f5c7) describes the model without the lags, which its ablation did not support,
+  with new figures as PDF files and every cell that needs a run left blank. Appendix F gives the ablation that spoke
+  against the lags.
 - **v0.6** (23 December 2026, commit c090aa1) is the complete paper on the version with the lags: other series lowered the
   validation MSE by 4.3%, their delays by nothing measurable.
 - **v0.5** filled in the ablation, the curve of `kappa`, the attention, the sensitivity, the robustness and the cost of

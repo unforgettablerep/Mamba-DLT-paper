@@ -242,8 +242,10 @@ over the 96 steps and by $-1.05$\% over the first 12. For those chosen on the di
 $-0.51$\%, for those of the old rule $-0.03$ and $-0.58$\%, and for random ones $+0.08$ and $+0.07$\%. \Cref{eq:corr} is
 better than the rule on differences on seven of the eight datasets. The second check trained the model with either rule
 from the same initial weights, for the first steps only: \cref{eq:corr} was better at all 15 checks on PEMS08 at 12
-steps, by 0.8\% on average, and worse at five of six on Solar at 96 steps, by 0.2\%. We use \cref{eq:corr}. The
-differences are small, and \cref{tab:ablation} compares the two rules on trained models.
+steps, by 0.8\% on average, and worse at five of six on Solar at 96 steps, by 0.2\%. We chose \cref{eq:corr} on these
+checks and compared the two rules again on trained models, on the 32 settings of the eight datasets: with the neighbours
+selected on the differences the validation MSE is $0.3 \pm 0.2$\% higher and the test MSE the same
+(\cref{tab:ablation}), so \cref{eq:corr} stays.
 
 \paragraph{The shrinkage constant.} $\kappa = 15$ was set on the validation errors of 15 settings of an earlier version.
 \Cref{tab:kappa} scores the checkpoints of \model{} again with other values. \todo{Where the validation MSE is lowest,
@@ -264,9 +266,11 @@ and what 15 gives away; whether the weights hurt on any dataset.}
     w/o neighbours & \texttt{--dn\_backbone ci --pair\_loss 0} & no mixer, no pair loss \\
     w/o mixer & \texttt{--dn\_backbone ci} & the pair loss stays \\
     w/o pair loss & \texttt{--pair\_loss 0} & the mixer stays \\
+    itself only & \texttt{--dn\_attend self} & the mixer, as large as before, reads no other variable \\
     core token only & \texttt{--dn\_attend core} & the mixer reads no neighbour; the pair loss stays \\
     w/o core token & \texttt{--dn\_attend neighbours} & the mixer reads the neighbours only \\
     random neighbours & \texttt{--dn\_neighbours random} & $k$ others drawn at random, in the mixer and the loss \\
+    random, w/o core token & both of the last two & the mixer reads the random neighbours only \\
     chosen on differences & \texttt{--dn\_neighbours diff} & the correlation of the first differences \\
     $+$ attention over all & \texttt{--dn\_global 1} & and attention over all variables in every block \\
     \midrule
@@ -298,13 +302,17 @@ well at lag 0. The transfer raises the error by about 1\%, and with a single tap
 peak lag as at lag 0. The lead times agree. A lag of $d$ steps shows what a leader has already done for the first $d$
 steps of a forecast, so lags should help there if anywhere. On the eight datasets with at least 21 variables, setting
 them to zero changes the validation MSE at the lead times up to 96 steps by $-0.9$ to $-0.2$\% in the transfer and by
-$-0.1$ to $+0.3$\% in the loss. What did help are the neighbours and the comparison of their errors, the two parts that
-\model{} keeps, both at the same step. We found one exception: three radiation variables of Weather, led by up to 47
+$-0.1$ to $+0.3$\% in the loss. What did help are the neighbour mixer as a whole and the comparison of the errors, the
+two parts that \model{} keeps, both at the same step. We found one exception: three radiation variables of Weather, led by up to 47
 steps through a correlation of 0.1 with the temperature of the logger, have a 6 to 9\% higher test MSE from step 7 on
 without the transfer. The MSE of Weather as a whole is then 0.245 instead of 0.244.
 
 The table describes that earlier version, not \model{}, whose neighbours are also chosen by another rule
-(\cref{app:selection}). It covers one lag per pair, estimated by a linear correlation on the training split.
+(\cref{app:selection}). Without any lag, \model{} has a $1.0 \pm 0.6$\% lower validation MSE and a $1.7 \pm 0.9$\% lower
+test MSE than the version of \cref{tab:lags} with all its parts, and is level with it without the transfer ($-0.2 \pm
+0.3$ and $-0.3 \pm 0.5$\%). Weather is again the exception: \model{} has a test MSE of 0.252 there, against 0.245 for the
+earlier version without the transfer, whose neighbours were sought over all lags. The study covers one lag per pair,
+estimated by a linear correlation on the training split.
 
 \section{Reproducibility}
 \label{app:reproducibility}
@@ -332,15 +340,16 @@ are in their sources (\cref{tab:baselines}).
 \label{app:further}
 
 \paragraph{Ablation by dataset.} \Cref{tab:ablation-full} breaks \cref{tab:ablation} down. On ETT and Exchange every
-other variable is a neighbour, so random neighbours and those chosen on the differences would be the same ones in
-another order; these two variants run on the other eight datasets only. \todo{Which datasets carry the changes of
-\cref{tab:ablation}.}
+other variable is a neighbour, so the variants that choose other neighbours run on the other eight datasets only.
+Without the neighbours the validation MSE rises on every dataset but ETTm2. The selection matters most on PEMS07 and
+PEMS08, where random neighbours, or the core token alone, cost 2 to 3\%; on Weather and Solar random neighbours do
+slightly better than the selected ones, by 0.5 and 0.4\%. \todo{The variants that are still to run.}
 
 \input{tables/ablation_full}
 
-\paragraph{Error by lead time.} \Cref{tab:leads} scores the checkpoints of \model{} and of the variants without the
-neighbours and without the mixer again by lead time. \todo{Where along the horizon the neighbours help, on both groups
-of datasets.}
+\paragraph{Error by lead time.} \Cref{tab:leads} scores the checkpoints again by lead time, those of \model{}, of the
+variant without the neighbours and of the one whose mixer reads the variable itself only. \todo{Where along the horizon
+the other variables help, on both groups of datasets.}
 
 \input{tables/leads}
 
@@ -356,11 +365,11 @@ the $T = 96$ of the baselines. \todo{How far each option moves the mean validati
 
 \input{tables/sensitivity}
 
-\paragraph{Robustness.} The checkpoints of \model{} and of the variant without the neighbours forecast every test window
-again from a perturbed look-back window; both see the same perturbations (\cref{tab:robustness}). A failed variable
-costs every model its own window. The rows for the other variables show what the failure does to those that did not
-fail: without neighbours nothing, with neighbours what they would have read. \todo{How the gain from the neighbours
-changes with the perturbations.}
+\paragraph{Robustness.} The checkpoints of \model{} and of the variant whose mixer reads the variable itself only
+forecast every test window again from a perturbed look-back window; both see the same perturbations
+(\cref{tab:robustness}). A failed variable costs every model its own window. The rows for the other variables show what
+the failure does to those that did not fail: nothing where a variable reads itself only, otherwise what it would have
+read from the failed ones. \todo{How the gain from the other variables changes with the perturbations.}
 
 \input{tables/robustness}
 

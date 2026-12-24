@@ -7,8 +7,8 @@ The runs of the model (label v6: seed 2021, look-back 96, one RTX 4090) are read
 folder results/v6/ that scripts/experiments.py of the code repository writes. A file or a run that is missing leaves its
 cells blank (\\tbd in the tables, a grey bar), so the script runs at any time and fills in whatever has arrived:
 - main.tsv: the configuration on the 13 datasets at their four horizons, label v6;
-- ablation.tsv: the variants, a label each (VARIANTS); random_neighbours and diff_neighbours leave out ETT and Exchange,
-  where every other variable is a neighbour whatever the choice;
+- ablation.tsv: the variants, a label each (VARIANTS); those that choose other neighbours (CHOICE) leave out ETT and
+  Exchange, where every other variable is a neighbour whatever the choice;
 - kappa.tsv: the runs v6 scored again with other weights by lead time; kappa 0 is the variant without the shrinkage;
 - attention.tsv, leads.tsv, robustness.tsv: the attention of the mixer, the errors by lead time and those on perturbed
   test windows, of the checkpoints; sensitivity.tsv: one option at a time at horizon 96; efficiency.tsv: the cost.
@@ -27,8 +27,8 @@ abl_<letter>) and earlier/leads.tsv (the errors of those runs by lead time); ear
 earlier/results_gpu_v3b.tsv are two runs of the version before it, for the variation between two runs. These numbers are
 never those of the model of the paper.
 
-Writes tables/*.tex and the sources of the data figures, figures/src/closed_form.tex and, once the runs are there,
-figures/src/results.tex. Means over the four horizons are taken before rounding; results print with three decimals, as
+Writes tables/*.tex and the sources of the data figures, figures/src/closed_form.tex and figures/src/results.tex, whose
+panel (b) is an empty frame until the errors by lead time are there. Means over the four horizons are taken before rounding; results print with three decimals, as
 the sources print theirs, and the marks of the best and second-best results compare the printed values. A change between
 two runs is the mean over the settings of the relative change of the validation (or test) MSE, the rule by which the
 configuration was selected; its standard error is that of the mean over the dataset means, since the four horizons of a
@@ -53,7 +53,7 @@ SETTINGS = [(d, h) for d in DATASETS for h in HOR[d]]
 FEW = [d for d in DATASETS if d.startswith("ETT") or d == "Exchange"]            # 7 or 8 variables: every other one is a neighbour
 MANY = [d for d in DATASETS if d not in FEW]                                     # 21 to 883 variables
 OURS, ANCHOR, NO_SHRINK = "v6", "anchor", "no_shrink"
-CHOICE = ("random_neighbours", "diff_neighbours")                                # they differ from the configuration on MANY only
+CHOICE = ("random_neighbours", "random_no_core", "diff_neighbours")              # other neighbours: on MANY only
 # (column name, citation key, key of REPORTED)
 BASELINES = [("GTR", "cao2026gtr", "GTR"), ("OLinear", "yue2025olinear", "OLinear"),
              ("TimeFilter", "hu2025timefilter", "TimeFilter"), ("TQNet", "lin2025tqnet", "TQNet"),
@@ -64,7 +64,8 @@ BASELINES = [("GTR", "cao2026gtr", "GTR"), ("OLinear", "yue2025olinear", "OLinea
 # (group, [(name in the tables, label of the runs)])
 GROUPS = [
     ("Neighbours", [("w/o neighbours", "no_neighbours"), ("w/o mixer", "no_mixer"), ("w/o pair loss", "no_pair_loss"),
-                    ("core token only", "core_only"), ("w/o core token", "no_core"), ("random neighbours", "random_neighbours"),
+                    ("itself only", "self_only"), ("core token only", "core_only"), ("w/o core token", "no_core"),
+                    ("random neighbours", "random_neighbours"), ("random, w/o core token", "random_no_core"),
                     ("chosen on differences", "diff_neighbours"), ("$+$ attention over all", "global")]),
     ("Anchor", [("anchor alone", ANCHOR), ("w/o closed form", "no_anchor"), ("trainable anchor", "trained_anchor"),
                 ("daily cycle", "daily_cycle"), ("w/o cycle", "no_cycle")]),
@@ -291,9 +292,9 @@ def ablation():
     rows = [comment("Table 2: the mean relative changes of the validation and of the test MSE against the configuration", "the runs v6"),
             "\\begin{table}[t]",
             "\\caption{Ablation. Mean relative change of the validation and of the test MSE against \\model{} (\\%; positive: the",
-            "variant is worse) over all 52 settings, $\\pm$ its standard error over the 13 datasets, and over the datasets with $C",
-            "\\le 8$ variables (ETT, Exchange) and $C \\ge 21$ (the other eight). n/a: the choice of the neighbours changes nothing",
-            "for $C \\le 8$, where every other variable is one. \\Cref{tab:ablation-full} gives every dataset.}",
+            "variant is worse), $\\pm$ its standard error over the datasets: over all 52 settings, and over the datasets with $C",
+            "\\le 8$ variables (ETT, Exchange) and $C \\ge 21$ (the other eight). n/a: for $C \\le 8$ every other variable is a",
+            "neighbour, whatever the choice. \\Cref{tab:ablation-full} gives every dataset.}",
             "\\label{tab:ablation}",
             "\\centering",
             "\\setlength{\\tabcolsep}{3pt}",
@@ -311,7 +312,7 @@ def ablation():
                 cells = [NONE] * 4
             else:
                 cells = [with_se(summary(c)) for c in changes] + [signed(over(c, FEW)) for c in changes]
-            rows.append("{} & {} \\\\".format(name, " & ".join(cells + [signed(over(c, MANY)) for c in changes])))
+            rows.append("{} & {} \\\\".format(name, " & ".join(cells + [with_se(summary(c, MANY)) for c in changes])))
     write("tables/ablation.tex", rows + ["\\bottomrule", "\\end{tabular}}", "\\end{table}"])
 
 
@@ -337,7 +338,7 @@ def ablation_full():
 # ---------------------------------------------------------------- the error by lead time
 LEADS = {(r["label"], r["dataset"], int(r["pred_len"]), r["split"], int(r["first"])): r for r in tsv("v6", "leads.tsv")}
 BANDS = [(1, 1), (2, 2), (3, 3), (4, 6), (7, 12), (13, 24), (25, 48), (49, 96), (97, 192), (193, 336), (337, 720)]
-LEAD_LABELS = [("w/o neighbours", "no_neighbours"), ("w/o mixer", "no_mixer")]
+LEAD_LABELS = [("w/o neighbours", "no_neighbours"), ("itself only", "self_only")]
 for (_lab, _d, _h, _split, _first), _r in LEADS.items():       # the runs scored by lead time are those of the tables
     check(value(_lab, _d, _h, "mse") and same(_r["test_mse"], value(_lab, _d, _h, "mse")), "leads.tsv: {} {} {} is not the run of the tables".format(_lab, _d, _h))
 
@@ -369,8 +370,8 @@ def leads():
                                                          for split in ("val", "test"))) for b in BANDS]
     write("tables/leads.tex", [comment("the error by lead time", "v6/leads.tsv")] + small_table(
         ["The error by lead time $h$: mean relative change of the validation and of the test MSE against \\model{} (\\%, $\\pm$ its",
-         "standard error over the datasets; positive: worse) without the neighbours and without the mixer. Beyond 96 steps the",
-         "datasets with $C \\ge 21$ are the four without PEMS."],
+         "standard error over the datasets; positive: worse) without the neighbours, and with a mixer that reads the variable itself",
+         "only. Beyond 96 steps the datasets with $C \\ge 21$ are the four without PEMS."],
         "tab:leads", "l" + "r" * 8, head, body, "\\footnotesize", "4pt"))
 
 
@@ -535,6 +536,7 @@ def sensitivity():
 
 # ---------------------------------------------------------------- robustness
 ROBUST = {(r["label"], r["dataset"], int(r["pred_len"]), r["mode"], float(r["level"])): r for r in tsv("v6", "robustness.tsv")}
+ALONE = "self_only"                                           # as large as the configuration, and reads no other variable
 MODES = [("noise", "Noise, $\\sigma$", (0.1, 0.2, 0.3, 0.5)), ("missing", "Missing values, $p$", (0.1, 0.2, 0.3, 0.5)),
          ("outage", "Failed variables, $p$", (0.1, 0.2, 0.3, 0.5)), ("delay", "Delayed clocks, $s$", (1, 2, 4, 8))]
 for (_lab, _d, _h, _mode, _level), _r in ROBUST.items():
@@ -552,12 +554,12 @@ def against_clean(label, mode, level, key="mse", clean="clean_mse"):
 
 
 def advantage(mode="clean", level=0.0):
-    """{setting: the change of the test MSE of the configuration against the variant without the neighbours on the same windows}"""
-    return {(d, h): ratio(robust(OURS, mode, level, d, h), robust("no_neighbours", mode, level, d, h)) for d, h in SETTINGS}
+    """{setting: the change of the test MSE of the configuration against ALONE on the same windows}"""
+    return {(d, h): ratio(robust(OURS, mode, level, d, h), robust(ALONE, mode, level, d, h)) for d, h in SETTINGS}
 
 
 def robustness():
-    labels = (OURS, "no_neighbours")
+    labels = (OURS, ALONE)
     body = ["None & & 0.0 & 0.0 & {} \\\\".format(signed(over(advantage(), DATASETS)))]
     for mode, name, levels in MODES:
         body.append("\\midrule")
@@ -572,9 +574,9 @@ def robustness():
          "window with probability $p$, filled with their training mean; the clock of every variable late by 0 to $s$ steps, drawn at",
          "random. The targets stay clean. Left: mean relative change of the test MSE against the clean windows over the 52 settings",
          "(\\%), for failed variables also over the variables that did not fail. Right: the test MSE of \\model{} against that of the",
-         "variant without the neighbours on the same windows (\\%; negative: \\model{} is better)."],
+         "variant whose mixer reads the variable itself only, on the same windows (\\%; negative: \\model{} is better)."],
         "tab:robustness", "llrrr", [" & & \\multicolumn{2}{c}{Change against clean windows} & \\model{} against \\\\", "\\cmidrule(lr){3-4}",
-                                    "Perturbation & Level & \\model{} & w/o neighbours & w/o neighbours \\\\"], body))
+                                    "Perturbation & Level & \\model{} & itself only & itself only \\\\"], body))
 
 
 # ---------------------------------------------------------------- what is known before training: neighbours, cycle, anchor
@@ -723,38 +725,54 @@ def closed_form_figure():
     write("figures/src/closed_form.tex", standalone("Figure 2, from neighbours.tsv, anchor.tsv and reported.py", lines))
 
 
-def results_figure():
-    """what the neighbours add: (a) by dataset, (b) by lead time; written once the runs are there"""
-    without, rand = (relative(lab, OURS) for lab in ("no_neighbours", "random_neighbours"))
-    shown = [b for b in BANDS if b[1] <= 96]
-    curves = [(name, [at_lead(lab, b[0], "val", MANY) for b in shown], colour, mark) for (name, lab), colour, mark in zip(
-        LEAD_LABELS, ("seriesthree", "seriestwo"), ("*", "square*"))]
-    if any(over(without, [d]) is None for d in DATASETS) or any(over(rand, [d]) is None for d in MANY) or any(None in stats for _, stats, _, _ in curves):
-        return False
-    bars = [("w/o neighbours", {d: over(without, [d]) for d in DATASETS}, "seriesthree"), ("random", {d: over(rand, [d]) for d in MANY}, "seriesfour")]
-    values = [v for _, part, _ in bars for v in part.values()]
-    lo, hi = 5 * math.floor(min(values + [0]) / 5), 5 * math.ceil(max(values) / 5)
-    tops = [m + se for _, stats, _, _ in curves for m, se in stats]
-    lows = [m - se for _, stats, _, _ in curves for m, se in stats]
-    lines = ["\\begin{axis}[dltpanel, name=pa, width=2.55cm, height=4.2cm, xbar, bar width=2pt, xmin=" + str(lo) + ", xmax=" + str(hi) + ",",
-             "  reverse legend, legend columns=1, legend style={at={(0.5,-0.3)}},",
-             "  xlabel={val.\\ MSE change (\\%)}, title={(a) By dataset}, legend image code/.code={\\draw[#1] (0cm,-0.06cm) rectangle (0.2cm,0.06cm);}]",
-             "  \\draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});"]
-    lines += ["  \\addplot[fill={0}, draw={0}, line width=0.1pt] coordinates {{{1}}};".format(colour, points(part)) for _, part, colour in reversed(bars)]
-    lines += ["  \\legend{" + ",".join(name for name, _, _ in reversed(bars)) + "}", "\\end{axis}",
-              "\\begin{axis}[dltaxes, name=pb, at={(pa.east)}, anchor=west, xshift=1.05cm, width=2.75cm, height=4.2cm, xmin=0.6, xmax=" + str(len(shown)) + ".4,",
-              "  ymin={:g}, ymax={:g}, xtick={{1,...,{}}}, ymajorgrids, legend columns=1,".format(5 * math.floor(min(lows + [0]) / 5), 5 * math.ceil(max(tops) / 5), len(shown)),
-              "  xticklabels={" + ",".join(band_name(b) for b in shown) + "}, x tick label style={rotate=60, anchor=north east, inner sep=1pt},",
-              "  xlabel={lead time (steps)}, xlabel style={yshift=2pt}, ylabel={val.\\ MSE change (\\%)}, ylabel style={yshift=-4pt},",
-              "  title={(b) By lead time, $C \\ge 21$}, legend style={at={(0.5,-0.3)}}]",
-              "  \\draw[axis, line width=0.6pt] ({rel axis cs:0,0} |- {axis cs:1,0}) -- ({rel axis cs:1,0} |- {axis cs:1,0});"]
-    for name, stats, colour, mark_ in curves:
-        lines.append("  \\addplot[draw={0}, line width=0.9pt, mark={1}, mark size=1.5pt, mark options={{fill={0}, draw=white, line width=0.3pt}},".format(colour, mark_))
+MARKS = {"no_neighbours": ("seriesthree", "*", 1.8), "self_only": ("seriesone", "diamond*", 2.1), "core_only": ("seriestwo", "square*", 1.5),
+         "random_neighbours": ("seriesfour", "triangle*", 2.0)}                                        # the variants of Figure 3
+
+
+def by_lead_time(shown):
+    """panel (b) of Figure 3: the changes by lead time with their standard errors; an empty frame until they are there"""
+    curves = [(lab, [at_lead(lab, b[0], "val", MANY) for b in shown]) for _, lab in LEAD_LABELS]
+    place = "name=pb, at={(pa.east)}, anchor=west, xshift=1.05cm, width=2.75cm, height=4.2cm"
+    title = "title={(b) By lead time, $C \\ge 21$}"
+    if any(None in stats for _, stats in curves):
+        return ["\\begin{axis}[dltaxes, " + place + ", xmin=0, xmax=1, ymin=0, ymax=1, xtick=\\empty, ytick=\\empty, " + title + ",",
+                "  axis x line=box, axis y line=box, y axis line style={draw=axis, dashed}, axis line style={axis, dashed}]",
+                "  \\node[red, font=\\footnotesize, align=center] at (axis cs:0.5,0.5) {[TODO: the errors\\\\by lead time]};", "\\end{axis}"], False
+    tops = [m + se for _, stats in curves for m, se in stats]
+    lows = [m - se for _, stats in curves for m, se in stats]
+    lines = ["\\begin{axis}[dltaxes, " + place + ", xmin=0.6, xmax=" + str(len(shown)) + ".4,",
+             "  ymin={:g}, ymax={:g}, xtick={{1,...,{}}}, ymajorgrids,".format(5 * math.floor(min(lows + [0]) / 5), 5 * math.ceil(max(tops) / 5), len(shown)),
+             "  xticklabels={" + ",".join(band_name(b) for b in shown) + "}, x tick label style={rotate=60, anchor=north east, inner sep=1pt},",
+             "  xlabel={lead time (steps)}, xlabel style={yshift=2pt}, ylabel={val.\\ MSE change (\\%)}, ylabel style={yshift=-4pt}, " + title + "]",
+             "  \\draw[axis, line width=0.6pt] ({rel axis cs:0,0} |- {axis cs:1,0}) -- ({rel axis cs:1,0} |- {axis cs:1,0});"]
+    for lab, stats in curves:
+        colour, mark_, size = MARKS[lab]
+        lines.append("  \\addplot[draw={0}, line width=0.9pt, mark={1}, mark size={2:.2g}pt,".format(colour, mark_, 0.85 * size))
+        lines.append("    mark options={{fill={}, draw=white, line width=0.3pt}},".format(colour))
         lines.append("    error bars/.cd, y dir=both, y explicit, error mark=none, error bar style={{draw={}, line width=0.5pt}}]".format(colour))
         lines.append("    coordinates {" + " ".join("({},{:.2f}) +- (0,{:.2f})".format(i + 1, m, se) for i, (m, se) in enumerate(stats)) + "};")
-    lines += ["  \\legend{" + ",".join(name for name, _, _, _ in curves) + "}", "\\end{axis}"]
-    write("figures/src/results.tex", standalone("Figure 3, from the runs v6", lines))
-    return True
+    return lines + ["\\end{axis}"], True
+
+
+def results_figure():
+    """what the neighbours add: (a) by dataset, (b) by lead time; written once the runs of (a) are there, those of self_only as soon
+    as they have come. Returns what is missing"""
+    parts = [(name, lab, {d: over(relative(lab, OURS), [d]) for d in (MANY if lab in CHOICE else DATASETS)}) for name, lab in (
+        ("w/o neighbours", "no_neighbours"), ("itself only", "self_only"), ("core token only", "core_only"), ("random neighbours", "random_neighbours"))]
+    parts = [p for p in parts if p[1] != "self_only" or None not in p[2].values()]
+    values = [v for _, _, part in parts for v in part.values()]
+    if None in values:
+        return "Figure 3"
+    lo, hi = 2 * math.floor(min(values + [0]) / 2), 5 * math.ceil(max(values) / 5)
+    lines = ["\\begin{axis}[dltpanel, name=pa, width=2.55cm, height=4.2cm, xmin=" + str(lo) + ", xmax=" + str(hi) + ", xtick={0,5,...," + str(hi) + "},",
+             "  legend columns=" + ("3" if len(parts) == 3 else "2") + ", legend style={at={(1.03,-0.24)}, /tikz/every even column/.append style={column sep=6pt}},",
+             "  xlabel={val.\\ MSE change (\\%)}, title={(a) By dataset}]",
+             "  \\draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});"]
+    lines += [dots(part, *MARKS[lab]) for _, lab, part in parts]
+    lines += ["  \\legend{" + ",".join(name for name, _, _ in parts) + "}", "\\end{axis}"]
+    panel, there = by_lead_time([b for b in BANDS if b[1] <= 96])
+    write("figures/src/results.tex", standalone("Figure 3, from the runs v6", lines + panel))
+    return "" if there else "Figure 3b"
 
 
 # ---------------------------------------------------------------- the numbers the text quotes
@@ -835,9 +853,9 @@ def main():
          "\\cref{tab:main}.")
     for make in (ablation, ablation_full, leads, efficiency, efficiency_full, kappa_table, attention, sensitivity, robustness, datastats, lags, closed_form_figure):
         make()
-    done = results_figure()
+    missing = results_figure()
     report()
-    print("written" + ("" if done else "; no runs for Figure 3 yet, its place in the paper stays empty"))
+    print("written" + ("; no runs for {} yet, its place in the paper stays empty".format(missing) if missing else ""))
 
 
 if __name__ == "__main__":

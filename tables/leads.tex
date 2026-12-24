@@ -1,8 +1,8 @@
 % the error by lead time, written by tables/src/make_tables.py from v6/leads.tsv.
 \begin{table}[!ht]
 \caption{The error by lead time $h$: mean relative change of the validation and of the test MSE against \model{} (\%, $\pm$ its
-standard error over the datasets; positive: worse) without the neighbours and without the mixer. Beyond 96 steps the
-datasets with $C \ge 21$ are the four without PEMS.}
+standard error over the datasets; positive: worse) without the neighbours, and with a mixer that reads the variable itself
+only. Beyond 96 steps the datasets with $C \ge 21$ are the four without PEMS.}
 \label{tab:leads}
 \centering
 \footnotesize
@@ -11,7 +11,7 @@ datasets with $C \ge 21$ are the four without PEMS.}
 \toprule
  & \multicolumn{4}{c}{$C \ge 21$} & \multicolumn{4}{c}{$C \le 8$} \\
 \cmidrule(lr){2-5} \cmidrule(lr){6-9}
- & \multicolumn{2}{c}{w/o neighbours} & \multicolumn{2}{c}{w/o mixer} & \multicolumn{2}{c}{w/o neighbours} & \multicolumn{2}{c}{w/o mixer} \\
+ & \multicolumn{2}{c}{w/o neighbours} & \multicolumn{2}{c}{itself only} & \multicolumn{2}{c}{w/o neighbours} & \multicolumn{2}{c}{itself only} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
 $h$ & \multicolumn{1}{c}{val.} & \multicolumn{1}{c}{test} & \multicolumn{1}{c}{val.} & \multicolumn{1}{c}{test} & \multicolumn{1}{c}{val.} & \multicolumn{1}{c}{test} & \multicolumn{1}{c}{val.} & \multicolumn{1}{c}{test} \\
 \midrule

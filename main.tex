@@ -79,8 +79,12 @@
   One configuration serves 13 datasets with 7 to 883 variables.
   The fixed forecast alone, without a trained weight, has a lower test mean squared error (MSE) than the published
   results of iTransformer on nine of them.
-  \todo{The changes of the validation MSE by the corrections, without the neighbours, with random neighbours and with
-  the summary alone, and what they say about the two questions.}
+  Training the corrections lowers its validation MSE by 8.7\% on average.
+  Without the attention module and the loss on pairs, the validation MSE of the trained model is 5.4\% higher: 8.0\% on
+  the eight datasets with at least 21 variables, 1.3\% on the other five.
+  \todo{How much of this is access: a module of the same size that reads no other series.}
+  Which series are read matters little: on these eight datasets, random neighbours raise the validation MSE by 0.8\% and
+  leave the test MSE unchanged.
 \end{abstract}
 
 \input{sections/introduction}
