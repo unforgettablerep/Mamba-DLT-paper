@@ -52,7 +52,7 @@ When results have arrived:
 
 | File | Figure | Source |
 | --- | --- | --- |
-| `figures/architecture.pdf` | 1: the whole pipeline in one figure | `figures/src/architecture.tex` (TikZ) |
+| `figures/architecture.pdf` | 1: the forecast of the model as one pipeline, without the training objective | `figures/src/architecture.tex` (TikZ) |
 | `figures/closed_form.pdf` | 2: the correlations inside the windows, the weekly cycle, the anchor against the published results | `figures/src/closed_form.tex`, written by `tables/src/make_tables.py` |
 | `figures/results.pdf` | 3: what the neighbours add, by dataset and by lead time | `figures/src/results.tex`, written by the script once `main`, `no_neighbours`, `random_neighbours` and the errors by lead time are there; until then the paper shows an empty frame of the same size |
 | `figures/weights.pdf` | 4: the weights by lead time (appendix) | `figures/src/weights.tex` (pgfplots) |

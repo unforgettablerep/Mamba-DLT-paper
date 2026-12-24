@@ -4,16 +4,16 @@
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/architecture}
-  \caption{\model{}. The weekly cycle $s$ (solid; dashed: the daily cycle) is taken out of the window of every variable,
-  which is then normalised. The ridge anchor forecasts it, and two learned corrections add to this forecast: an MLP of
-  the variable's own window and the neighbour mixer. In each of the two mixer blocks, variable $i$ attends to $S_i =
-  \{i\} \cup \N(i) \cup \{c\}$: itself, its neighbours and a core token of all variables (the mask is drawn for $C =
-  10$, $k = 3$). The two corrections are summed, weighted by lead time (at inference only) and added to the anchor's
-  forecast $u^{\mathrm{anc}}$; then the window statistics and the cycle are put back. The neighbours are chosen once, by
-  the correlation inside the normalised windows of the training split; the mixer attends to them, and the pair loss
-  compares their forecast errors. The cycle, the ridge map and the shrinkage weights are also computed once on the
-  training split; both corrections start with their output at zero, so the untrained model is the anchor. The curves and
-  bars are schematic, except $w(h)$, drawn for ETTh1 ($N = 8640$, $\kappa = 15$).}
+  \caption{The forecast of \model{}. The weekly cycle $s$ (solid; dashed: the daily cycle) is taken out of the window of
+  every variable, which is then normalised. The ridge anchor forecasts it, and two learned corrections add to this
+  forecast: an MLP of the variable's own window and the neighbour mixer. In each of the two mixer blocks, variable $i$
+  attends to $S_i = \{i\} \cup \N(i) \cup \{c\}$: itself, its neighbours and a core token of all variables (the mask is
+  drawn for $C = 10$, $k = 3$). The two corrections are summed, weighted by lead time (at inference only) and added to the
+  anchor's forecast $u^{\mathrm{anc}}$; then the window statistics and the cycle are put back. The neighbours are chosen
+  once, by the correlation inside the normalised windows of the training split; the cycle, the ridge map and the
+  shrinkage weights are also computed once on that split. Both corrections start with their output at zero, so the
+  untrained model is the anchor. The curves and bars are schematic, except $w(h)$, drawn for ETTh1 ($N = 8640$, $\kappa =
+  15$).}
   \label{fig:arch}
 \end{figure*}
 
