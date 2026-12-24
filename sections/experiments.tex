@@ -1,148 +1,119 @@
-\section{Experiments}
+\section{Experiments and Analysis}
 \label{sec:experiments}
-
-% Table 1 is input here, before the setup, so that it floats to the top of the page after the start of the section
-\input{tables/main_results}
 
 \subsection{Setup}
 \label{sec:setup}
 
-\paragraph{Datasets and protocol.} We use the thirteen datasets of the long-term forecasting
-benchmark~\citep{liu2024itransformer,wang2025smamba}: ETTh1, ETTh2, ETTm1 and ETTm2~\citep{zhou2021informer}, Weather,
-ECL and Traffic~\citep{wu2021autoformer}, Exchange~\citep{lai2018lstnet}, Solar~\citep{lai2018lstnet} and the traffic
-flow of PEMS03, PEMS04, PEMS07 and PEMS08~\citep{guo2019astgcn}, with 7 to 883 variables and sampling intervals from 5
-minutes to a day (\cref{tab:datasets}). The splits are those of iTransformer and S-Mamba: 12/4/4 months for ETT, 7/1/2
-for Weather, ECL, Traffic, Exchange and Solar, and 6/2/2 for PEMS. The look-back is $T = 96$; the horizons are $H \in
-\{96, 192, 336, 720\}$, and $\{12, 24, 48, 96\}$ on PEMS, which gives 52 settings. Every variable is standardised with
-the statistics of its training split, MSE and MAE are computed on that scale, and every test window is evaluated: no
-incomplete last batch is dropped~\citep{qiu2024tfb}. The training split of Weather holds 81 missing values coded as
-$-9999$ and lacks nine time stamps. Two rules, the same for every dataset, fill missing values from the last value
-before them and read the phase of the cycle from the time stamps; they change nothing on the other datasets, and neither
-the test windows nor the scale of the errors on Weather (\cref{app:datasets}).
+\subsubsection{Data and Protocol.}
+We use the thirteen datasets of the iTransformer benchmark~\cite{liu2024itransformer}: four ETT
+sets~\cite{zhou2021informer}, Weather, ECL and Traffic~\cite{wu2021autoformer}, Exchange and
+Solar~\cite{lai2018lstnet}, and four PEMS sets of traffic flow~\cite{guo2019astgcn}, with 7 to 883 variables
+(\cref{tab:datastats}). The splits are 12/4/4 months for ETT, 6/2/2 for PEMS and 7/1/2 for the others. The look-back is
+$T = 96$; the horizons are 96, 192, 336 and 720 steps, and 12, 24, 48 and 96 on PEMS, which gives 52 settings. MSE and
+mean absolute error (MAE) are taken on the standardised scale over all test windows, the last batch
+included~\cite{qiu2024tfb}. Missing values (81 in Weather, all in its training split) are filled from the last value
+before them (\supp{A}).
 
-\paragraph{Baselines.} We compare with GTR~\citep{cao2026gtr}, OLinear~\citep{yue2025olinear},
-TimeFilter~\citep{hu2025timefilter}, TQNet~\citep{lin2025tqnet}, TimeMixer++~\citep{wang2025timemixerpp},
-CycleNet~\citep{lin2024cyclenet}, SOFTS~\citep{han2024softs}, iTransformer~\citep{liu2024itransformer},
-S-Mamba~\citep{wang2025smamba}, PatchTST~\citep{nie2023patchtst} and DLinear~\citep{zeng2023dlinear}, which cover
-channel-independent, channel-dependent, cycle-based and state-space forecasters. Their results are those of published
-tables with the same look-back; none was rerun (\cref{app:baselines}). The conditions are therefore not equal: the
-sources differ in tuning budget, most of them with settings chosen per dataset, and in the training loss, some
-evaluation code drops the last test batch~\citep{qiu2024tfb}, and a fixed look-back can favour some models over
-others~\citep{abdelmalak2025bias}.
+\subsubsection{Baselines.}
+We compare with eleven models by their published results for the same look-back (\cref{tab:main}, \supp{D}); none was
+rerun. Their sources differ in training loss and tuning, often with settings per dataset, so the comparison is
+descriptive.
 
-\paragraph{Implementation and selection.} \model{} is implemented in PyTorch and trained with
-Adam~\citep{kingma2015adam} at a learning rate of $3 \times 10^{-3}$, halved after every epoch from the third on, and a
-batch of 32. Training stops after 3 epochs without a lower validation MSE, or after 20, and the checkpoint with the
-lowest validation MSE is tested. All runs use one seed (2021). One configuration (\cref{tab:hyper}) serves all 52
-settings: the only quantities that differ between datasets are computed from the training split, namely the cycle (from
-the sampling interval and the training values), the neighbours, the ridge map and the shrinkage weights, and $k =
-\min(8, C - 1)$. The first versions of the model were judged by their test errors; since the closed-form forecaster was
-introduced, design decisions compare the mean relative change of the validation MSE over the settings. The test periods
-are therefore development data rather than an untouched hold-out (\cref{app:selection}). Training all 52 settings took
-2.7 hours on one NVIDIA GeForce RTX 4090, validation included.
+\subsubsection{Implementation.}
+\model{} is trained with Adam at a learning rate of $3 \times 10^{-3}$, halved after every epoch from the third on, and
+batches of 32, for at most 20 epochs with a patience of 3. The checkpoint with the lowest validation MSE is tested. One
+configuration (\supp{C}) serves all settings, with one run each (seed 2021): what differs between datasets, the cycle,
+the ridge map, the neighbours and $w(h)$, is computed on the training split. Design decisions compare validation errors,
+but the first versions of the model were judged on test errors, so we regard the test periods as development data, not
+as an untouched hold-out (\supp{E}). All 52 settings took 2.7 hours on one RTX 4090.
 
-\subsection{Main results}
+\subsection{Main Results}
 \label{sec:main-results}
 
-\paragraph{The closed-form forecaster alone.} It has no trained weight, so its errors are known before training
-(\cref{tab:datastats}). With one closed form for all datasets, it has the lowest MSE and MAE on Exchange and is second
-in both on PEMS08, behind OLinear. Its MSE is lower than the published one of DLinear on twelve datasets, of PatchTST on
-ten and of iTransformer on nine. It is 20 to 39\% above the lowest published MSE on Traffic, Solar, Weather and PEMS03.
-Its mean rank over the thirteen datasets is 6.4 by MSE and 6.6 by MAE, taken on every dataset among the models that
-report it: twelve on eight datasets, eleven on PEMS and six on Exchange.
+\input{tables/main_results}
 
-\paragraph{\model{}.} \Cref{tab:main} compares the test errors averaged over the four horizons;
-\cref{tab:full-a,tab:full-b} give every horizon. With one configuration, \model{} has the lowest MSE on ETTm1, ECL,
-Exchange, PEMS04, PEMS07 and PEMS08, and the lowest MAE on the last four. Its mean rank is 3.5 by MSE and 3.7 by MAE. Its
-MSE is lower than the published one of iTransformer on twelve datasets and of PatchTST and DLinear on all thirteen. It is
-11 to 13\% above the lowest one on PEMS03, Weather, ETTh2 and Solar, and 5.8\% above it on Traffic. Training lowers the
-test MSE of the closed-form forecaster by 8.7\% on average, but raises it by 0.8\% on ETTh2. Besides the unequal
-conditions (\cref{sec:setup}), two caveats hold. The numbers of \model{} come from one run, and two GPU runs of an
-earlier configuration with the same seed differ in test MSE by 0.4\% per setting at the median, 2.0\% on average and
-24\% at most, on Exchange at 720 steps. On Weather the baselines, as far as we know, trained with the missing values in
-place; the two data rules hardly change the test MSE of the closed-form forecaster there, 0.292 instead of 0.294, but
-they lowered that of an earlier version of \model{} from 0.254 to 0.244.
+\subsubsection{The Complete Model.}
+\Cref{tab:main} compares the test errors averaged over the four horizons. With one configuration, \model{} has the
+lowest MSE on ETTm1, ECL, Exchange, PEMS04, PEMS07 and PEMS08, and the lowest MAE on the last four. Its mean rank by MSE
+is 3.5, level with GTR, OLinear and TimeFilter; by MAE it is 3.7, and OLinear leads with 1.6. On the eight datasets that
+all models report, without Exchange and PEMS, it is only fifth by MSE (\supp{F}). The MSE of \model{} is below that of
+iTransformer on twelve datasets and below those of PatchTST and DLinear on all thirteen. It is 11 to 13\% above the
+lowest on ETTh2, Weather, Solar and PEMS03, and 6\% on Traffic.
+
+Every number of \model{} comes from one run. Two runs of an earlier configuration with the same seed differed in test MSE
+by 0.4\% per setting at the median and by 2.0\% on average. The leads on ETTm1, ECL and Exchange, 0.6 to 1.3\%, are not
+larger than that; those on PEMS04, PEMS07 and PEMS08 are 2.5 to 4.7\%.
+
+\subsubsection{The Closed-Form Forecaster Alone.}
+Before any gradient step, \model{} is its closed-form forecaster, one recipe for all datasets
+(\cref{tab:main}, \emph{closed form}). Its test MSE is lower than the published one of DLinear on twelve datasets, of
+PatchTST on ten and of iTransformer on nine; on Exchange, it is below every published one. On Weather, Solar, Traffic
+and PEMS03, it is 20 to 39\% above the lowest. The closed-form model of TS-RSI, which chooses a daily or a weekly cycle
+per dataset on validation data, is equally good~\cite{miao2026tsrsi}: on the twelve common datasets, ours differs from
+it by at most 3\%, without that choice. Training the corrections lowers the test MSE by a further 8.7\% on average and
+on 47 of the 52 settings, most on PEMS03 (19\%) and PEMS08 (15\%); ETTh2 loses 0.8\%.
 
 \subsection{Ablation}
 \label{sec:ablation}
 
 \input{tables/ablation}
 
-\Cref{tab:ablation} changes one part at a time on all 52 settings (options in \cref{tab:ablation-options}). The
-validation MSE decides, as in the selection of the configuration (\cref{app:selection}); the standard errors take the
-datasets as the independent units, since the horizons of a dataset share their data.
+\Cref{tab:ablation} changes one part at a time. The validation MSE decided the design. Standard errors are over the
+datasets, since the horizons of one dataset share their data.
 
-\paragraph{Access to other series.} Without the neighbours, no variable reads another one: the mixer goes with its core
-token, and the pair loss as well. What remains, the closed-form forecaster and the MLP, is channel-independent. Its
-validation MSE is $5.4 \pm 1.2$\% higher than that of \model{}, and its test MSE $6.1 \pm 1.4$\%. The eight datasets
-with at least 21 variables carry the change: 8.0\% on validation and 9.2\% on test, with a rise on every one of them,
-against 1.3 and 1.2\% on ETT and Exchange. This is not the worth of access alone, for the variant is also a smaller
-network: the mixer holds most of the trained weights, and of the two corrections it alone knows the phase of the week.
-The control is a mixer of the same size in which every variable reads itself only. \todo{What access is worth against
-this control; the shares of the network and of the pair loss.}
+\subsubsection{The Neighbour Module.}
+Without the neighbours, the mixer and the pair loss are gone, and the closed-form forecaster and the MLP remain, a
+channel-independent model. Its test MSE is $6.1 \pm 1.4$\% higher than that of \model{}. The eight datasets with at least
+21 variables carry the change: $9.2 \pm 1.3$\%, with a rise on every one of them, against 1.2\% on ETT and Exchange. The
+change is not the worth of the other series alone, for the mixer also holds most of the trained weights. The control is a
+mixer of the same size that reads only the variable itself. \todo{\emph{Itself only}: what the access to other series is
+worth; the shares of the mixer and of the pair loss.}
 
-\paragraph{Selection.} The other variants of the upper half keep the access and change what is read. Only the eight
-datasets with at least 21 variables can tell them apart: on ETT and Exchange every other variable is a neighbour. With
-$k$ others drawn at random, for the attention and for the pair loss, the validation MSE rises by $0.8 \pm 0.4$\%, and
-the test MSE stays as it is. With the core token alone, the mixer reads only the summary of all variables; this costs
-$1.0 \pm 0.3$\% on validation and $0.3 \pm 0.4$\% on test. Neighbours selected by the correlation of their first
-differences do about as well as ours. The selection thus counts for little on validation and for nothing that we can
-measure on test. It matters most on PEMS07 and PEMS08, where random neighbours cost 2.3 and 2.6\% on validation.
-\todo{Attention over all variables; selected and random neighbours without the core token, which hands every variable a
-summary of all others.}
+\subsubsection{The Choice of Neighbours.}
+The other variants of the upper half keep the network and change what it reads. On ETT and Exchange every other variable
+is a neighbour, so only the eight larger datasets can tell these variants apart. With $k$ random neighbours, in the
+attention and in the loss, the validation MSE rises by $0.8 \pm 0.4$\%, most on PEMS07 and PEMS08 (2.3 and 2.6\%), and the
+test MSE does not change ($0.0 \pm 0.6$\%). The core token alone, without any neighbour, costs $1.0 \pm 0.3$\% on
+validation and $0.3 \pm 0.4$\% on test. In this design, choosing the neighbours by correlation thus has a small effect
+on validation, and none that one run per setting can establish on test. The core token may explain part of this, since it
+hands every variable a summary of all others. \todo{Selected and random neighbours without the core token; attention over
+all variables.}
 
-\paragraph{Closed form, shrinkage and loss.} The lower half of \cref{tab:ablation} tests the other parts of the model.
-The closed-form forecaster alone has a 9.9\% higher validation MSE than the trained model. \todo{Cycle and linear map
-trained from their initial values, or from the closed form; the daily cycle and no cycle; no shrinkage; the MSE instead
-of $\Lcal_F$.}
+\subsubsection{Closed Form, Shrinkage and Loss.}
+The closed-form forecaster alone has a $9.9 \pm 1.8$\% higher validation MSE and a $10.1 \pm 2.2$\% higher test MSE than
+the trained model. \todo{Cycle and linear map trained from scratch or from the closed form; the daily cycle and no cycle;
+no shrinkage; the plain MSE as the loss.}
 
 \subsection{Analysis}
 \label{sec:analysis}
 
-% Table 3, of the cost paragraph below, is input here so that it floats to the column after the start of the analysis
-\input{tables/efficiency}
+\input{tables/datastats}
 
-\paragraph{What the correlations select.} On the eight datasets with at least 21 variables, the closest neighbour has a
-mean $|\rho|$ of 0.34 to 0.81 (\cref{tab:datastats}). The eighth still has 0.22 to 0.50, above the 0.07 to 0.30 of all
-other variables on average, except on Weather, where the two are level. On ETT and Exchange, with six or seven
-neighbours, the last one is close to uncorrelated. Not every neighbour is news: the PEMS files hold sensors with the
-same series, and 6 to 47\% of the neighbours there are copies of the variable or of a closer neighbour.
+\subsubsection{Before Training.}
+\Cref{tab:datastats} lists what the training split shows before any gradient step. The weekly shares $b_i$ are close to 1
+on ECL, Traffic and PEMS, about one half on ETT, and 0 for most variables of Weather, Solar and Exchange. On the first
+six, the shrunk week lowers the validation MSE of the closed-form forecaster by 19 to 44\% against a daily cycle. On the
+other seven it changes it by at most 1.6\%, where a plain weekly cycle costs up to 4.5\%. The closest neighbour has a mean
+$|\rho|$ of 0.34 to 0.81 on the datasets with at least 21 variables. The eighth still has 0.22 to 0.50, above the 0.07
+to 0.30 of an average variable, except on Weather, where the two are level. Not every neighbour is news: on PEMS08, 47\%
+of them hold the same series as the target or a closer neighbour.
 
-\paragraph{The weekly cycle.} The weekly shares $b_i$ of \cref{eq:cycle} are near 1 on ECL, Traffic and PEMS (medians
-0.87 to 0.99), about one half on ETT and 0 on Weather, Solar and Exchange. On the first group the shrunk week lowers the
-validation MSE of the closed-form forecaster by 19 to 44\% against the daily cycle; elsewhere it changes it by less than
-2\% (\cref{tab:datastats}). The plain week is almost as good on the first group, but it costs 4.0\% on ETTm2 and 4.5\%
-on Weather, where the shrinkage leaves 1.6 and 0.7\%.
-
-% Figure 3 is drawn from the runs by tables/src/make_tables.py; panel (b) waits for the errors by lead time
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{figures/results}
-  \caption{The neighbours. (a) Change of the validation MSE against \model{} by dataset, without the neighbours, with the
-  core token alone and with random neighbours (\%, the mean over the four horizons; positive: worse). (b) The same by
-  lead time on the datasets with at least 21 variables, without the neighbours and with a mixer that reads the variable
-  itself only.}
+  \includegraphics{figures/results}
+  \caption{The neighbours. Left: change of the test MSE against \model{} by dataset, without the neighbours, with the core
+  token alone and with random neighbours (\%, mean over the horizons; positive: worse). Right: the change by lead time on
+  the datasets with at least 21 variables.}
   \label{fig:results}
 \end{figure}
 
-\paragraph{When the neighbours help.} Without them the validation MSE rises most on PEMS07 and PEMS08, by 14.5 and
-11.5\%, by 4 to 8\% on the other six datasets with at least 21 variables, by 3.7\% on ETTm1 and by 2.4\% on Exchange; on
-the rest it changes by less than 1\% (\cref{fig:results}a). If the neighbours only showed moves that reach the variable
-a few steps later, their gain would fade along the horizon; if they help to tell noise from a lasting change, as in the
-example of \cref{sec:intro}, it should last. The change without them lasts: on the eight datasets it is 6.9\% at each of
-the two shorter horizons, and 8.9 and 9.2\% at the longer ones. \todo{Whether the worth of access lasts too
-(\cref{fig:results}b, \cref{tab:leads}); the attention on the neighbours and on the core token (\cref{tab:attention}).}
+\subsubsection{Where the Neighbour Module Helps.}
+Without it, the test MSE rises by 4 to 17\% on each of the eight larger datasets, most on PEMS03 and PEMS08, and by at
+most 3.2\% on the five small ones (\cref{fig:results}). If the module only passed on moves that a neighbour shows a few
+steps earlier, its gain would fade with the horizon. It does not: from the shortest to the longest horizon, the change
+on the larger datasets is 9.6, 8.4, 9.8 and 9.2\%. \todo{The error by lead time, right panel.}
 
-\paragraph{The corrections and their shrinkage.} Training lowers the validation MSE of the closed-form forecaster on all
-52 settings, by 8.7\% on average: most on Solar (17.5\%) and PEMS07 (17.1\%), least on ETTh1 (1.4\%) and ETTh2 (2.0\%).
-It lowers the test MSE on 47 settings. \todo{The curve of $\kappa$ (\cref{tab:kappa}).}
-
-\paragraph{Cost.} On PEMS07 a window needs 8{,}830 attention scores per block and head where attention over all
-variables needs 779{,}689. The variables share every learned part, so \model{} trains 0.88 to 1.24 million parameters
-depending on the horizon alone. \todo{Time and memory of a training step by $C$ in \cref{tab:efficiency}, against
-attention over all variables, all variables as neighbours and no neighbours.} We did not time the baselines on this
-card.
-
-\paragraph{Robustness and sensitivity.} \todo{How much of the gain from the other variables is left under
-noise, missing values, failed sensors and delayed clocks (\cref{tab:robustness}), and how the error moves with $k$,
-$\alpha$, $d$, the learning rate and the look-back (\cref{tab:sensitivity}).}
+\subsubsection{Shrinkage, Cost and Robustness.}
+\model{} trains 0.88 to 1.24 million parameters, whatever the number of variables. \todo{The effect of $\kappa$ on
+validation and test; time and memory of a training step on PEMS07 against attention over all variables; how the gain from
+the neighbours changes with noise, missing values and failed sensors (\supp{H}).}

@@ -1,169 +1,128 @@
-\section{Method}
+\section{Methodology}
 \label{sec:method}
 
-\begin{figure*}[t]
+\begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/architecture}
-  \caption{The forecast of \model{}. The weekly cycle $s$ (solid; dashed: the daily cycle) is taken out of the window of
-  every variable, which is then normalised. The closed-form forecaster maps it to the forecast $u^{\mathrm{cf}}$, and
-  two learned corrections add to it: an MLP of the variable's own window and the neighbour mixer. In each of the two
-  mixer blocks, variable $i$ attends to $S_i = \{i\} \cup \N(i) \cup \{c\}$: itself, its neighbours and a core token of
-  all variables (the mask is drawn for $C = 10$, $k = 3$). The two corrections are summed, weighted by lead time (at
-  inference only) and added to $u^{\mathrm{cf}}$; then the window statistics and the cycle are put back. The neighbours
-  are chosen once, by the correlation inside the normalised windows of the training split; the cycle, the ridge map and
-  the shrinkage weights are also computed once on that split. Both corrections start with their output at zero, so the
-  untrained model is the closed-form forecaster. The curves and bars are schematic, except $w(h)$, drawn for ETTh1 ($N =
-  8640$, $\kappa = 15$).}
+  \caption{The forecast of \model{}. The weekly cycle is taken out of every window, which is then normalised. The
+  closed-form forecaster maps it to $u^{\mathrm{cf}}$. Two learned corrections add to it: an MLP of the variable's own
+  window, and the neighbour mixer, in which variable $i$ attends to itself, its neighbours $\N(i)$ and a core token $c$ of
+  all variables (drawn for $C = 10$, $k = 3$). Curves and bars are schematic, except $w(h)$.}
   \label{fig:arch}
-\end{figure*}
+\end{figure}
 
-\subsection{Setup}
+\subsection{Overview}
 \label{sec:setup-notation}
-A multivariate series $x_t \in \R^C$, $t = 1, 2, \ldots$, is standardised per variable with the mean and standard
-deviation of its training split, which has $N$ steps. A window $X \in \R^{C \times T}$ holds steps $t - T + 1, \ldots,
-t$ and its target $Y \in \R^{C \times H}$ steps $t + 1, \ldots, t + H$; $x_i \in \R^T$ and $y_i \in \R^H$ are the rows
-of variable $i$. From the sampling interval, a day has $D$ steps and a week $W = 7D$; the phase of step $t$ in the week
-is $t \bmod W$. \model{} forecasts every variable in the space of its normalised window and maps the forecast back
-(\cref{fig:arch}); the learned parts are shared by all variables.
+A multivariate series $x_t \in \R^C$ is standardised per variable with the statistics of its training split, which has
+$N$ steps. A window $X \in \R^{C \times T}$ holds the last $T$ steps and its target $Y \in \R^{C \times H}$ the next
+$H$; $x_i$ and $y_i$ are the rows of variable $i$. A day has $D$ steps and a week $W = 7D$. \model{} computes a
+closed-form forecast for every variable and adds learned corrections to it (\cref{fig:arch}). All fitted and learned maps
+are shared by the variables; only the cycle and the neighbours are a variable's own.
 
-\subsection{Closed-form forecaster}
+\subsection{Closed-Form Forecaster}
 \label{sec:closed-form}
 
-\paragraph{A weekly cycle shrunk towards the daily cycle.} Whether the days of the week differ depends on the variable,
-and a cycle length chosen per dataset would be a per-dataset setting. \model{} therefore lets the training data decide,
-per variable. Let $d_i \in \R^D$ hold the mean of variable $i$ over the training split at every phase of the day, $w_i
-\in \R^W$ its mean at every phase of the week, and $e_i(p) = w_i(p) - d_i(p \bmod D)$ the deviation of the week from the
-day. The same deviation computed on the odd training weeks alone, $e_i^{\mathrm{odd}}$, and on the even ones,
-$e_i^{\mathrm{even}}$, gives two estimates of the weekly pattern with independent noise. The cycle keeps the share of
-the deviation that repeats between them:
+\subsubsection{Weekly Cycle.}
+Whether the days of the week differ depends on the variable, so we let the training split decide for each. Let $d_i$ hold
+the mean of variable $i$ at every phase of the day, $w_i$ its mean at every phase of the week, and $e_i(p) = w_i(p) -
+d_i(p \bmod D)$ the deviation of the week from the day. Computed on the odd and on the even training weeks alone, the
+deviation gives two estimates, $e_i^{\mathrm{odd}}$ and $e_i^{\mathrm{even}}$, with separate noise. The cycle keeps the
+share that repeats between them:
 \begin{equation}
-\begin{gathered}
-  b_i = \clip\Bigl(\frac{\langle e_i^{\mathrm{odd}}, e_i^{\mathrm{even}} \rangle}{\langle e_i, e_i \rangle}, 0, 1\Bigr), \\
-  s_i(p) = d_i(p \bmod D) + b_i\, e_i(p) .
-\end{gathered}
+  s_i(p) = d_i(p \bmod D) + b_i\, e_i(p) , \qquad
+  b_i = \clip\Bigl(\frac{\langle e_i^{\mathrm{odd}}, e_i^{\mathrm{even}} \rangle}{\langle e_i, e_i \rangle}, 0, 1\Bigr) .
   \label{eq:cycle}
 \end{equation}
-The numerator estimates the power of the weekly pattern and the denominator that of its noisy estimate, so $b_i$ is
-the split-half reliability of $e_i$~\citep{spearman1910,brown1910} and, under a Gaussian prior, the posterior-mean
-weight of $e_i$ (\cref{lem:share}, \cref{app:derivations}): the empirical-Bayes shrinkage of~\citet{efron1973stein}
-applied to a cycle. $b_i$ is near 1 where the weekly pattern recurs and near 0 where it does not, and the rule is the
-same on every dataset.
+The share $b_i$ is near 1 where the weekly pattern recurs and near 0 where it does not. Under a Gaussian prior it
+estimates the posterior-mean weight of $e_i$, an empirical-Bayes shrinkage~\cite{efron1973stein} (\supp{B}).
 
-\paragraph{Normalisation.} The cycle is taken out of the window before the normalisation and added back to the
-forecast after it (residual cycle forecasting, as in CycleNet~\citep{lin2024cyclenet}, with the cycle computed instead
-of learned):
+The cycle leaves the window before its normalisation and returns to the forecast:
 \begin{equation}
   \xt_i = \frac{x_i - s_i^{\mathrm{win}} - \mu_i}{\sigma_i}, \qquad \hat{y}_i = \sigma_i u_i + \mu_i + s_i^{\mathrm{hor}},
   \label{eq:norm}
 \end{equation}
 where $s_i^{\mathrm{win}}$ and $s_i^{\mathrm{hor}}$ are the cycle at the phases of the window and of the horizon,
-$\mu_i$ and $\sigma_i$ the mean and standard deviation of $x_i - s_i^{\mathrm{win}}$ over the window (RevIN without
-affine parameters~\citep{kim2022revin}), and $u_i \in \R^H$ the forecast in the normalised space.
+$\mu_i$ and $\sigma_i$ the mean and standard deviation of $x_i - s_i^{\mathrm{win}}$ over the
+window~\cite{kim2022revin}, and $u_i \in \R^H$ is the forecast in the normalised space.
 
-\paragraph{Ridge map.} The closed-form forecast is $u_i^{\mathrm{cf}} = A \xt_i + b$, with $A \in \R^{H \times T}$ and
-$b \in \R^H$ shared by the variables, fitted on all training windows $m$ and variables $i$:
+\subsubsection{Ridge Map.}
+The closed-form forecast is $u_i^{\mathrm{cf}} = A \xt_i + b$. With the target normalised like its window, $\yt_i = (y_i -
+s_i^{\mathrm{hor}} - \mu_i) / \sigma_i$, the map minimises
 \begin{equation}
-  \min_{A, b} \sum_{m, i} \sigma_{mi}^2 \bigl\| A \xt_{mi} + b - \yt_{mi} \bigr\|^2 + \lambda \bigl\| [A, b] \bigr\|_F^2 ,
+  \sum_{m, i} \sigma_{mi}^2 \bigl\| A \xt_{mi} + b - \yt_{mi} \bigr\|^2 + \lambda \bigl\| [A, b] \bigr\|_F^2
   \label{eq:ridge}
 \end{equation}
-with $\yt_{mi} = (y_{mi} - s_i^{\mathrm{hor}} - \mu_{mi}) / \sigma_{mi}$. Since $\sigma^2 \| A\xt + b - \yt \|^2 = \|
-\hat{y} - y \|^2$, the weights $\sigma_{mi}^2$ make \cref{eq:ridge} the squared error on the standardised scale on
-which forecasts are scored; without them, flat windows with tiny $\sigma$ would dominate the fit. The solution has a
-closed form~\citep{hoerl1970ridge}, with $\lambda$ set to $10^{-4}$ times the mean diagonal of the weighted Gram
-matrix. The cycle and the ridge map stay fixed in training.
+over all training windows $m$ and variables $i$, a ridge regression~\cite{hoerl1970ridge}. The weights $\sigma_{mi}^2$
+turn the sum into the squared error on the standardised scale, on which forecasts are scored; without them, flat windows
+would dominate the fit. $\lambda$ is $10^{-4}$ times the mean diagonal of the weighted Gram matrix. Cycle and ridge
+map are thus fitted on the training split, but in closed form, and stay fixed while the corrections are trained.
 
-\subsection{Neighbours}
+\subsection{Neighbour Selection}
 \label{sec:neighbours}
-What the model reads of another variable is its normalised window without the cycle, so the neighbours are chosen on
-exactly that. The last $n \le 8000$ steps of the training split are cut into $M$ windows of $T$ steps, one every $T / 2$
-steps, and normalised by \cref{eq:norm}. With $\xt_{mi}$ now the $m$-th of these windows,
+The mixer reads other variables as normalised windows without their cycle, so the neighbours are chosen in this form.
+We cut the last $n = \min(N, 8000)$ training steps into $M$ windows of $T$ steps, one every $T / 2$ steps, and average
+the correlation inside a window over them:
 \begin{equation}
-  \rho_{ij} = \frac{1}{M} \sum_{m=1}^{M} \frac{\langle \xt_{mi}, \xt_{mj} \rangle}{T - 1}
+  \rho_{ij} = \frac{1}{M} \sum_{m=1}^{M} \frac{\langle \xt_{mi}, \xt_{mj} \rangle}{T - 1} .
   \label{eq:corr}
 \end{equation}
-is the correlation of $i$ and $j$ inside a window, averaged over the windows. Variable $i$ keeps as neighbours $\N(i)$
-the $k$ variables $j \ne i$ with the largest $|\rho_{ij}|$; a variable that moves the other way is as informative as one
-that moves along. A correlation over the whole split would also count common cycles and slow changes of the levels,
-which are not in what the model reads. The rule screens for association, not for causes. The selection runs once, in
-$O(C^2 n)$, and the mixer and the loss use the same pairs. We use $k = \min(8, C - 1)$ on every dataset, so on ETT and
-Exchange every other variable is a neighbour.
+The neighbours $\N(i)$ are the $k$ variables $j \ne i$ with the largest $|\rho_{ij}|$; a variable that moves the other
+way is as informative as one that moves along. A correlation over the whole split would also count common cycles and
+slow changes of the level, which the mixer does not see. The selection runs once, before training, with $k = \min(8, C -
+1)$.
 
-\subsection{Learned corrections}
+\subsection{Learned Corrections}
 \label{sec:corrections}
-Two learned corrections add to the closed-form forecast: an MLP, which reads the variable's own window, and the mixer
-$M_i$, which reads other variables. In the normalised space, the forecast is
+Two networks correct the closed-form forecast. In the normalised space, the forecast is
 \begin{equation}
-  u_i = A \xt_i + b + \mathrm{MLP}(\xt_i) + M_i(\xt, q) .
+  u_i(h) = u_i^{\mathrm{cf}}(h) + w(h) \bigl[ \mathrm{MLP}(\xt_i) + M_i(\xt, q) \bigr]_h ,
   \label{eq:output}
 \end{equation}
-The MLP has one hidden layer of 256 GELU units and is shared by the variables. The output layers of both start at zero,
-so the untrained model is the closed-form forecaster (as zero-initialised residual branches start as the
-identity~\citep{bachlechner2021rezero}).
+with the weight $w(h)$ of \cref{sec:shrinkage}. The MLP, with one hidden layer of 256 units, reads the variable's own
+window, the mixer $M_i$ also other variables. The output layers of both start at zero, so that training starts from the
+closed-form forecaster.
 
-\paragraph{Neighbour mixer.} Every variable is a token $z_i = W_x \xt_i + W_q q_i$, where $q_i = s_i^{\mathrm{win}}$ is
-its cycle at the phases of the window, a computed counterpart of the periodic queries of TQNet~\citep{lin2025tqnet} that
-tells the mixer where in its week a variable is. A block normalises the tokens, $h = \mathrm{LN}(z)$, and pools a core
-token $c = \sum_i \mathrm{softmax}_i(w_c^\top h_i)\, h_i$, an attention-weighted mean of all variables in the role of
-the core of SOFTS~\citep{han2024softs}. Every variable then attends to itself, its neighbours and the core:
+\subsubsection{Neighbour Mixer.}
+Every variable is a token $z_i = W_x \xt_i + W_q q_i$, where $q_i = s_i^{\mathrm{win}}$ tells the mixer where in its week
+the variable is, a computed counterpart of the learned queries of TQNet~\cite{lin2025tqnet}. A block normalises the
+tokens, $g_i = \mathrm{LN}(z_i)$, and pools them into a core token $c = \sum_i \mathrm{softmax}_i(w_c^\top g_i)\, g_i$,
+which has the role of the core of SOFTS~\cite{han2024softs}. Every variable then attends to $S_i = \{i\} \cup \N(i) \cup
+\{c\}$:
 \begin{equation}
-\begin{aligned}
-  \bar{k}_{ij} &= W_K h_j + E^K_{r(i, j)}, \qquad \bar{v}_{ij} = W_V h_j + E^V_{r(i, j)}, \\
-  o_i &= \sum_{j \in S_i} \mathrm{softmax}_{j \in S_i}\Bigl(\frac{(W_Q h_i)^\top \bar{k}_{ij}}{\sqrt{d_h}}\Bigr)\, \bar{v}_{ij} ,
-\end{aligned}
+  o_i = \sum_{j \in S_i} \mathop{\mathrm{softmax}}_{j \in S_i}\Bigl(\frac{(W_Q g_i)^\top \bigl(W_K g_j +
+  E^K_{r(i, j)}\bigr)}{\sqrt{d_h}}\Bigr) \bigl(W_V g_j + E^V_{r(i, j)}\bigr)
   \label{eq:mixer}
 \end{equation}
-per head, over $S_i = \{i\} \cup \N(i) \cup \{c\}$, with $\bar{k}_{ic} = W_K c$ and $\bar{v}_{ic} = W_V c$ for the core.
-The role $r(i, j)$ is \emph{self} for $j = i$ and \emph{neighbour} otherwise; its embeddings $E^K, E^V$ let a variable
-read its own window differently from those of its neighbours. The block adds $W_O o_i$ and a feed-forward layer to the
-token, both residual. After two blocks a linear head, initialised at zero, maps every token to the horizon. A window
-costs $C(k+2)$ attention scores per block and head instead of the $C^2$ of attention over all variables: $883 \times 10$
-instead of $883^2$ on PEMS07.
+per head of width $d_h$. The embeddings $E^K$ and $E^V$ of the role $r(i, j)$ let a variable read its own window
+differently from those of its neighbours; the core has $g_c = c$ and no role. The block adds $W_O o_i$ and a
+feed-forward layer to the token, both residual. After two blocks, a linear head maps every token to the horizon. A
+window costs $C(k+2)$ attention scores per block and head instead of $C^2$, on PEMS07 8{,}830 instead of 779{,}689.
 
-\subsection{Lead-time shrinkage}
+\subsection{Lead-Time Shrinkage}
 \label{sec:shrinkage}
-A correction at lead time $h$ is learned from $h$-step moves, and $N$ training steps hold only about $n_h = N / h$ of
-them that do not overlap~\citep{valkanov2003,boudoukh2008myth}: at $h = 720$, the $8{,}640$ training steps of ETTh1 hold
-12. At inference, \model{} therefore shrinks the two corrections of \cref{eq:output} and leaves the closed-form forecast
-as it is:
+A correction at lead time $h$ is learned from moves over $h$ steps, and $N$ training steps hold only about $n_h = N / h$
+of them that do not overlap. For the 8{,}640 training steps of ETTh1 and $h = 720$, these are 12. Estimates from so few
+moves are noisy~\cite{valkanov2003}. At inference, \model{} therefore weights the corrections by
 \begin{equation}
-\begin{gathered}
-  u_i(h) = u_i^{\mathrm{cf}}(h) + w(h) \bigl[ \mathrm{MLP}(\xt_i) + M_i(\xt, q) \bigr]_h , \\
-  w(h) = \frac{n_h}{n_h + \kappa}, \qquad n_h = \frac{N}{h} .
-\end{gathered}
+  w(h) = \frac{n_h}{n_h + \kappa} , \qquad n_h = \frac{N}{h} .
   \label{eq:shrink}
 \end{equation}
-\begin{proposition}
-  \label{prop:shrink}
-  Let the correction at lead $h$ be an effect $\delta_h \sim \mathcal{N}(0, \eta^2)$, estimated by $\hat{\delta}_h \mid
-  \delta_h \sim \mathcal{N}(\delta_h, \nu / n_h)$ from $n_h$ independent moves. Then $\mathbb{E}[\delta_h \mid
-  \hat{\delta}_h] = w(h)\, \hat{\delta}_h$ with $\kappa = \nu / \eta^2$.
-\end{proposition}
-The proof is the conjugate Gaussian update (\cref{app:derivations}). It assumes that the $n_h$ spans are independent,
-and what it makes a posterior mean is the weighted correction, not the weight. One $\kappa$ for all datasets further
-assumes the same $\nu / \eta^2$ on them. We use $\kappa = 15$, set on validation errors (\cref{app:selection}). The
-weights are not applied in training, where the network would only learn corrections larger by $1 / w(h)$.
+If the true correction is $\delta_h \sim \mathcal{N}(0, \eta^2)$ and its estimate from $n_h$ independent moves has the
+variance $\nu / n_h$, then $w(h)$ times the estimate is the posterior mean of $\delta_h$ for $\kappa = \nu / \eta^2$
+(\supp{B}). Independence is an approximation, and one $\kappa$ for all datasets assumes the same ratio on each. We use
+$\kappa = 15$, set on validation errors (\supp{E}). In training $w(h) = 1$, or the networks would learn larger corrections
+instead.
 
-\subsection{Training objective}
+\subsection{Training Objective}
 \label{sec:objective}
-With the error $\varepsilon = \hat{Y} - Y$, \model{} is trained on
+With the error $\varepsilon = \hat{Y} - Y$ and its Fourier coefficients $\mathcal{F}\varepsilon$ over the horizon, the
+loss is
 \begin{equation}
-  \Lcal = \Lcal_F(\hat{Y}, Y) + \alpha\, \Lcal_{\mathrm{pair}}(\hat{Y}, Y) ,
+  \Lcal = (1 - \gamma)\, \mathrm{MSE} + \gamma\, \overline{|\mathcal{F}\varepsilon|} +
+  \frac{\alpha}{CkH} \sum_{i=1}^{C} \sum_{j \in \N(i)} \sum_{h=1}^{H} \bigl| \varepsilon_i(h) - \varepsilon_j(h) \bigr| .
   \label{eq:loss}
 \end{equation}
-where $\Lcal_F = (1 - \gamma)\, \mathrm{MSE} + \gamma \cdot \mathrm{mean} |\mathcal{F}\varepsilon|$ adds the error of
-the orthonormal Fourier coefficients of the forecast over the horizon (FreDF~\citep{wang2025fredf}, $\gamma = 0.8$), and
-\begin{equation}
-  \Lcal_{\mathrm{pair}} = \frac{1}{CkH} \sum_{i=1}^{C} \sum_{j \in \N(i)} \sum_{t=1}^{H} \bigl| \varepsilon_i(t) - \varepsilon_j(t) \bigr|
-  \label{eq:pairloss}
-\end{equation}
-compares the error of every variable with those of its neighbours, averaged over the batch. Since $\varepsilon_i -
-\varepsilon_j = (\hat{y}_i - \hat{y}_j) - (y_i - y_j)$, it is the absolute error of the differences between neighbours:
-a forecast that errs alike on two neighbours keeps their difference and pays only $\Lcal_F$. The penalty is that of
-CvLoss~\citep{ding2026cvloss} on the differences between the errors of pairs of variables, there over synchronous and
-asynchronous pairs of patches, here over the pairs that the mixer reads, step by step at the same time. We use $\alpha =
-0.5$.
-
-\paragraph{Complexity.} Before training, the cycle costs $O(NC)$, the ridge map one pass over the training windows
-and a $(T{+}1)$-dimensional solve, and the neighbour selection $O(C^2 n)$. Per window, the ridge map and the MLP
-cost $O(CTH)$ and $O(Cd(T + H))$, a mixer block $O(Ckd + Cd^2)$, and the pair loss $O(CkH)$: linear in $C$ for fixed
-$k$.
+The first two terms are those of FreDF~\cite{wang2025fredf}, with $\gamma = 0.8$ and the bar for the mean. The last one,
+the pair loss with $\alpha = 0.5$, penalises errors that differ between a variable and its neighbours. It is a form of
+CvLoss~\cite{ding2026cvloss} on the pairs that the mixer reads, compared step by step at the same time. For fixed $k$, a
+training step is linear in $C$.

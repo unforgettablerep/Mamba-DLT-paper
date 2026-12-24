@@ -1,0 +1,69 @@
+%% The supplement of the CloCo paper (main.tex): derivations, configuration, sources of the baselines, results at every
+%% horizon, further experiments. Not part of the page count of the paper.
+%% Build main.tex first, for the numbers of its equations and tables: latexmk -pdf main.tex && latexmk -pdf supplement.tex
+%% The paper names the sections of this file by their letters (\supp in main.tex): keep the two in step.
+
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[textwidth=6.75in,textheight=9.6in]{geometry}
+\usepackage{microtype}
+\DisableLigatures{encoding = *, family = tt*}      % the two hyphens of an option
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
+\usepackage{placeins}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xr}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+% The numbers of the paper, read from main.aux without its citations; \cref*{...} prints them, without a link.
+\begingroup
+  \renewcommand{\bibcite}[2]{}
+  \externaldocument{main}
+\endgroup
+
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}[lemma]{Proposition}
+\renewcommand{\thesection}{\Alph{section}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thealgorithm}{S\arabic{algorithm}}
+\setlength{\parskip}{3pt plus 1pt}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.8}
+
+\input{macros}
+
+\title{Supplement to ``\model{}: Neighbour Corrections to a Closed-Form Forecaster for Multivariate Time Series''}
+\author{Anonymous Author(s)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Sections with a letter, and equations, tables and figures with an S, are those of this supplement; the ones with a plain
+number are those of the paper.
+
+\input{sections/supplement}
+\FloatBarrier
+
+\small
+\setlength{\bibsep}{2pt plus 1pt}
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

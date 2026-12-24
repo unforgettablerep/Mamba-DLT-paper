@@ -1,53 +1,33 @@
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{How variables share information.} PatchTST~\citep{nie2023patchtst} passes every variable through shared
-weights on its own. Models that exchange information differ in what a variable reads. In
-iTransformer~\citep{liu2024itransformer} it attends to the tokens of all variables; S-Mamba~\citep{wang2025smamba}
-relates such tokens with a bidirectional Mamba layer instead; SOFTS~\citep{han2024softs} pools all variables into one
-core that every variable reads back, at a cost linear in $C$. In \model{} a variable reads itself, a few neighbours and
-a core. \citet{han2024capacity} make channel-dependent training more robust by predicting the residual from the last
-observation under an $\ell_2$ penalty (PRReg). Our corrections are residuals of a closed-form forecast instead, and
-they are shrunk at inference, by lead time, not by a penalty in training. Other forecasters also use
-Mamba~\citep{gu2023mamba,dao2024mamba2}, along the time axis or across the
-variables~\citep{ahamed2024timemachine,liang2024bimamba,zeng2024cmamba,chen2026dmamba}; in \model{}, a Mamba-2 temporal
-path is an option, off by default (\cref{app:implementation}).
+\subsubsection{Periodic Decomposition and Linear Forecasting.}
+Exponential smoothing with two seasons already models a day within a week~\cite{taylor2003double}. On long-horizon
+benchmarks, linear maps compete with deep networks~\cite{zeng2023dlinear}, and Toner and Darlow~\cite{toner2024linear}
+derive closed-form solutions of several such models. CycleNet~\cite{lin2024cyclenet} learns a cycle per variable and
+forecasts the residual; TQNet~\cite{lin2025tqnet} turns learned periodic vectors into attention queries. Two recent
+methods work in closed form: FLAIR~\cite{honda2026flair} multiplies a fixed seasonal shape by a level that a ridge
+regression forecasts, and TS-RSI~\cite{miao2026tsrsi} fits a model like CycleNet, whose cycle length is chosen per
+dataset on validation data. \model{} also combines a computed cycle with a ridge regression. It does not choose between a
+day and a week, but lets every variable keep the recurring share of its weekly pattern, and its closed form is the
+starting point of learned corrections.
 
-\paragraph{Which variables to read.} Traffic models can take the neighbours of a sensor from the road
-network~\citep{li2018dcrnn}. Without a given graph, MTGNN~\citep{wu2020mtgnn} learns one with the forecaster and keeps
-the $k$ closest nodes of every node, and CCM~\citep{chen2024ccm} groups similar variables into clusters. Two models
-decide for every input: TimeFilter~\citep{hu2025timefilter} builds a graph over the patches of all variables and filters
-it patch by patch, and DUET~\citep{qiu2025duet} learns a metric between the spectra of the variables and from it a
-sparse mask on their relations. \citet{lee2026masks} turn the absolute correlation matrix of a dataset into a channel
-mask for Transformers. \model{} also starts from correlations, but it takes them in the form in which the mixer reads
-the variables, inside normalised windows without their cycle. It keeps only the $k$ largest, so that a window costs
-$C(k+2)$ attention scores per block and head instead of $C^2$, and its loss compares the errors of the same pairs. The
-search over all pairs runs once, before training.
+\subsubsection{Cross-Variable Dependency Modeling.}
+Models that exchange information differ in what a variable reads. In iTransformer~\cite{liu2024itransformer} it attends
+to all variables, S-Mamba~\cite{wang2025smamba} scans them with a state-space layer, and SOFTS~\cite{han2024softs} pools
+them into one core. Others select: MTGNN~\cite{wu2020mtgnn} keeps the closest nodes of a learned graph,
+CCM~\cite{chen2024ccm} forms clusters, TimeFilter~\cite{hu2025timefilter} and DUET~\cite{qiu2025duet} decide for every
+input which relations to keep, and Lee et al.~\cite{lee2026masks} mask channels by the correlations of a dataset.
+LIFT~\cite{zhao2024lift} also estimates by how many steps one variable leads another; \model{} models no lags. Its
+neighbours come from correlations as well, but these are measured on what the network reads, normalised windows without
+their cycle, and the same pairs enter the loss.
 
-\paragraph{Explicit lags.} Some forecasters model the delays between variables. LIFT~\citep{zhao2024lift} estimates
-leading indicators for every window and shifts them by their leading steps, VCformer~\citep{yang2024vcformer} aggregates
-lagged correlations into attention scores, MillGNN~\citep{wu2025millgnn} learns lead--lag graphs between groups of
-variables at several scales, DeMa~\citep{an2026dema} relates variables by a delay-aware linear attention, and
-PDFormer~\citep{jiang2023pdformer} models traffic delays between nodes that are close on the road graph. \model{}
-estimates no lag. The attention can still use a delayed relation, since a token embeds a whole window. An earlier
-version had explicit lags in the attention, in a distributed-lag transfer and in the loss; its ablation found no
-measurable gain in them, and we removed them (\cref{app:lags}).
-
-\paragraph{Cycles and linear forecasts.} Exponential smoothing with several seasons models a day within a
-week~\citep{taylor2003double,delivera2011tbats}. CycleNet~\citep{lin2024cyclenet} learns a cycle per variable and
-forecasts the residual; TQNet~\citep{lin2025tqnet} uses periodically shifted learned vectors as the queries of an
-attention over the input. \model{} computes its cycle, the daily profile plus the share of the weekly deviation that
-agrees between odd and even training weeks; without agreement, the daily cycle remains. It subtracts the cycle,
-normalises the residual window reversibly~\citep{kim2022revin} and fits a weighted ridge regression. For DLinear,
-RLinear and related models~\citep{zeng2023dlinear,li2023rlinear} under the squared error, \citet{toner2024linear} derive
-closed-form solutions, which forecast better than the trained models in 72\% of their settings; ours is weighted and
-penalised, and stays fixed while the corrections are trained.
-
-\paragraph{Objectives and long horizons.} We follow FreDF~\citep{wang2025fredf} in adding the error of the frequency
-components of the forecast to the loss. CvLoss~\citep{ding2026cvloss} penalises the differences between the error
-patches of pairs of variables over synchronous edges, asynchronous edges or, by default, both;
-LagTS~\citep{liu2025lagts} estimates the lag of every pair on the true horizon and penalises the difference between
-their forecasts at that lag. Our pair loss is a form of CvLoss on selected edges: the pairs that the mixer reads, with
-the errors compared step by step at the same time. Regressions over long horizons have few independent observations, so
-their estimates are noisy~\citep{valkanov2003,boudoukh2008myth}; our lead-time weights carry this over to learned
-corrections.
+\subsubsection{Residual Correction and Forecast Shrinkage.}
+Hybrid models let a network learn what a statistical model leaves over, from the errors of an ARIMA
+model~\cite{zhang2003hybrid} to exponential smoothing with a recurrent network~\cite{smyl2020hybrid}. Post-hoc methods
+correct a trained forecaster: PIR~\cite{liu2025pir} revises the forecasts that it expects to be inaccurate, and
+CRC~\cite{xie2026crc} adds a ridge regression and an MLP over correlated variables, switched on per variable and horizon
+where they help on validation data. \model{} switches nothing on or off: it scales every correction
+by one function of the lead time and the length of the training split. Shrinkage has a long history, for estimates in
+general~\cite{efron1973stein} and for seasonal factors~\cite{miller2003shrinkage}, and regressions over long horizons are
+known to rest on few independent observations~\cite{valkanov2003}.
