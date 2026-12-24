@@ -1,13 +1,13 @@
 % Figure 1: the pipeline of the model, one figure at the text width (6.75 in = 17.1 cm), with text of 6 to 7 pt; it is
 % included at its natural size. figures/src/build.sh writes figures/architecture.pdf from it.
 % The window of every variable has its cycle taken out and is normalised. The ridge anchor forecasts it; an MLP of the
-% variable's own window and the neighbour mixer correct that forecast. At inference the corrections are shrunk by lead
-% time. The forecast is mapped back. The neighbours are chosen once, on the training split, and are used twice: by the
-% mixer and by the pair loss.
+% variable's own window and the neighbour mixer correct that forecast. The two corrections are summed, weighted by lead
+% time at inference, and added to the anchor's forecast, which is mapped back: the order of forecast() in the code. The
+% neighbours are chosen once, on the training split, and are used twice: by the mixer and by the pair loss.
 % Fills: grey with a snowflake, closed form and not trained; blue and orange with a flame, learned, with the output at
-% zero at the start (blue: per variable; orange: across variables). Dashed outline: at inference only; dotted outline: in
-% training only. The curves and bars are schematic, except w(h), drawn for ETTh1: N = 8640 training steps and kappa = 15
-% give w(h) = n_h / (n_h + kappa) = 1 / (1 + h / 576).
+% zero at the start (blue: per variable; orange: across variables). Dashed outline: at inference only; dotted, in gold: in
+% training only, the arrows too. The curves and bars are schematic, except w(h), drawn for ETTh1: N = 8640 training steps
+% and kappa = 15 give w(h) = n_h / (n_h + kappa) = 1 / (1 + h / 576).
 \documentclass[border=1pt]{standalone}
 \input{preamble}
 \definecolor{archInk}{HTML}{262626}
@@ -35,6 +35,7 @@
     blk/.style={mod, line width=0.5pt, minimum width=19mm, minimum height=3.4mm, inner sep=0.6pt},
     infer/.style={dash pattern=on 2.2pt off 1.3pt},
     train/.style={dash pattern=on 0.7pt off 1.1pt, line width=0.7pt},
+    trainflow/.style={->, train, draw=archGoldD},
     sum/.style={circle, draw=archInk, fill=white, line width=0.5pt, minimum size=3.2mm, inner sep=0pt,
       path picture={\draw[line width=0.5pt]
         (path picture bounding box.north) -- (path picture bounding box.south)
@@ -221,11 +222,11 @@
   % ---------------------------------------------------------------- the corrections, shrunk by lead time, and the anchor
   \node[sum] (s1) at (10.85, 0) {};
   \draw[flow] (mlp.east) -- (s1.west);
-  \draw[flow] (b5.east) -| node[pos=0.8, right, small, inner sep=1.5pt] {$M_i$} (s1.south);
+  \draw[flow] (b5.east) -| node[pos=0.92, right, small, inner sep=1.5pt] {$M_i$} (s1.south);
   \node[fixed, infer, minimum width=19mm, minimum height=13.5mm] (shr) at (12.35, -0.12) {};
   \archBadge{shr.north east}{archGreyD}{snow}
   \draw[flow] (s1.east) -- (11.4, 0);
-  \node[small, anchor=north, inner sep=0pt] at (12.35, 0.47) {shrink by lead time};
+  \node[small, anchor=north, inner sep=0pt] at (12.35, 0.47) {shrink corrections};
   \begin{scope}[shift={(11.83, -0.56)}]
     \draw[archInk, line width=0.4pt] (0, 0.68) -- (0, 0) -- (1.18, 0);
     \draw[archGreyD!60, line width=0.3pt] (0, 0.31) -- (1.16, 0.31);
@@ -236,6 +237,7 @@
     \node[small, inner sep=0.5pt] at (0.56, 0.145) {$\times\, w(h)$};
     \node[small, anchor=north, inner sep=1pt] at (0.6, 0) {lead time $h$};
   \end{scope}
+  \node[small, anchor=north, inner sep=0pt] at (12.35, -0.88) {in training $w(h) = 1$};
   \node[sum] (s2) at (13.85, 0) {};
   \draw[flow] (13.3, 0) -- (s2.west);
   \draw[flow] (anc.east) -| node[pos=0.25, above, inner sep=1.5pt] {$u^{\mathrm{anc}}$} (s2.north);
@@ -265,7 +267,7 @@
   \node[anchor=west, inner sep=0pt] at (11.47, -1.83) {$\Lcal = \Lcal_F(\hat{Y}, Y) + \alpha\, \Lcal_{\mathrm{pair}}$};
   \node[small, anchor=west, align=left, inner sep=0pt] at (11.47, -2.47)
     {$\Lcal_{\mathrm{pair}}$: the mean over $j \in \N(i)$\\and $t$ of $|\varepsilon_i(t) - \varepsilon_j(t)|$};
-  \draw[flow] (out.south) -- node[left, small, inner sep=1.5pt] {$\varepsilon = \hat{Y} - Y$} (16.52, -1.2);
+  \draw[trainflow] (out.south) -- node[left, small, inner sep=2pt] {$\varepsilon = \hat{Y} - Y$} (16.52, -1.2);
   \begin{scope}[shift={(14.55, -2.1)}]
     \draw[archGreyD!70, line width=0.35pt] (0, 0) -- (2.05, 0);
     \foreach \t in {0, 0.05, ..., 1.001} \draw[archOrM, line width=0.7pt] ({2.0*\t}, {1.75*errj(\t)}) -- ({2.0*\t}, {1.75*erri(\t)});
@@ -275,12 +277,12 @@
     \node[small, archGreenD, anchor=west, inner sep=1.5pt] at (2.0, {1.75*errj(1)}) {$\varepsilon_j$};
     \node[small, anchor=north, inner sep=1pt] at (1.0, -0.5) {steps $t$ of the horizon};
   \end{scope}
-  % the neighbours, chosen once, go to the mixer and to the pair loss
-  \draw[flow] (1.4, -3.95) -- (1.4, -4.2) -| (10.95, -2.4) -- (11.35, -2.4);
+  % the neighbours, chosen once, go to the mixer and, in training, to the pair loss: from below, away from the line of M_i
+  \draw[trainflow] (1.4, -3.95) -- (1.4, -4.2) -| (11.6, -2.95);
   \node[small, fill=white, inner sep=1.5pt] at (6.85, -4.2) {the same neighbours $\N(i)$};
 
   % ---------------------------------------------------------------- legend
-  \begin{scope}[shift={(11.35, -3.32)}, every node/.append style={small}]
+  \begin{scope}[shift={(11.85, -3.32)}, every node/.append style={small}]
     \node[fixed, minimum width=4.6mm, minimum height=2.8mm] (g1) at (0.23, 0) {};
     \pic at (g1) {snow};
     \node[anchor=west, inner sep=1.5pt] at (0.5, 0) {closed form, not trained};
@@ -290,10 +292,10 @@
     \node[cross, minimum width=4.6mm, minimum height=2.8mm] (g3) at (0.23, -0.76) {};
     \pic at (g3) {flame};
     \node[anchor=west, inner sep=1.5pt] at (0.5, -0.76) {learned, across variables};
-    \node[fixed, infer, minimum width=4.6mm, minimum height=2.8mm] (g4) at (3.43, 0) {};
-    \node[anchor=west, inner sep=1.5pt] at (3.7, 0) {at inference only};
-    \node[mod, train, draw=archGoldD, fill=archGoldF, minimum width=4.6mm, minimum height=2.8mm] (g5) at (3.43, -0.38) {};
-    \node[anchor=west, inner sep=1.5pt] at (3.7, -0.38) {in training only};
+    \node[fixed, infer, minimum width=4.6mm, minimum height=2.8mm] (g4) at (3.0, 0) {};
+    \node[anchor=west, inner sep=1.5pt] at (3.27, 0) {at inference only};
+    \node[mod, train, draw=archGoldD, fill=archGoldF, minimum width=4.6mm, minimum height=2.8mm] (g5) at (3.0, -0.38) {};
+    \node[anchor=west, inner sep=1.5pt] at (3.27, -0.38) {in training only};
   \end{scope}
 \end{tikzpicture}
 \end{document}

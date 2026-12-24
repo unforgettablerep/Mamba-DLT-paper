@@ -8,12 +8,12 @@
   which is then normalised. The ridge anchor forecasts it, and two learned corrections add to this forecast: an MLP of
   the variable's own window and the neighbour mixer. In each of the two mixer blocks, variable $i$ attends to $S_i =
   \{i\} \cup \N(i) \cup \{c\}$: itself, its neighbours and a core token of all variables (the mask is drawn for $C =
-  10$, $k = 3$). At inference the corrections are shrunk by lead time, and the window statistics and the cycle are put
-  back. The neighbours are chosen once, by the correlation inside the normalised windows of the training split; the
-  mixer attends to them, and the pair loss compares their forecast errors. The cycle, the ridge map and the shrinkage
-  weights are also computed once on the training split; both corrections start with their output at zero, so the
-  untrained model is the anchor. The curves and bars are schematic, except $w(h)$, drawn for ETTh1 ($N = 8640$, $\kappa
-  = 15$).}
+  10$, $k = 3$). The two corrections are summed, weighted by lead time (at inference only) and added to the anchor's
+  forecast $u^{\mathrm{anc}}$; then the window statistics and the cycle are put back. The neighbours are chosen once, by
+  the correlation inside the normalised windows of the training split; the mixer attends to them, and the pair loss
+  compares their forecast errors. The cycle, the ridge map and the shrinkage weights are also computed once on the
+  training split; both corrections start with their output at zero, so the untrained model is the anchor. The curves and
+  bars are schematic, except $w(h)$, drawn for ETTh1 ($N = 8640$, $\kappa = 15$).}
   \label{fig:arch}
 \end{figure*}
 
@@ -123,10 +123,10 @@ instead of $883^2$ on PEMS07.
 \label{sec:shrinkage}
 A correction at lead time $h$ is learned from $h$-step moves, and $N$ training steps hold only about $n_h = N / h$ of
 them that do not overlap~\citep{valkanov2003,boudoukh2008myth}: at $h = 720$, the $8{,}640$ training steps of ETTh1 hold
-12. At inference, \model{} therefore shrinks the corrections towards the anchor:
+12. At inference, \model{} therefore shrinks the two corrections of \cref{eq:output} and leaves the anchor as it is:
 \begin{equation}
 \begin{gathered}
-  u_i(h) \leftarrow u_i^{\mathrm{anc}}(h) + w(h) \bigl[u_i(h) - u_i^{\mathrm{anc}}(h)\bigr], \\
+  u_i(h) = u_i^{\mathrm{anc}}(h) + w(h) \bigl[ \mathrm{MLP}(\xt_i) + M_i(\xt, q) \bigr]_h , \\
   w(h) = \frac{n_h}{n_h + \kappa}, \qquad n_h = \frac{N}{h} .
 \end{gathered}
   \label{eq:shrink}
