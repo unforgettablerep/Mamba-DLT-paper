@@ -1,16 +1,18 @@
-# CloCo: conference draft v0.9 (new names; the first stage of the runs is in)
+# CloCo: conference draft v0.10 (a figure of the idea on page 1; the first stage of the runs is in)
 
 Draft of **CloCo: Neighbour Corrections to a Closed-Form Forecaster for Multivariate Time Series**, in the format of
 ICML. CloCo, a **clo**sed-form forecaster with learned **co**rrections, is the stand-alone forecaster of the code
 repository `unforgettablerep/Mamba-DLT` (branch `main`); this draft describes its default configuration, the one used on
 all thirteen datasets. It is the only manuscript of this repository.
 
-v0.9 (24 December 2026) changes two names and no number:
+v0.10 (24 December 2026) changes the figures and no number:
 
-- **The model** was called DLTNet, after the distributed-lag transfer that it no longer has. The new name holds only what
-  is certain, whatever the open runs show about the neighbours.
-- **The closed-form forecaster** was called the anchor. It is the weekly cycle and the ridge map together; its output is
-  the closed-form forecast (`u^cf` in the equations). Narrow tables and legends say *closed form*.
+- **A new Figure 1** opens the paper: the idea of the model in one picture. The forecast is the closed form (computed,
+  not trained) plus a correction that is learned from the `k` neighbours and weighted by `w(h)`, which falls with the
+  lead time.
+- **The former Figure 2 is gone** (the correlations inside the windows, the weekly cycle, the closed-form forecaster
+  against the published results). With both figures the main body ran on to page 9. Its numbers are in Tables 1 and 5,
+  which the text cites instead.
 
 ## Results so far
 
@@ -37,7 +39,7 @@ The commands and the GPU time are in the README of the code repository (*What ha
 
 | `experiments.py` | File in `tables/src/v6/` | Fills | |
 | --- | --- | --- | --- |
-| `main` | `main.tsv` | Tables 1, 11 and 12; the trained model in Figure 2c | **in** |
+| `main` | `main.tsv` | Tables 1, 11 and 12 | **in** |
 | `ablation`: `no_neighbours`, `random_neighbours`, `diff_neighbours`, `core_only` | `ablation.tsv` | Tables 2 and 11 to 13; Figure 3a | **in** |
 | `ablation`: `self_only` first, then the other variants | `ablation.tsv` | Tables 2 and 13; `self_only` also in Figure 3a | open |
 | `analysis` | `kappa.tsv`, `attention.tsv`, `leads.tsv` | Tables 8, 14 and 15; Figure 3b; the row without the shrinkage in Tables 2 and 13 | open |
@@ -47,8 +49,7 @@ The commands and the GPU time are in the README of the code repository (*What ha
 When results have arrived:
 
 1. Copy `results/v6/` of the code repository to `tables/src/v6/`. A part of the files is enough: the rest stays blank.
-2. `python3 tables/src/make_tables.py` writes the tables and the sources of Figures 2 and 3, and prints the numbers for
-   the text.
+2. `python3 tables/src/make_tables.py` writes the tables and the source of Figure 3, and prints the numbers for the text.
 3. `bash figures/src/build.sh` writes the PDF files of the figures.
 4. Replace the TODOs in the text, and name the new variant in the caption of Figure 3a. The answer to the first question
    in the abstract, the introduction, Section 4.3 and the conclusion depends on `self_only`: only what the model gains
@@ -59,14 +60,16 @@ When results have arrived:
 
 | File | Figure | Source |
 | --- | --- | --- |
-| `figures/architecture.pdf` | 1: the forecast of the model as one pipeline, without the training objective | `figures/src/architecture.tex` (TikZ) |
-| `figures/closed_form.pdf` | 2: the correlations inside the windows, the weekly cycle, the closed-form forecaster against the published results | `figures/src/closed_form.tex`, written by `tables/src/make_tables.py` |
-| `figures/results.pdf` | 3: the variants of the neighbours by dataset (a) and by lead time (b) | `figures/src/results.tex`, written by the script; (a) takes `self_only` as soon as its runs are there, (b) is an empty frame until `leads.tsv` is |
+| `figures/teaser.pdf` | 1: the idea of the model in one picture; schematic, no data | `figures/src/teaser.tex` (TikZ) |
+| `figures/architecture.pdf` | 2: the forecast of the model as one pipeline, without the training objective | `figures/src/architecture.tex` (TikZ) |
+| `figures/results.pdf` | 3: the variants of the neighbours by dataset (a) and by lead time (b) | `figures/src/results.tex`, written by `tables/src/make_tables.py`; (a) takes `self_only` as soon as its runs are there, (b) is an empty frame until `leads.tsv` is |
 | `figures/weights.pdf` | 4: the weights by lead time (appendix) | `figures/src/weights.tex` (pgfplots) |
 
 `bash figures/src/build.sh` builds all of them, `bash figures/src/build.sh architecture` only one. They are vector
-graphics with the fonts of the paper embedded, at the size at which the paper shows them (Figure 3 at the width of a
-column), and can be used elsewhere as they are. They carry no name of the model, no author and no date.
+graphics with the fonts of the paper embedded, at the size at which the paper shows them (Figures 1 and 3 at the width of
+a column), and can be used elsewhere as they are. They carry no name of the model, no author and no date. Figures 1 and 2
+use the same signs: grey with a snowflake is computed and stays fixed, orange with a flame is learned across variables,
+a dashed outline marks what acts at inference only.
 
 ## Where the paper is edited
 
@@ -83,9 +86,12 @@ to date from `main`, and edits made there are merged into `main`. The code and t
 - **Blind submission:** `\usepackage{icml2026}` hides the authors. `\usepackage[preprint]{icml2026}` gives the arXiv
   version, `\usepackage[accepted]{icml2026}` the camera-ready version.
 - **Length:** ICML allows 8 pages for the main body (9 in the camera-ready version); the Impact Statement, the
-  references and the appendix do not count. The main body of v0.9 ends on the last line of page 8: what replaces a TODO
-  must not be longer than the TODO. Table 1, Figure 2 and Table 3 are input a little before the text that cites them, so
-  that they float to the pages of that text.
+  references and the appendix do not count. The main body of v0.10 ends on page 8, about 14 lines above the end of the
+  second column (the Impact Statement stands there): what replaces the TODOs may be longer than they are by that much in
+  all.
+- **Floats:** Figure 1 stands before the abstract in `main.tex`, with `\suppressfloats` before it, so that it opens the
+  right column of page 1 and the footnote stays in the left one. Tables 1 and 3 are input a little before the text that
+  cites them, so that they float to the pages of that text.
 - **Required parts:** the Impact Statement (unnumbered, before the references) is there. The DLT manuscript under review
   is cited once, in Appendix F, as *Anonymous (2026)*; ICML asks for an anonymised copy of it in the supplementary
   material.
@@ -98,17 +104,17 @@ latexmk -pdf main.tex
 
 TeX Live 2023 or later (the packages of `texlive-latex-extra` and `texlive-science`; the figures also need
 `texlive-pictures`, but the paper builds from their PDF files without it). `main.pdf` is committed: 23 pages; the main
-body ends on page 8, then the Impact Statement, the references and, from page 12, the appendix (A–I).
+body and the Impact Statement end on page 8, then come the references and, from page 12, the appendix (A–I).
 
 ## Files
 
 | File | Content |
 | --- | --- |
-| `main.tex` | preamble, title, abstract, Impact Statement; inputs the sections. `\model` holds the name of the model |
+| `main.tex` | preamble, title, Figure 1, abstract, Impact Statement; inputs the sections. `\model` holds the name of the model |
 | `sections/introduction.tex` | an example of a sensor and its neighbours; the two questions, on access to other series and on their selection; the model; contributions; the comparison with published results |
 | `sections/related.tex` | how variables share information; which variables to read; explicit lags; cycles and linear forecasts; objectives and long horizons |
 | `sections/method.tex` | setup; the closed-form forecaster: weekly cycle with split-half shrinkage (Eq. 1), normalisation (Eq. 2), ridge map (Eq. 3); the neighbours (Eq. 4); the corrections: MLP and neighbour mixer (Eqs. 5–6); lead-time shrinkage (Eq. 7, Proposition 1); objective (Eqs. 8–9); complexity |
-| `sections/experiments.tex` | setup; main results (Table 1); ablation (Table 2): access, selection, the other parts; analysis (Figures 2 and 3): what the correlations select, the weekly cycle, when the neighbours help, the corrections and their shrinkage, cost (Table 3), robustness and sensitivity |
+| `sections/experiments.tex` | setup; main results (Table 1); ablation (Table 2): access, selection, the other parts; analysis (Figure 3, Table 5): what the correlations select, the weekly cycle, when the neighbours help, the corrections and their shrinkage, cost (Table 3), robustness and sensitivity |
 | `sections/conclusion.tex` | conclusion and limitations |
 | `sections/appendix.tex` | A datasets (Table 4), the data rules, and what is known before training (Table 5); B derivations (ridge weights, Lemma 1 on the split-half share, proof of Proposition 1, Figure 4); C implementation (Table 6, Algorithm 1); D sources of the baseline results (Table 7); E selection protocol: where test errors entered, the decisions of the configuration, the rule for the neighbours, the shrinkage constant (Table 8) and the options of the variants (Table 9); F explicit lags (Table 10); G reproducibility; H full results (Tables 11 and 12); I further experiments: the ablation by dataset, the error by lead time, attention, sensitivity, robustness and cost (Tables 13 to 18) |
 | `figures/`, `figures/src/` | the figures as PDF files, and their sources ([Figures](#figures)) |
@@ -132,7 +138,7 @@ body ends on page 8, then the Impact Statement, the references and, from page 12
 ## Numbers
 
 Every result in the draft comes from the files of `tables/src`. `python3 tables/src/make_tables.py` writes the tables and
-the data figures from them and prints the numbers the text quotes. It stops when a file scored other checkpoints than the
+the data figure from them and prints the numbers the text quotes. It stops when a file scored other checkpoints than the
 runs of `main.tsv`.
 
 | File | Content | Source |
@@ -171,8 +177,13 @@ trained models, from their paper.
 
 ## Earlier versions
 
-- **v0.8** (24 December 2026, commit c804b4b) filled in the first stage of the GPU runs. Up to this version the model is
-  called DLTNet and its closed-form forecaster the anchor.
+- **v0.9** (24 December 2026, commit 9e6127a) gave the model its name and the closed-form forecaster its own. The model
+  was called DLTNet, after the distributed-lag transfer that it no longer has; the new name holds only what is certain,
+  whatever the open runs show about the neighbours. The closed-form forecaster, the weekly cycle and the ridge map
+  together, was called the anchor. Its output is the closed-form forecast (`u^cf` in the equations); narrow tables and
+  legends say *closed form*. It is the last version with the former Figure 2 (`figures/closed_form.pdf`).
+- **v0.8** (24 December 2026, commit c804b4b) filled in the first stage of the GPU runs. Up to this version the paper has
+  the former names.
 - **v0.7** (24 December 2026, commit 354f5c7) describes the model without the lags, which its ablation did not support,
   with new figures as PDF files and every cell that needs a run left blank. Appendix F gives the ablation that spoke
   against the lags.

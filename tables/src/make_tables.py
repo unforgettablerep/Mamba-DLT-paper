@@ -1,4 +1,4 @@
-"""Writes the tables and the data figures of the paper from the result files, and prints the numbers that the text quotes.
+"""Writes the tables and the data figure of the paper from the result files, and prints the numbers that the text quotes.
 
     python3 tables/src/make_tables.py            (from the root of the repository, or from anywhere)
     bash figures/src/build.sh                    then: the figures as PDF files
@@ -31,12 +31,12 @@ never those of the model of the paper.
 The first runs call the closed-form forecaster the anchor, and efficiency.tsv may call the default configuration dltnet;
 tsv() reads both under their present names (FORMER, as in src/utils/results.py of the code repository).
 
-Writes tables/*.tex and the sources of the data figures, figures/src/closed_form.tex and figures/src/results.tex, whose
-panel (b) is an empty frame until the errors by lead time are there. Means over the four horizons are taken before
-rounding; results print with three decimals, as the sources print theirs, and the marks of the best and second-best
-results compare the printed values. A change between two runs is the mean over the settings of the relative change of the
-validation (or test) MSE, the rule by which the configuration was selected; its standard error is that of the mean over
-the dataset means, since the four horizons of a dataset share their data.
+Writes tables/*.tex and figures/src/results.tex, the source of Figure 3, whose panel (b) is an empty frame until the
+errors by lead time are there. Means over the four horizons are taken before rounding; results print with three decimals,
+as the sources print theirs, and the marks of the best and second-best results compare the printed values. A change
+between two runs is the mean over the settings of the relative change of the validation (or test) MSE, the rule by which
+the configuration was selected; its standard error is that of the mean over the dataset means, since the four horizons of
+a dataset share their data.
 """
 import csv
 import json
@@ -659,9 +659,9 @@ def lags_by_lead(label):
     return min(means), max(means)
 
 
-# ---------------------------------------------------------------- the figures
+# ---------------------------------------------------------------- the data figure
 COLOURS = {"seriesone": "257DE0", "seriestwo": "F47230", "seriesthree": "00936F", "seriesfour": "6A4CE2",   # blue, orange, green, violet
-           "pale": "9CDCCB", "muted": "9A9A9A", "ink": "444444", "grid": "E7E7E7", "axis": "C2C2C2"}
+           "ink": "444444", "grid": "E7E7E7", "axis": "C2C2C2"}
 STYLE = ["\\pgfplotsset{plotaxes/.style={scale only axis, tick label style={font=\\scriptsize, color=ink}, label style={font=\\scriptsize, color=ink},",
          "  title style={font=\\footnotesize, yshift=-2pt}, axis line style={axis}, tick style={draw=none}, major grid style={draw=grid, line width=0.4pt},",
          "  axis x line*=bottom, axis y line*=left, y axis line style={draw=none}, legend cell align=left,",
@@ -684,53 +684,6 @@ def points(values):
 def dots(values, colour, mark="*", size=1.7, extra=""):
     return "  \\addplot[only marks, mark={1}, mark size={2}pt, mark options={{fill={0}, draw=white, line width=0.35pt}}{3}] coordinates {{{4}}};".format(
         colour, mark, size, extra, points(values))
-
-
-BEYOND = 60                                                    # the published results further above the lowest one (%) are left out of the figure
-
-
-def published():
-    """{dataset: [the published MSEs against the lowest of them (%)]}"""
-    out = {}
-    for d in DATASETS:
-        mse = [x for x in reported(d, 0) if x is not None]
-        out[d] = [100 * (x / min(mse) - 1) for x in mse]
-    return out
-
-
-def closed_form_figure():
-    """what is known before training: (a) the correlations inside the windows, (b) the cycles, (c) the closed-form forecaster
-    against the published results, and the trained model beside it once its runs are there"""
-    nb = {name: {d: float(NB[d][key]) for d in DATASETS} for name, key in (("first", "corr_first"), ("last", "corr_last"), ("all", "corr_all"))}
-    week, shrunk = ({d: over(cycle_change(name), [d]) for d in DATASETS} for name in ("week", "shrunk"))
-    field = published()
-    lowest = {d: min(x for x in reported(d, 0) if x is not None) for d in DATASETS}
-    alone = {d: 100 * (mean_h(CLOSED_FORM, d, "mse") / lowest[d] - 1) for d in DATASETS}
-    model = {d: ratio(mean_h(OURS, d, "mse"), lowest[d]) for d in DATASETS}
-    left = min([-6] + [2 * math.floor(v / 2) - 2 for v in model.values() if v is not None])
-    size = "width=4.86cm, height=4.6cm"
-    lines = ["\\begin{axis}[plotpanel, name=pa, " + size + ", xmin=0, xmax=1, xtick={0,0.2,...,1}, xlabel={\\strut$|\\rho_{ij}|$, mean over the variables $i$},",
-             "  title={(a) Correlation inside the windows}, legend columns=3]"]
-    lines += ["  \\draw[pale, line width=1.6pt] (axis cs:{:.3f},{}) -- (axis cs:{:.3f},{});".format(nb["last"][d], d, nb["first"][d], d) for d in DATASETS]
-    lines += [dots(nb["first"], "seriesthree"), dots(nb["last"], "pale"), dots(nb["all"], "muted", "diamond*", 2.1),
-              "  \\legend{closest,$k$-th,all others}", "\\end{axis}",
-              "\\begin{axis}[plotpanel, name=pb, at={(pa.east)}, anchor=west, xshift=0.55cm, yticklabels={}, " + size + ", xmin=-46, xmax=8, xtick={-40,-20,0},",
-              "  xlabel={\\strut validation MSE against the daily cycle (\\%)}, title={(b) Weekly cycle}, legend columns=2]",
-              "  \\draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});",
-              dots(week, "seriestwo", "square*", 1.6), dots(shrunk, "seriesone"), "  \\legend{week,shrunk week}", "\\end{axis}",
-              "\\begin{axis}[plotpanel, name=pc, at={(pb.east)}, anchor=west, xshift=0.55cm, yticklabels={}, " + size + ",",
-              "  xmin=" + str(left) + ", xmax=" + str(BEYOND + 2) + ", xtick={0,20,...,60},",
-              "  xlabel={\\strut test MSE against the lowest published (\\%)}, title={(c) Against the published results}, legend columns=3]",
-              "  \\draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});",
-              "  \\addplot[only marks, mark=|, mark size=2.1pt, mark options={draw=muted, line width=0.7pt}] coordinates {"
-              + " ".join("({:.2f},{})".format(x, d) for d in DATASETS for x in field[d] if x <= BEYOND) + "};",
-              dots(alone, "seriesone")]
-    names = ["published", "closed form"]
-    if all(v is not None for v in model.values()):
-        lines.append(dots(model, "seriesfour", "triangle*", 2.1))
-        names.append("trained")
-    lines += ["  \\legend{" + ",".join(names) + "}", "\\end{axis}"]
-    write("figures/src/closed_form.tex", standalone("Figure 2, from neighbours.tsv, closed_form.tsv and reported.py", lines))
 
 
 MARKS = {"no_neighbours": ("seriesthree", "*", 1.8), "self_only": ("seriesone", "diamond*", 2.1), "core_only": ("seriestwo", "square*", 1.5),
@@ -815,7 +768,6 @@ def report():
     print("Weather without the data rules, the closed form alone: test MSE {:.3f}, MAE {:.3f} (with them {:.3f}, {:.3f}); the rules change its validation MSE by {:+.2f}%".format(
         *(mean(float(raw[("Weather", h)][k]) for h in HOR["Weather"]) for k in ("test_mse", "test_mae")), *(mean_h(CLOSED_FORM, "Weather", k) for k in ("mse", "mae")),
         mean(ratio(value(CLOSED_FORM, "Weather", h, "val_mse"), float(raw[("Weather", h)]["shrunk"])) for h in HOR["Weather"])))
-    print("published results more than {}% above the lowest, left out of Figure 2c: {}".format(BEYOND, sum(x > BEYOND for v in published().values() for x in v)))
     print("---- the earlier version, with lags")
     first, second = (earlier_runs(*x, rules=False) for x in (("results_gpu_v3.tsv", ""), ("results_gpu_v3b.tsv", "v3")))    # Weather as the file is
     var = {s: abs(ratio(float(second[s]["mse"]), float(first[s]["mse"]))) for s in SETTINGS}
@@ -859,7 +811,7 @@ def main():
          "Test results of \\model{}, of the variant without the neighbours and of the closed-form forecaster alone at every horizon on "
          "Solar and PEMS (look-back 96; lower is better; the lowest of the three in \\textbf{bold}). Avg.: the mean over the four "
          "horizons, as in \\cref{tab:main}.")
-    for make in (ablation, ablation_full, leads, efficiency, efficiency_full, kappa_table, attention, sensitivity, robustness, datastats, lags, closed_form_figure):
+    for make in (ablation, ablation_full, leads, efficiency, efficiency_full, kappa_table, attention, sensitivity, robustness, datastats, lags):
         make()
     missing = results_figure()
     report()

@@ -1,0 +1,139 @@
+% Figure 1, at the top of the first page: the idea of the model in one picture, at the width of a column (3.25 in = 8.25
+% cm) and with text of 6 to 7 pt; it is included at its natural size. figures/src/build.sh writes figures/teaser.pdf from
+% it.
+% First line: the terms of the forecast, in the colours of the architecture figure (grey with a snowflake: computed, not
+% trained; orange with a flame: learned across variables; dashed outline: at inference only). Below, on one time axis:
+% a series that leaves its weekly cycle; the closed-form forecast, which takes it back to the cycle; the k = 3 neighbours
+% of the series, those with the largest correlation |rho| inside the windows, which leave their cycles as well; and the
+% correction learned from them, whose weight w(h) is the upper edge of the orange block. The arrows add the weighted
+% correction to the closed-form forecast.
+% The curves and bars are schematic, except w(h): the weights of ETTh1 (N = 8640 training steps, kappa = 15) up to h = 720,
+% w(h) = 1 / (1 + h / 576), as in the architecture figure.
+\documentclass[border=1pt]{standalone}
+\input{preamble}
+\definecolor{ink}{HTML}{262626}\definecolor{soft}{HTML}{666666}\definecolor{pale}{HTML}{BDBDBD}
+\definecolor{ahead}{HTML}{F5F5F5}\definecolor{greyF}{HTML}{EDEDED}\definecolor{greyD}{HTML}{7F7F7F}
+\definecolor{orF}{HTML}{FBE5D6}\definecolor{orM}{HTML}{F0A06A}\definecolor{orD}{HTML}{C55A11}
+\definecolor{blueD}{HTML}{2E75B6}
+\definecolor{flameO}{HTML}{E8590C}\definecolor{flameI}{HTML}{FFC000}
+\begin{document}
+\begin{tikzpicture}[
+    x=1pt, y=1pt,
+    font=\fontsize{7}{8}\selectfont, text=ink,
+    line join=round, line cap=round,
+    >={Stealth[length=3.2pt, width=2.6pt]},
+    small/.style={font=\fontsize{6}{7}\selectfont},
+    from/.style={anchor=base west, inner sep=0pt},           % a text that starts at the point and stands on it
+    over/.style={anchor=base, inner sep=0pt},                % one that is centred on it
+    upto/.style={anchor=base east, inner sep=0pt},           % one that ends there
+    chip/.style={rounded corners=2.5pt, line width=0.6pt},
+    closed/.style={blueD, line width=1pt, dash pattern=on 2.6pt off 1.4pt, line cap=butt},
+    forecast/.style={orD, line width=1.6pt},
+    cycle/.style={soft, line width=0.5pt, dash pattern=on 0.6pt off 1.4pt},
+    snow/.pic={
+      \draw[blueD, fill=white, line width=0.45pt] (0,0) circle (1.25mm);
+      \begin{scope}[line width=0.38pt, draw=blueD, line cap=round]
+        \foreach \a in {90, 150, 210} \draw (\a:0.95mm) -- (\a+180:0.95mm);
+        \foreach \a in {30, 90, ..., 330} {
+          \draw (\a:0.55mm) -- ++(\a+45:0.32mm);
+          \draw (\a:0.55mm) -- ++(\a-45:0.32mm);
+        }
+      \end{scope}
+    },
+    flame/.pic={
+      \draw[flameO, fill=white, line width=0.45pt] (0,0) circle (1.25mm);
+      \fill[flameO] (0,-0.95mm) .. controls (-0.8mm,-0.95mm) and (-0.9mm,-0.05mm) .. (-0.4mm,0.45mm)
+        .. controls (-0.42mm,0.12mm) and (-0.18mm,0.02mm) .. (-0.12mm,0.1mm)
+        .. controls (-0.2mm,0.62mm) and (0.1mm,0.95mm) .. (0.12mm,1.1mm)
+        .. controls (0.2mm,0.62mm) and (0.95mm,0.35mm) .. (0.75mm,-0.35mm)
+        .. controls (0.62mm,-0.78mm) and (0.32mm,-0.95mm) .. (0,-0.95mm) -- cycle;
+      \fill[flameI] (0.02mm,-0.9mm) .. controls (-0.42mm,-0.9mm) and (-0.5mm,-0.38mm) .. (-0.22mm,-0.1mm)
+        .. controls (-0.1mm,0.02mm) and (0.06mm,0.2mm) .. (0.07mm,0.38mm)
+        .. controls (0.22mm,0.12mm) and (0.48mm,-0.1mm) .. (0.4mm,-0.48mm)
+        .. controls (0.32mm,-0.78mm) and (0.17mm,-0.9mm) .. (0.02mm,-0.9mm) -- cycle;
+    },
+    declare function={                                       % of the time in days from now; the horizon ends at 2.24
+      step(\u) = (\u <= 0 ? 0 : (\u >= 1 ? 1 : \u*\u*(3 - 2*\u)));
+      week(\t) = -cos(360*(\t + 0.62)) - 0.25*cos(720*(\t + 0.62) + 40);           % the weekly cycle, two days of it
+      noise(\t) = 0.06*sin(2900*\t) + 0.045*sin(4700*\t + 50);
+      past(\t) = 1.1*step((\t + 0.6)/0.6);                                         % the departure from it up to now
+      truth(\t) = 1.1*(1 - 0.6*step((\t - 0.9)/1.3));                              % and what follows
+      back(\t) = 1.1*exp(-\t/0.25);                                                % what the closed form expects
+      weight(\t) = 1/(1 + 1.25*\t/2.24);                                           % w(h) of ETTh1, h = 720 at the end
+      model(\t) = back(\t) + weight(\t)*0.96*(truth(\t) - back(\t));               % the forecast
+    },
+  ]
+  \newcommand{\leads}{0.37, 0.93, 1.36, 1.93}                % where the arrows stand: the troughs and the peaks
+
+  % ---------------------------------------------------------------- the terms of the forecast
+  \begin{scope}[shift={(0,202)}]
+    \draw[forecast] (0.8,8.6) -- (24.2,8.6);
+    \node[over] at (12.5,-0.4) {forecast};
+    \node[over] at (31,4) {$=$};
+    \draw[greyD, fill=greyF, chip] (37,-4.5) rectangle (98.5,16.5);
+    \draw[closed] (42,9.2) -- (53.8,9.2);
+    \node[from] at (56.6,7) {closed form};
+    \node[small, over, text=soft] at (67.75,-0.6) {computed, not trained};
+    \pic at (98.5,16.5) {snow};
+    \node[over] at (105.5,4) {$+$};
+    \draw[greyD, fill=greyF, chip, dash pattern=on 2.2pt off 1.3pt] (112,-4.5) rectangle (145.5,16.5);
+    \node[over] at (128.75,7) {$w(h)$};
+    \node[small, over, text=soft] at (128.75,-0.6) {falls with $h$};
+    \node[over] at (151.4,4) {$\times$};
+    \draw[orD, fill=orF, chip] (157.4,-4.5) rectangle (229.4,16.5);
+    \node[over] at (193.4,7) {correction};
+    \node[small, over, text=soft] at (193.4,-0.6) {learned from $k$ neighbours};
+    \pic at (229.4,16.5) {flame};
+  \end{scope}
+
+  % ---------------------------------------------------------------- the correction, under the horizon
+  \shade[draw=orD, left color=orM!60, right color=orF!35, line width=0.6pt] (115,12)
+    -- plot[domain=0:2.24, samples=60] ({115 + 52*\x}, {12 + 68*weight(\x)}) -- (231.5,12) -- cycle;
+
+  % ---------------------------------------------------------------- the series and its horizon: 52 pt a day, now at 115
+  \fill[ahead] (115,95) rectangle (231.5,191);
+  \begin{scope}[shift={(115,130)}, x=52pt, y=20.5pt]
+    \foreach \t in \leads
+      \draw[orM, line width=0.7pt] (\t, {(12 + 68*weight(\t) - 130)/20.5}) -- (\t, {week(\t) + back(\t) - 0.05});
+    \fill[orF] plot[domain=0:2.24, samples=90] (\x, {week(\x) + back(\x)})
+      -- plot[domain=2.24:0, samples=90] (\x, {week(\x) + model(\x)}) -- cycle;
+    \draw[cycle] plot[domain=-2.2:0, samples=90] (\x, {week(\x)});
+    \draw[ink, line width=0.9pt] plot[domain=-2.2:0, samples=140] (\x, {week(\x) + past(\x) + noise(\x)});
+    \draw[soft, line width=0.6pt] plot[domain=0:2.24, samples=150] (\x, {week(\x) + truth(\x) + noise(\x)});
+    \draw[closed] plot[domain=0:2.24, samples=90] (\x, {week(\x) + back(\x)});
+    \draw[forecast] plot[domain=0:2.24, samples=90] (\x, {week(\x) + model(\x)});
+    \foreach \t in \leads
+      \draw[orD, ->, line width=0.8pt] (\t, {week(\t) + back(\t) + 0.02}) -- (\t, {week(\t) + model(\t) - 0.05});
+  \end{scope}
+  \node[small, from] at (0,158) {own window};
+  \node[small, upto, text=soft] at (113,121) {weekly};
+  \node[small, upto, text=soft] at (113,114) {cycle};
+  \node[small, over, text=soft] at (162,178) {truth};
+
+  % ---------------------------------------------------------------- the other series; 1: a neighbour
+  \node[small, from] at (0,86) {$|\rho|$};
+  \node[small, from] at (27.5,86) {$k$ neighbours, chosen once};
+  \foreach \r/\kind/\corr/\f/\p/\d in {0/1/0.86/1/0/1, 1/0/0.16/1.7/0.3/0, 2/1/0.72/1/0.03/0.85,
+      3/0/0.08/0.6/0.1/0, 4/0/0.24/2.3/0.6/0, 5/1/0.65/1/-0.04/1.1} {
+    \begin{scope}[shift={(114,{71 - 11.6*\r})}]
+      \ifnum\kind=1
+        \fill[orM] (-114,-2) rectangle ++({22*\corr},4);
+        \draw[cycle] plot[domain=-0.75:0, samples=40] ({40.5*\x}, {3.5*week(\x + \p)});
+        \draw[orD, line width=0.8pt] plot[domain=-2.12:0, samples=110]
+          ({40.5*\x}, {3.5*(week(\x + \p) + \d*past(\x) + noise(\x + \p))});
+        \draw[orD, line width=0.6pt] (0,{3.5*(week(\p) + 1.1*\d)}) .. controls (12,{3.5*(week(\p) + 1.1*\d)})
+          and (8,{11.6*\r - 26}) .. (22,{11.6*\r - 26});
+      \else
+        \fill[pale] (-114,-2) rectangle ++({22*\corr},4);
+        \draw[pale, line width=0.7pt] plot[domain=-2.12:0, samples=110]
+          ({40.5*\x}, {3.5*(0.8*sin(360*\f*(\x + \p)) + 0.3*sin(830*\x + 100*\f) + noise(\x + \f))});
+      \fi
+    \end{scope}
+  }
+  \pic at (138,45) {flame};
+  \node[from] at (145,42.6) {correction};
+  \node[from] at (188.2,55.5) {$\times\ w(h)$};
+  \draw[->, line width=0.5pt] (115,7.5) -- (231.5,7.5);
+  \node[small, over] at (173,0) {lead time $h$};
+\end{tikzpicture}
+\end{document}
