@@ -25,9 +25,15 @@
   \addplot[only marks, mark=triangle*, mark size=2.0pt, mark options={fill=seriesfour, draw=white, line width=0.35pt}] coordinates {(-1.547,Weather) (-0.634,ECL) (-0.353,Traffic) (-1.749,Solar) (-0.387,PEMS03) (0.258,PEMS04) (1.333,PEMS07) (2.998,PEMS08)};
   \legend{w/o neighbours,core token only,random neighbours}
 \end{axis}
-\begin{axis}[plotaxes, name=pb, at={(pa.east)}, anchor=west, xshift=1.3cm, width=4.55cm, height=3.4cm, xmin=0, xmax=1, ymin=0, ymax=1, xtick=\empty, ytick=\empty,
-  axis x line=box, axis y line=box, y axis line style={draw=axis, dashed}, axis line style={axis, dashed}]
-  \node[red, font=\footnotesize, align=center] at (axis cs:0.5,0.5) {[TODO: the errors\\by lead time]};
+\begin{axis}[plotaxes, name=pb, at={(pa.east)}, anchor=west, xshift=1.3cm, width=4.55cm, height=3.4cm, xmin=0.6, xmax=8.4,
+  ymin=0, ymax=20, xtick={1,...,8}, ymajorgrids,
+  xticklabels={1,2,3,4--6,7--12,13--24,25--48,49--96}, x tick label style={rotate=60, anchor=north east, inner sep=1pt},
+  xlabel={lead time (steps)}, xlabel style={yshift=2pt}, ylabel={test MSE change (\%)}, ylabel style={yshift=-4pt}]
+  \draw[axis, line width=0.6pt] ({rel axis cs:0,0} |- {axis cs:1,0}) -- ({rel axis cs:1,0} |- {axis cs:1,0});
+  \addplot[draw=seriesthree, line width=0.9pt, mark=*, mark size=1.5pt,
+    mark options={fill=seriesthree, draw=white, line width=0.3pt},
+    error bars/.cd, y dir=both, y explicit, error mark=none, error bar style={draw=seriesthree, line width=0.5pt}]
+    coordinates {(1,3.49) +- (0,0.96) (2,5.55) +- (0,1.41) (3,6.96) +- (0,1.98) (4,8.90) +- (0,2.57) (5,11.25) +- (0,2.73) (6,13.04) +- (0,1.97) (7,14.81) +- (0,2.20) (8,10.60) +- (0,2.15)};
 \end{axis}
 \end{tikzpicture}
 \end{document}

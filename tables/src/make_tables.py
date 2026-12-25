@@ -77,7 +77,7 @@ GROUPS = [
                     ("chosen on differences", "diff_neighbours"), ("$+$ attention over all", "global")]),
     ("Closed form", [("closed form alone", CLOSED_FORM), ("w/o closed form", "no_closed_form"), ("trainable closed form", "trained_closed_form"),
                      ("daily cycle", "daily_cycle"), ("w/o cycle", "no_cycle")]),
-    ("Shrinkage and loss", [("w/o shrinkage", NO_SHRINK), ("MSE instead of $\\Lcal_F$", "mse_loss")]),
+    ("Shrinkage and loss", [("w/o shrinkage", NO_SHRINK), ("plain MSE as the loss", "mse_loss")]),
 ]
 VARIANTS = [v for _, items in GROUPS for v in items]
 NR, TBD, NONE = "--", "\\tbd{}", "n/a"               # not reported by the source; still to come; does not exist
@@ -357,7 +357,8 @@ def ablation_full():
 # ---------------------------------------------------------------- the error by lead time
 LEADS = {(r["label"], r["dataset"], int(r["pred_len"]), r["split"], int(r["first"])): r for r in tsv("v6", "leads.tsv")}
 BANDS = [(1, 1), (2, 2), (3, 3), (4, 6), (7, 12), (13, 24), (25, 48), (49, 96), (97, 192), (193, 336), (337, 720)]
-LEAD_LABELS = [("w/o neighbours", "no_neighbours"), ("itself only", "self_only")]
+LEAD_LABELS = [(name, lab) for name, lab in (("w/o neighbours", "no_neighbours"), ("itself only", "self_only"))
+               if lab == "no_neighbours" or any(key[0] == lab for key in LEADS)]                       # self_only as soon as it is there
 for (_lab, _d, _h, _split, _first), _r in LEADS.items():       # the runs scored by lead time are those of the tables
     check(value(_lab, _d, _h, "mse") and same(_r["test_mse"], value(_lab, _d, _h, "mse")), "leads.tsv: {} {} {} is not the run of the tables".format(_lab, _d, _h))
 
@@ -381,17 +382,21 @@ def at_lead(label, first, split, datasets):
 
 
 def leads():
-    head = [" & \\multicolumn{4}{c}{$C \\ge 21$} & \\multicolumn{4}{c}{$C \\le 8$} \\\\", "\\cmidrule(lr){2-5} \\cmidrule(lr){6-9}",
-            " & " + " & ".join(2 * ["\\multicolumn{{2}}{{c}}{{{}}}".format(n) for n, _ in LEAD_LABELS]) + " \\\\",
-            "\\cmidrule(lr){2-3} \\cmidrule(lr){4-5} \\cmidrule(lr){6-7} \\cmidrule(lr){8-9}",
-            "$h$ & " + " & ".join(4 * ["\\multicolumn{1}{c}{val.}", "\\multicolumn{1}{c}{test}"]) + " \\\\"]
+    n = 2 * len(LEAD_LABELS)                                            # the columns of a group of datasets
+    head = [" & \\multicolumn{{{0}}}{{c}}{{$C \\ge 21$}} & \\multicolumn{{{0}}}{{c}}{{$C \\le 8$}} \\\\".format(n),
+            "\\cmidrule(lr){{2-{}}} \\cmidrule(lr){{{}-{}}}".format(n + 1, n + 2, 2 * n + 1)]
+    if len(LEAD_LABELS) > 1:
+        head += [" & " + " & ".join(2 * ["\\multicolumn{{2}}{{c}}{{{}}}".format(name) for name, _ in LEAD_LABELS]) + " \\\\",
+                 " ".join("\\cmidrule(lr){{{}-{}}}".format(i, i + 1) for i in range(2, 2 * n + 1, 2))]
+    head.append("$h$ & " + " & ".join(n * ["\\multicolumn{1}{c}{val.}", "\\multicolumn{1}{c}{test}"]) + " \\\\")
+    alone = ", and with a mixer that reads the variable itself only" if len(LEAD_LABELS) > 1 else ""
     body = ["{} & {} \\\\".format(band_name(b), " & ".join(with_se(at_lead(lab, b[0], split, ds)) for ds in (MANY, FEW) for _, lab in LEAD_LABELS
                                                          for split in ("val", "test"))) for b in BANDS]
     write("tables/leads.tex", [comment("the error by lead time", "v6/leads.tsv")] + small_table(
         ["The error by lead time $h$: mean relative change of the validation and of the test MSE against \\model{} (\\%, $\\pm$ its",
-         "standard error over the datasets; positive: worse) without the neighbours, and with a mixer that reads the variable itself",
-         "only. Beyond 96 steps the datasets with $C \\ge 21$ are the four without PEMS."],
-        "tab:leads", "l" + "r" * 8, head, body, "\\footnotesize", "4pt"))
+         "standard error over the datasets; positive: worse) without the neighbours" + alone + ".",
+         "Beyond 96 steps the datasets with $C \\ge 21$ are the four without PEMS."],
+        "tab:leads", "l" + "r" * 2 * n, head, body, "\\footnotesize", "4pt"))
 
 
 # ---------------------------------------------------------------- the cost
@@ -552,7 +557,10 @@ def sensitivity():
 
 # ---------------------------------------------------------------- robustness
 ROBUST = {(r["label"], r["dataset"], int(r["pred_len"]), r["mode"], float(r["level"])): r for r in tsv("v6", "robustness.tsv")}
-ALONE = "self_only"                                           # as large as the configuration, and reads no other variable
+# the reference that reads no other variable: the one as large as the configuration as soon as it is there
+ALONE, ALONE_NAME, ALONE_TEXT = next(x for x in (("self_only", "itself only", "the variant whose mixer reads the variable itself only"),
+                                                 ("no_neighbours", "w/o neighbours", "the variant without the neighbours"))
+                                     if x[0] == "no_neighbours" or any(key[0] == x[0] for key in ROBUST))
 MODES = [("noise", "Noise, $\\sigma$", (0.1, 0.2, 0.3, 0.5)), ("missing", "Missing values, $p$", (0.1, 0.2, 0.3, 0.5)),
          ("outage", "Failed variables, $p$", (0.1, 0.2, 0.3, 0.5)), ("delay", "Delayed clocks, $s$", (1, 2, 4, 8))]
 for (_lab, _d, _h, _mode, _level), _r in ROBUST.items():
@@ -569,9 +577,10 @@ def against_clean(label, mode, level, key="mse", clean="clean_mse"):
     return mean(ratio(robust(label, mode, level, d, h, key), robust(label, mode, level, d, h, clean)) for d, h in SETTINGS)
 
 
-def advantage(mode="clean", level=0.0):
-    """{setting: the change of the test MSE of the configuration against ALONE on the same windows}"""
-    return {(d, h): ratio(robust(OURS, mode, level, d, h), robust(ALONE, mode, level, d, h)) for d, h in SETTINGS}
+def advantage(mode="clean", level=0.0, key="mse"):
+    """{setting: the change of the test MSE of the configuration against ALONE on the same windows (key mse_kept: over the
+    variables that did not fail)}"""
+    return {(d, h): ratio(robust(OURS, mode, level, d, h, key), robust(ALONE, mode, level, d, h, key)) for d, h in SETTINGS}
 
 
 def robustness():
@@ -582,17 +591,18 @@ def robustness():
         body += ["{} & {} & {} & {} \\\\".format(name if i == 0 else "", v, " & ".join(signed(against_clean(lab, mode, v)) for lab in labels),
                                                signed(over(advantage(mode, v), DATASETS))) for i, v in enumerate(levels)]
         if mode == "outage":
-            body += ["{} & {} & {} & \\\\".format("\\quad the other variables" if i == 0 else "", v,
-                                                " & ".join(signed(against_clean(lab, mode, v, "mse_kept", "clean_kept")) for lab in labels)) for i, v in enumerate(levels)]
+            body += ["{} & {} & {} & {} \\\\".format("\\quad the other variables" if i == 0 else "", v,
+                                                   " & ".join(signed(against_clean(lab, mode, v, "mse_kept", "clean_kept")) for lab in labels),
+                                                   signed(over(advantage(mode, v, "mse_kept"), DATASETS))) for i, v in enumerate(levels)]
     write("tables/robustness.tex", [comment("robustness", "v6/robustness.tsv")] + small_table(
         ["Perturbed test windows, without training again: Gaussian noise of standard deviation $\\sigma$ on the standardised",
          "values; values missing with probability $p$, filled with the last value before them; variables missing for the whole",
          "window with probability $p$, filled with their training mean; the clock of every variable late by 0 to $s$ steps, drawn at",
          "random. The targets stay clean. Left: mean relative change of the test MSE against the clean windows over the 52 settings",
-         "(\\%), for failed variables also over the variables that did not fail. Right: the test MSE of \\model{} against that of the",
-         "variant whose mixer reads the variable itself only, on the same windows (\\%; negative: \\model{} is better)."],
+         "(\\%), for failed variables also over the variables that did not fail. Right: the test MSE of \\model{} against that of",
+         ALONE_TEXT + ", on the same windows (\\%; negative: \\model{} is better)."],
         "tab:robustness", "llrrr", [" & & \\multicolumn{2}{c}{Change against clean windows} & \\model{} against \\\\", "\\cmidrule(lr){3-4}",
-                                    "Perturbation & Level & \\model{} & itself only & itself only \\\\"], body))
+                                    "Perturbation & Level & \\model{{}} & {0} & {0} \\\\".format(ALONE_NAME)], body))
 
 
 # ---------------------------------------------------------------- what is known before training: neighbours, cycle, closed form

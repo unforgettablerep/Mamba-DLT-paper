@@ -13,10 +13,10 @@ memory in training, and the test MSE of that run.}
 \cmidrule(lr){2-5} \cmidrule(lr){6-9}
 Traffic, $C$ & 100 & 200 & 400 & 862 & 100 & 200 & 400 & 862 \\
 \midrule
-\model{} ($k = 8$) & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-$+$ attention over all & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-all variables as neighbours & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-w/o neighbours & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+\model{} ($k = 8$) & 13.5 & 14.8 & 20.7 & 37.4 & 0.29 & 0.55 & 1.06 & 2.26 \\
+$+$ attention over all & 17.0 & 16.4 & 26.4 & 54.2 & 0.32 & 0.62 & 1.20 & 2.54 \\
+all variables as neighbours & 47.1 & 142.2 & OOM & OOM & 1.98 & 7.64 & OOM & OOM \\
+w/o neighbours & 3.2 & 4.6 & 6.0 & 9.2 & 0.04 & 0.06 & 0.10 & 0.20 \\
 \bottomrule
 \end{tabular}
 
@@ -25,10 +25,10 @@ w/o neighbours & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & 
 \toprule
 Batch 16 & $C$ & $H$ & Parameters & Trained & Step (ms) & Test batch (ms) & Memory (GB) & Test MSE \\
 \midrule
-ETTm1 & 7 & 96 & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-Weather & 21 & 96 & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-ECL & 321 & 336 & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-PEMS08 & 170 & 12 & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+ETTm1 & 7 & 96 & 0.93M & 0.92M & 11.1 & 2.8 & 0.04 & 0.307 \\
+Weather & 21 & 96 & 0.95M & 0.92M & 11.3 & 2.9 & 0.05 & 0.160 \\
+ECL & 321 & 336 & 1.13M & 1.04M & 18.7 & 2.9 & 0.46 & 0.160 \\
+PEMS08 & 170 & 12 & 1.22M & 0.88M & 12.1 & 3.1 & 0.25 & 0.068 \\
 \bottomrule
 \end{tabular}
 \end{table}

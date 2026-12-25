@@ -13,41 +13,41 @@ Variant & \rotatebox{60}{ETTh1} & \rotatebox{60}{ETTh2} & \rotatebox{60}{ETTm1} 
 \multicolumn{14}{l}{\textit{Test MSE}} \\
 \model{} & 0.425 & 0.378 & 0.363 & 0.273 & 0.252 & 0.157 & 0.430 & 0.349 & 0.215 & 0.098 & 0.085 & 0.071 & 0.109 \\
 w/o neighbours & 0.426 & 0.385 & 0.374 & 0.271 & 0.273 & 0.168 & 0.469 & 0.356 & 0.222 & 0.115 & 0.092 & 0.077 & 0.125 \\
-w/o mixer & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-w/o pair loss & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+w/o mixer & 0.426 & 0.377 & 0.369 & 0.272 & 0.270 & 0.168 & 0.473 & 0.348 & 0.234 & 0.116 & 0.092 & 0.077 & 0.123 \\
+w/o pair loss & 0.423 & 0.378 & 0.371 & 0.272 & 0.253 & 0.161 & 0.436 & 0.361 & 0.211 & 0.100 & 0.086 & 0.073 & 0.111 \\
 itself only & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 core token only & 0.425 & 0.375 & 0.368 & 0.272 & 0.250 & 0.158 & 0.429 & 0.356 & 0.213 & 0.098 & 0.085 & 0.072 & 0.113 \\
-w/o core token & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+w/o core token & 0.425 & 0.377 & 0.363 & 0.276 & 0.251 & 0.158 & 0.434 & 0.354 & 0.212 & 0.101 & 0.086 & 0.073 & 0.109 \\
 random neighbours & n/a & n/a & n/a & n/a & 0.248 & 0.156 & 0.429 & n/a & 0.210 & 0.098 & 0.085 & 0.072 & 0.113 \\
 random, w/o core token & n/a & n/a & n/a & n/a & \tbd{} & \tbd{} & \tbd{} & n/a & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 chosen on differences & n/a & n/a & n/a & n/a & 0.250 & 0.157 & 0.429 & n/a & 0.213 & 0.099 & 0.085 & 0.071 & 0.111 \\
-$+$ attention over all & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+$+$ attention over all & 0.425 & 0.380 & 0.371 & 0.271 & 0.257 & 0.158 & 0.427 & 0.347 & 0.211 & 0.099 & 0.085 & 0.072 & 0.112 \\
 closed form alone & 0.428 & 0.375 & 0.391 & 0.279 & 0.292 & 0.170 & 0.488 & 0.353 & 0.248 & 0.121 & 0.095 & 0.080 & 0.130 \\
-w/o closed form & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-trainable closed form & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-daily cycle & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-w/o cycle & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-w/o shrinkage & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-MSE instead of $\Lcal_F$ & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+w/o closed form & 0.455 & 0.378 & 0.390 & 0.272 & 0.242 & 0.160 & 0.444 & 0.379 & 0.235 & 0.125 & 0.107 & 0.095 & 0.136 \\
+trainable closed form & 0.432 & 0.377 & 0.367 & 0.274 & 0.261 & 0.157 & 0.436 & 0.355 & 0.219 & 0.101 & 0.089 & 0.074 & 0.108 \\
+daily cycle & 0.421 & 0.370 & 0.360 & 0.265 & 0.248 & 0.166 & 0.455 & 0.354 & 0.212 & 0.097 & 0.090 & 0.086 & 0.126 \\
+w/o cycle & 0.445 & 0.376 & 0.377 & 0.276 & 0.254 & 0.174 & 0.453 & 0.354 & 0.227 & 0.153 & 0.159 & 0.154 & 0.193 \\
+w/o shrinkage & 0.432 & 0.380 & 0.365 & 0.273 & 0.252 & 0.160 & 0.429 & 0.345 & 0.216 & 0.099 & 0.085 & 0.072 & 0.109 \\
+plain MSE as the loss & 0.427 & 0.383 & 0.364 & 0.273 & 0.253 & 0.159 & 0.435 & 0.359 & 0.214 & 0.100 & 0.085 & 0.073 & 0.113 \\
 \midrule
 \multicolumn{14}{l}{\textit{Change of the validation MSE (\%)}} \\
 w/o neighbours & +0.6 & +0.5 & +3.7 & $-$0.6 & +5.0 & +7.1 & +5.7 & +2.4 & +4.0 & +8.0 & +8.2 & +14.5 & +11.5 \\
-w/o mixer & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-w/o pair loss & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+w/o mixer & 0.0 & +0.4 & +3.2 & $-$0.5 & +4.9 & +6.3 & +6.2 & +4.5 & +5.6 & +7.8 & +7.9 & +14.7 & +10.0 \\
+w/o pair loss & +0.4 & +0.2 & +1.1 & 0.0 & +0.5 & +1.9 & +0.2 & $-$1.4 & +1.9 & +1.9 & +1.0 & +2.1 & +0.9 \\
 itself only & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 core token only & $-$0.1 & +0.2 & +0.2 & $-$0.4 & $-$0.4 & +1.2 & +0.3 & +0.7 & +0.3 & +1.2 & +0.6 & +2.1 & +2.5 \\
-w/o core token & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+w/o core token & $-$0.1 & +0.1 & 0.0 & 0.0 & +0.1 & $-$0.6 & +0.4 & +0.2 & +0.6 & +1.2 & +0.7 & +2.4 & +0.1 \\
 random neighbours & n/a & n/a & n/a & n/a & $-$0.5 & +0.4 & +0.6 & n/a & $-$0.4 & +0.8 & +0.7 & +2.3 & +2.6 \\
 random, w/o core token & n/a & n/a & n/a & n/a & \tbd{} & \tbd{} & \tbd{} & n/a & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
 chosen on differences & n/a & n/a & n/a & n/a & $-$0.2 & +0.5 & +0.2 & n/a & $-$0.4 & +0.3 & +0.4 & +0.2 & +1.5 \\
-$+$ attention over all & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+$+$ attention over all & $-$0.1 & +0.1 & +1.8 & $-$0.3 & +1.0 & +0.1 & $-$0.6 & +0.6 & $-$0.1 & +0.7 & +0.1 & +0.9 & +1.2 \\
 closed form alone & +1.5 & +2.0 & +7.0 & +3.0 & +8.8 & +8.8 & +9.8 & +5.9 & +21.3 & +11.7 & +10.9 & +20.6 & +17.8 \\
-w/o closed form & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-trainable closed form & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-daily cycle & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-w/o cycle & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-w/o shrinkage & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-MSE instead of $\Lcal_F$ & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+w/o closed form & +1.0 & +1.6 & +2.2 & $-$0.4 & +1.5 & +5.3 & +3.4 & $-$6.3 & +11.5 & +24.1 & +18.1 & +26.4 & +21.8 \\
+trainable closed form & +0.6 & +0.5 & +0.7 & +0.2 & +2.1 & $-$0.2 & +1.3 & $-$0.5 & +1.4 & +0.1 & +1.5 & +3.7 & +1.9 \\
+daily cycle & +0.1 & $-$0.9 & $-$0.1 & $-$1.8 & $-$0.1 & +10.5 & +6.4 & +1.1 & 0.0 & +18.3 & +6.8 & +12.3 & +8.5 \\
+w/o cycle & +1.1 & +0.8 & +6.2 & +3.1 & +3.9 & +16.6 & +10.0 & +1.1 & +9.6 & +104.1 & +98.7 & +93.1 & +49.9 \\
+w/o shrinkage & +0.2 & $-$0.3 & +0.2 & $-$0.1 & +0.1 & $-$0.1 & $-$0.1 & $-$1.9 & $-$0.2 & +0.1 & +0.1 & +0.1 & $-$0.1 \\
+plain MSE as the loss & 0.0 & 0.0 & +1.1 & +0.3 & +0.8 & +1.9 & +0.6 & +0.1 & +0.5 & +3.2 & +0.4 & +2.4 & +1.6 \\
 \bottomrule
 \end{tabular}
 \end{table}
