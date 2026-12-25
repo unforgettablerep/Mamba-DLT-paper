@@ -12,10 +12,10 @@ the peak memory.}
 \cmidrule(lr){2-5} \cmidrule(lr){6-9}
 $C$ & 100 & 200 & 400 & 883 & 100 & 200 & 400 & 883 \\
 \midrule
-\model{} ($k = 8$) & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-$+$ attention over all & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-all variables as neighbours & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-w/o neighbours & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+\model{} ($k = 8$) & 12.7 & 14.7 & 22.9 & 39.4 & 0.29 & 0.55 & 1.07 & 2.32 \\
+$+$ attention over all & 15.1 & 16.7 & 25.7 & 55.5 & 0.32 & 0.62 & 1.20 & 2.61 \\
+all variables as neighbours & 46.8 & 140.5 & OOM & OOM & 1.98 & 7.64 & OOM & OOM \\
+w/o neighbours & 2.7 & 3.6 & 5.3 & 7.7 & 0.04 & 0.06 & 0.10 & 0.21 \\
 \bottomrule
 \end{tabular}
 \end{table}

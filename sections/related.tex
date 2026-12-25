@@ -8,8 +8,8 @@ derive closed-form solutions of several such models. CycleNet~\cite{lin2024cycle
 forecasts the residual; TQNet~\cite{lin2025tqnet} turns learned periodic vectors into attention queries. Two recent
 methods work in closed form: FLAIR~\cite{honda2026flair} multiplies a fixed seasonal shape by a level that a ridge
 regression forecasts, and TS-RSI~\cite{miao2026tsrsi} fits a model like CycleNet, whose cycle length is chosen per
-dataset on validation data. \model{} also combines a computed cycle with a ridge regression. It does not choose between a
-day and a week, but lets every variable keep the recurring share of its weekly pattern, and its closed form is the
+dataset on validation data. \model{} also combines a computed cycle with a ridge regression. It does not choose between
+a day and a week, but lets every variable keep the recurring share of its weekly pattern, and its closed form is the
 starting point of learned corrections.
 
 \subsubsection{Cross-Variable Dependency Modeling.}
@@ -27,7 +27,7 @@ Hybrid models let a network learn what a statistical model leaves over, from the
 model~\cite{zhang2003hybrid} to exponential smoothing with a recurrent network~\cite{smyl2020hybrid}. Post-hoc methods
 correct a trained forecaster: PIR~\cite{liu2025pir} revises the forecasts that it expects to be inaccurate, and
 CRC~\cite{xie2026crc} adds a ridge regression and an MLP over correlated variables, switched on per variable and horizon
-where they help on validation data. \model{} switches nothing on or off: it scales every correction
-by one function of the lead time and the length of the training split. Shrinkage has a long history, for estimates in
-general~\cite{efron1973stein} and for seasonal factors~\cite{miller2003shrinkage}, and regressions over long horizons are
-known to rest on few independent observations~\cite{valkanov2003}.
+where they help on validation data. \model{} switches nothing on or off: it scales every correction by one function of
+the lead time and the length of the training split. Shrinkage has a long history, for estimates in
+general~\cite{efron1973stein} and for seasonal factors~\cite{miller2003shrinkage}, and regressions over long horizons
+are known to rest on few independent observations~\cite{valkanov2003}.

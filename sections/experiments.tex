@@ -24,8 +24,8 @@ descriptive.
 batches of 32, for at most 20 epochs with a patience of 3. The checkpoint with the lowest validation MSE is tested. One
 configuration (\supp{C}) serves all settings, with one run each (seed 2021): what differs between datasets, the cycle,
 the ridge map, the neighbours and $w(h)$, is computed on the training split. Design decisions compare validation errors,
-but the first versions of the model were judged on test errors, so we regard the test periods as development data, not
-as an untouched hold-out (\supp{E}). All 52 settings took 2.7 hours on one RTX 4090.
+but the first versions of the model were judged on test errors, so the test periods are development data, not an
+untouched hold-out (\supp{E}). Training all 52 settings took 2.7 hours on one RTX 4090.
 
 \subsection{Main Results}
 \label{sec:main-results}
@@ -40,9 +40,9 @@ all models report, without Exchange and PEMS, it is only fifth by MSE (\supp{F})
 iTransformer on twelve datasets and below those of PatchTST and DLinear on all thirteen. It is 11 to 13\% above the
 lowest on ETTh2, Weather, Solar and PEMS03, and 6\% on Traffic.
 
-Every number of \model{} comes from one run. Two runs of an earlier configuration with the same seed differed in test MSE
-by 0.4\% per setting at the median and by 2.0\% on average. The leads on ETTm1, ECL and Exchange, 0.6 to 1.3\%, are not
-larger than that; those on PEMS04, PEMS07 and PEMS08 are 2.5 to 4.7\%.
+Every number of \model{} comes from one run. Two runs of an earlier configuration with the same seed differed in test
+MSE by 0.4\% per setting at the median and by 2.0\% on average. The leads on ETTm1, ECL and Exchange, 0.6 to 1.3\%, are
+not larger than that; those on PEMS04, PEMS07 and PEMS08 are 2.5 to 4.7\%.
 
 \subsubsection{The Closed-Form Forecaster Alone.}
 Before any gradient step, \model{} is its closed-form forecaster, one recipe for all datasets
@@ -63,26 +63,30 @@ datasets, since the horizons of one dataset share their data.
 
 \subsubsection{The Neighbour Module.}
 Without the neighbours, the mixer and the pair loss are gone, and the closed-form forecaster and the MLP remain, a
-channel-independent model. Its test MSE is $6.1 \pm 1.4$\% higher than that of \model{}. The eight datasets with at least
-21 variables carry the change: $9.2 \pm 1.3$\%, with a rise on every one of them, against 1.2\% on ETT and Exchange. The
-change is not the worth of the other series alone, for the mixer also holds most of the trained weights. The control is a
-mixer of the same size that reads only the variable itself. \todo{\emph{Itself only}: what the access to other series is
-worth; the shares of the mixer and of the pair loss.}
+channel-independent model. Its test MSE is $6.1 \pm 1.4$\% higher than that of \model{}. The eight datasets with at
+least 21 variables carry the change: $9.2 \pm 1.3$\%, against 1.2\% on ETT and Exchange. It comes from the mixer, whose
+removal alone costs as much. The pair loss is worth $0.9 \pm 0.3$\%, and nothing without the mixer. The change is not
+the worth of the other series alone, for the mixer also holds most of the trained weights. The control is a mixer of
+that size that reads only the variable itself. \todo{\emph{Itself only}.}
 
 \subsubsection{The Choice of Neighbours.}
-The other variants of the upper half keep the network and change what it reads. On ETT and Exchange every other variable
-is a neighbour, so only the eight larger datasets can tell these variants apart. With $k$ random neighbours, in the
-attention and in the loss, the validation MSE rises by $0.8 \pm 0.4$\%, most on PEMS07 and PEMS08 (2.3 and 2.6\%), and the
-test MSE does not change ($0.0 \pm 0.6$\%). The core token alone, without any neighbour, costs $1.0 \pm 0.3$\% on
-validation and $0.3 \pm 0.4$\% on test. In this design, choosing the neighbours by correlation thus has a small effect
-on validation, and none that one run per setting can establish on test. The core token may explain part of this, since it
-hands every variable a summary of all others. \todo{Selected and random neighbours without the core token; attention over
-all variables.}
+The other variants of the upper half change what the mixer reads. Only the eight larger datasets tell them apart, since
+on ETT and Exchange every other variable is a neighbour. With $k$ random neighbours, in the attention and in the loss,
+the validation MSE rises by $0.8 \pm 0.4$\%, most on PEMS07 and PEMS08 (2.3 and 2.6\%), and the test MSE does not change
+($0.0 \pm 0.6$\%). The core token alone costs $1.0 \pm 0.3$\% on validation and $0.3 \pm 0.4$\% on test, the neighbours
+alone $0.6 \pm 0.3$ and $0.6 \pm 0.5$\%; attention over all variables on top lowers neither error. In this design,
+choosing the neighbours by correlation thus has a small effect on validation, and none that one run per setting can
+establish on test. The core token may explain part of this, since it hands every variable a summary of all others.
+\todo{Random neighbours without the core token.}
 
 \subsubsection{Closed Form, Shrinkage and Loss.}
-The closed-form forecaster alone has a $9.9 \pm 1.8$\% higher validation MSE and a $10.1 \pm 2.2$\% higher test MSE than
-the trained model. \todo{Cycle and linear map trained from scratch or from the closed form; the daily cycle and no cycle;
-no shrinkage; the plain MSE as the loss.}
+The closed-form forecaster alone has a $10.1 \pm 2.2$\% higher test MSE than the trained model. With the cycle and the
+linear map learned from scratch, it is $9.8 \pm 3.0$\% higher, and 21 to 30\% on PEMS. Training the closed form along is
+$1.5 \pm 0.4$\% worse than keeping it fixed. The cycle matters most: without one, the test MSE rises by 25\%. On ECL,
+Traffic and PEMS, where the week recurs, a daily cycle costs $10.5 \pm 1.8$\% on validation and $7.4 \pm 2.8$\% on test.
+On the other seven datasets it is as good on validation and $1.3 \pm 0.3$\% better on test, the price of one rule. The
+plain MSE as the loss costs $1.1 \pm 0.3$\%. Validation does not support the lead-time shrinkage: without it, the MSE is
+$0.2 \pm 0.2$\% lower there and $0.4 \pm 0.2$\% higher on test.
 
 \subsection{Analysis}
 \label{sec:analysis}
@@ -90,30 +94,32 @@ no shrinkage; the plain MSE as the loss.}
 \input{tables/datastats}
 
 \subsubsection{Before Training.}
-\Cref{tab:datastats} lists what the training split shows before any gradient step. The weekly shares $b_i$ are close to 1
-on ECL, Traffic and PEMS, about one half on ETT, and 0 for most variables of Weather, Solar and Exchange. On the first
+\Cref{tab:datastats} lists what the training split shows before any gradient step. The weekly shares $b_i$ are close to
+1 on ECL, Traffic and PEMS, about one half on ETT, and 0 for most variables of Weather, Solar and Exchange. On the first
 six, the shrunk week lowers the validation MSE of the closed-form forecaster by 19 to 44\% against a daily cycle. On the
-other seven it changes it by at most 1.6\%, where a plain weekly cycle costs up to 4.5\%. The closest neighbour has a mean
-$|\rho|$ of 0.34 to 0.81 on the datasets with at least 21 variables. The eighth still has 0.22 to 0.50, above the 0.07
-to 0.30 of an average variable, except on Weather, where the two are level. Not every neighbour is news: on PEMS08, 47\%
-of them hold the same series as the target or a closer neighbour.
+other seven it changes it by at most 1.6\%, where a plain weekly cycle costs up to 4.5\%. On the datasets with at least
+21 variables, even the eighth neighbour is closer than an average variable, except on Weather. Not every neighbour is
+news: on PEMS08, 47\% of them hold the same series as the target or a closer neighbour.
 
 \begin{figure}[t]
   \centering
   \includegraphics{figures/results}
-  \caption{The neighbours. Left: change of the test MSE against \model{} by dataset, without the neighbours, with the core
-  token alone and with random neighbours (\%, mean over the horizons; positive: worse). Right: the change by lead time on
-  the datasets with at least 21 variables.}
+  \caption{The neighbours. Left: change of the test MSE against \model{} by dataset (\%, mean over the horizons; positive:
+  worse). Right: the change without the neighbours by lead time, on the datasets with at least 21 variables ($\pm$
+  standard error).}
   \label{fig:results}
 \end{figure}
 
 \subsubsection{Where the Neighbour Module Helps.}
 Without it, the test MSE rises by 4 to 17\% on each of the eight larger datasets, most on PEMS03 and PEMS08, and by at
 most 3.2\% on the five small ones (\cref{fig:results}). If the module only passed on moves that a neighbour shows a few
-steps earlier, its gain would fade with the horizon. It does not: from the shortest to the longest horizon, the change
-on the larger datasets is 9.6, 8.4, 9.8 and 9.2\%. \todo{The error by lead time, right panel.}
+steps earlier, its gain would be largest at the start of the forecast. On the larger datasets it grows instead, from
+$3.5 \pm 1.0$\% at the first step to $14.8 \pm 2.2$\% at steps 25 to 48; beyond step 96, on the four without PEMS, it is
+4\% (\supp{H}).
 
-\subsubsection{Shrinkage, Cost and Robustness.}
-\model{} trains 0.88 to 1.24 million parameters, whatever the number of variables. \todo{The effect of $\kappa$ on
-validation and test; time and memory of a training step on PEMS07 against attention over all variables; how the gain from
-the neighbours changes with noise, missing values and failed sensors (\supp{H}).}
+\subsubsection{Cost and Robustness.}
+\model{} trains 0.88 to 1.24 million parameters, whatever the number of variables. On the 883 variables of PEMS07, a
+training step with 32 windows takes 39 ms and 2.3 GB, against 8 ms without the neighbour module and 56 ms with the
+additional attention over all variables; with every variable as a neighbour, 24 GB do not suffice for 400 variables. On
+perturbed test windows, the lead over the variant without the neighbours holds under noise, falls from 5.5 to 4.0\% when
+half of the values are missing, and vanishes when the clocks of the variables differ by up to 8 steps (\supp{H}).

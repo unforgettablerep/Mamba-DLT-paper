@@ -7,10 +7,10 @@ usually move with it depart as well, noise becomes a less likely explanation.
 
 Forecasting models use such evidence in different ways: PatchTST~\cite{nie2023patchtst} predicts every variable from its
 own history; others let it read all series, through attention~\cite{liu2024itransformer} or a shared
-core~\cite{han2024softs}, or a selected subset~\cite{wu2020mtgnn,hu2025timefilter}. Comparing them does not show what the
-other series contribute, since size and the treatment of seasonality change as well. How much there is to gain is an open
-question: models of a single series can be more robust to distribution shift~\cite{han2024capacity}, and a seasonal cycle
-and a linear map of the target's own window come close to deep networks on common
+core~\cite{han2024softs}, or a selected subset~\cite{wu2020mtgnn,hu2025timefilter}. Comparing them does not show what
+the other series contribute, since size and the treatment of seasonality change as well. How much there is to gain is an
+open question: models of a single series can be more robust to distribution shift~\cite{han2024capacity}, and a seasonal
+cycle and a linear map of the target's own window come close to deep networks on common
 benchmarks~\cite{zeng2023dlinear,lin2024cyclenet}.
 
 \begin{figure}[t]
@@ -18,8 +18,8 @@ benchmarks~\cite{zeng2023dlinear,lin2024cyclenet}.
   \includegraphics[width=\textwidth]{figures/teaser}
   \caption{The idea of \model{} (schematic). A series has left its weekly cycle, and the closed-form forecast (dashed)
   takes it back. Its $k$ neighbours, chosen once for the largest correlation $|\rho|$ inside the training windows, have
-  left their cycles as well. The correction learned from them, the own window and a summary of all series is added with a
-  weight $w(h)$ that falls with the lead time $h$.}
+  left their cycles as well. The correction learned from them, the own window and a summary of all series is added with
+  a weight $w(h)$ that falls with the lead time $h$.}
   \label{fig:teaser}
 \end{figure}
 
@@ -29,13 +29,13 @@ We therefore start from a forecast made without other series and learn only what
 shared ridge regression, both fitted in closed form on the training split and then fixed. Two networks learn corrections
 by gradient descent: one reads the target's own window; the other, the neighbour mixer, attends to a few correlated
 neighbours and to a summary of all series. At inference, the corrections are scaled down as the lead time grows. The
-neighbours can be exchanged or removed while the rest stays the same, so that an ablation shows what they contribute. Our
-contributions are:
+neighbours can be exchanged or removed while the rest stays the same, so that an ablation shows what they contribute.
+Our contributions are:
 \begin{itemize}
   \item a closed-form forecaster whose cycle keeps only the recurring part of every variable's weekly pattern, so that
   one rule replaces a cycle length per dataset;
-  \item corrections that select, attend to and are trained on one set of neighbours, and a shrinkage of these
-  corrections by lead time with a single constant;
+  \item corrections that select, attend to and are trained on one set of neighbours, scaled down by lead time with a
+  single constant;
   \item an evaluation with one configuration on thirteen datasets. \model{} has the lowest average test MSE on six; its
   neighbour module helps mainly where there are many variables, and hardly more with selected than with random
   neighbours.

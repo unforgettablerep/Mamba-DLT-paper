@@ -116,9 +116,8 @@ moves that do not overlap. If these are taken as independent, the variance of an
 / N$ rather than $1 / N$, the argument of~\citet{valkanov2003} and~\citet{boudoukh2008myth} for long-horizon
 regressions. Moves next to each other can still be correlated, so $N / h$ is an approximation, and outside the Gaussian
 model of \cref{prop:shrink} the weight $w(h)$ is a shrinkage factor without a posterior behind it. What the proposition
-makes a posterior mean is the weighted correction, not the weight; one $\kappa$ for all datasets further assumes the same
-$\nu / \eta^2$ on them. \Cref{fig:weights}
-shows the weights for the training splits of five datasets.
+makes a posterior mean is the weighted correction, not the weight; one $\kappa$ for all datasets further assumes the
+same $\nu / \eta^2$ on them. \Cref{fig:weights} shows the weights for the training splits of five datasets.
 
 \begin{figure}[ht]
   \centering
@@ -249,7 +248,7 @@ so the week stays. (ii) Attention over all variables in every mixer block change
 change: filling the missing values lowers the validation MSE by 1.46\% on average, and the phase from the time stamps by
 another 1.45\%, each at all four horizons, so both joined the configuration. The first two were decided with the Weather
 file as it is, at $+2.56$ and $+0.39$\%; the numbers above include the data rules. \Cref*{tab:ablation} tests (i) and
-(ii) again on \model{}.
+(ii) again on \model{}, with the same outcome ($+4.7$ and $+0.4$\%).
 
 \paragraph{The rule for the neighbours.} The versions with lags chose the neighbours by the peak of the lagged
 cross-correlation of first differences. Two rules without a lag can take its place: the same correlation at lag 0, and
@@ -258,17 +257,21 @@ fully trained model. The first is in closed form: a ridge regression shared by t
 variable, the mean window of all variables and the mean window of its neighbours to the next 96 steps, on the eight
 datasets with at least 21 variables. The neighbours of \cref*{eq:corr} change its validation MSE by $-0.19$\% on average
 over the 96 steps and by $-1.05$\% over the first 12. For those chosen on the differences the changes are $+0.01$ and
-$-0.51$\%, for those of the old rule $-0.03$ and $-0.58$\%, and for random ones $+0.08$ and $+0.07$\%. \Cref*{eq:corr} is
-better than the rule on differences on seven of the eight datasets. The second check trained the model with either rule
-from the same initial weights, for the first steps only: \cref*{eq:corr} was better at all 15 checks on PEMS08 at 12
-steps, by 0.8\% on average, and worse at five of six on Solar at 96 steps, by 0.2\%. We chose \cref*{eq:corr} on these
-checks and compared the two rules again on trained models, on the 32 settings of the eight datasets: with the neighbours
-selected on the differences the validation MSE is $0.3 \pm 0.2$\% higher and the test MSE the same
+$-0.51$\%, for those of the old rule $-0.03$ and $-0.58$\%, and for random ones $+0.08$ and $+0.07$\%. \Cref*{eq:corr}
+is better than the rule on differences on seven of the eight datasets. The second check trained the model with either
+rule from the same initial weights, for the first steps only: \cref*{eq:corr} was better at all 15 checks on PEMS08 at
+12 steps, by 0.8\% on average, and worse at five of six on Solar at 96 steps, by 0.2\%. We chose \cref*{eq:corr} on
+these checks and compared the two rules again on trained models, on the 32 settings of the eight datasets: with the
+neighbours selected on the differences the validation MSE is $0.3 \pm 0.2$\% higher and the test MSE the same
 (\cref{tab:ablation-full}), so \cref*{eq:corr} stays.
 
 \paragraph{The shrinkage constant.} $\kappa = 15$ was set on the validation errors of 15 settings of an earlier version.
-\Cref{tab:kappa} scores the checkpoints of \model{} again with other values. \todo{Where the validation MSE is lowest,
-and what 15 gives away; whether the weights hurt on any dataset.}
+\Cref{tab:kappa} scores the checkpoints of \model{} again with other values. On them, the mean validation MSE is lowest
+without the shrinkage. $\kappa = 15$ raises it by $0.16 \pm 0.16$\%, although it lowers it on 30 of the 52 settings: the
+mean comes from Exchange ($+2.0$\%), and without that dataset it is $0.0$\%. On test, $\kappa = 15$ lowers the MSE by
+$0.4 \pm 0.2$\% on average and on 39 settings, most on ECL ($-6.1$\%) and ETTh1 ($-4.7$\%) at 720 steps. By the rule
+above, these runs would not bring the shrinkage into the configuration. The difference is about one standard error, so
+we leave the configuration as it was before them and report the outcome.
 
 \input{tables/kappa}
 
@@ -278,9 +281,9 @@ and what 15 gives away; whether the weights hurt on any dataset.}
 closed-form forecaster alone at every horizon; the averages of \model{} are those of \cref*{tab:main}. The baselines'
 results at every horizon are in their sources (\cref{tab:baselines}).
 
-\paragraph{Mean ranks.} The mean ranks of \cref*{tab:main} are over the datasets that a model reports, so they do not all
-cover the same ones. On the eight datasets that all twelve models report, without Exchange and PEMS, the mean rank of
-\model{} is 4.6 by MSE, the fifth after TimeMixer++ (2.6), TimeFilter (3.4), GTR and OLinear (4.0 each). By MAE it is
+\paragraph{Mean ranks.} The mean ranks of \cref*{tab:main} are over the datasets that a model reports, so they do not
+all cover the same ones. On the eight datasets that all twelve models report, without Exchange and PEMS, the mean rank
+of \model{} is 4.6 by MSE, the fifth after TimeMixer++ (2.6), TimeFilter (3.4), GTR and OLinear (4.0 each). By MAE it is
 5.3, the sixth after OLinear (1.1), TimeMixer++ (3.1), TimeFilter (3.9), GTR (4.5) and TQNet (5.1).
 
 \input{tables/full_a}
@@ -288,11 +291,28 @@ cover the same ones. On the eight datasets that all twelve models report, withou
 
 \section{Ablation: variants and results by dataset}
 \label{app:ablation}
-\Cref{tab:ablation-options} says what every variant changes, and \cref{tab:ablation-full} breaks \cref*{tab:ablation} down. On ETT and Exchange every
-other variable is a neighbour, so the variants that choose other neighbours run on the other eight datasets only.
-Without the neighbours the validation MSE rises on every dataset but ETTm2. The selection matters most on PEMS07 and
-PEMS08, where random neighbours, or the core token alone, cost 2 to 3\%; on Weather and Solar random neighbours do
-slightly better than the selected ones, by 0.5 and 0.4\%. \todo{The variants that are still to run.}
+\Cref{tab:ablation-options} says what every variant changes, and \cref{tab:ablation-full} breaks \cref*{tab:ablation}
+down. The errors by dataset below are means over the four horizons.
+
+\paragraph{Neighbours.} On ETT and Exchange every other variable is a neighbour, so the variants that choose other
+neighbours run on the other eight datasets only. Without the neighbours the validation MSE rises on every dataset but
+ETTm2. The selection matters most on PEMS07 and PEMS08, where random neighbours, or the core token alone, cost 2 to 3\%;
+on Weather and Solar random neighbours do slightly better than the selected ones, by 0.5 and 0.4\%. Without the pair
+loss the validation MSE rises by about 2\% on ECL, Solar, PEMS03 and PEMS07 and falls on Exchange only, by 1.4\%.
+\todo{\emph{Itself only} and \emph{random, w/o core token} have not run yet.}
+
+\paragraph{Closed form.} Learning the cycle and the linear map from scratch costs 21 to 30\% of test MSE on PEMS, 10\%
+on Solar and 7\% on ETTh1 and ETTm1. On two datasets the splits disagree: on Weather it is better on test ($-4.5$\%) and
+worse on validation ($+1.5$\%), on Exchange worse on test ($+5.2$\%) and better on validation ($-6.3$\%).
+
+\paragraph{Cycle and holidays.} Without a cycle the test MSE rises by 46 to 99\% on PEMS. A daily cycle in place of the
+shrunk week raises the validation MSE by 6 to 18\% on ECL, Traffic and PEMS, where the week recurs, and the test MSE on
+five of these six. The sixth is PEMS03, with $+18.3$\% on validation and $-2.3$\% on test. Its test split runs from 12
+to 30 November 2018 and holds Thanksgiving, when the traffic does not follow the week. The closed-form forecaster alone
+shows this at $H = 12$, where both cycles have a test MSE of 0.076 over the whole split. With the shrunk week the error
+is 2 to 49\% lower than with the daily cycle on 14 of the 18 days, but 7, 27, 119 and 72\% higher on the four days from
+20 to 23 November. The file holds no dates; those of Liu et al.~\cite{liu2023gramode} fit the flows, which are as low on
+Labor Day (3 September) and on 22 and 23 November as on a Sunday.
 
 \begin{table}[ht]
   \caption{The options of the ablation variants of \cref*{tab:ablation} (\texttt{run.py} of the code); every other
@@ -321,7 +341,7 @@ slightly better than the selected ones, by 0.5 and 0.4\%. \todo{The variants tha
     w/o cycle & \texttt{--dn\_cycle 0} & neither the cycle nor the periodic query \\
     \midrule
     w/o shrinkage & \texttt{--dn\_shrink 0} & $w(h) = 1$ on the checkpoints of \model{} \\
-    MSE instead of $\Lcal_F$ & \texttt{--freq\_loss 0} & $\gamma = 0$ \\
+    plain MSE as the loss & \texttt{--freq\_loss 0} & $\gamma = 0$ in \cref*{eq:loss}; the pair loss stays \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -331,36 +351,54 @@ slightly better than the selected ones, by 0.5 and 0.4\%. \todo{The variants tha
 \section{Further experiments}
 \label{app:further}
 
-\paragraph{Error by lead time.} \Cref{tab:leads} scores the checkpoints again by lead time, those of \model{}, of the
-variant without the neighbours and of the one whose mixer reads the variable itself only. \todo{Where along the horizon
-the other variables help, on both groups of datasets.}
+\paragraph{Error by lead time.} \Cref{tab:leads} scores the checkpoints of \model{} and of the variant without the
+neighbours again by lead time. On the datasets with at least 21 variables, the test MSE without the neighbours is 3.5\%
+higher at the first step, and the gap grows to 14.8\% at steps 25 to 48. If the mixer only passed on moves that a
+neighbour shows a few steps earlier, the gap would be largest at the start. Beyond step 96, which no horizon of PEMS
+reaches, it is 4.2 to 4.3\%. This is not only a change of datasets: on Weather, ECL, Traffic and Solar alone it is
+largest at steps 7 to 12 (14.3\%) and down to 7.7\% at steps 49 to 96. On the small datasets it is at most 3.0\%, and
+within about two standard errors of zero at every lead time.
 
 \input{tables/leads}
 
 \paragraph{Attention.} \Cref{tab:attention} gives the attention of the mixer. A weight says what the mixer reads, not
-what it gains from it; the gain is the subject of \cref*{tab:ablation}. \todo{The shares of the variable itself, of its
-neighbours and of the core token.}
+what it gains from it; the gain is the subject of \cref*{tab:ablation}. On the datasets with at least 21 variables, 47\%
+of the attention is on the eight neighbours, 41\% on the core token and 12\% on the variable itself; equal weights would
+give 80, 10 and 10\%. On the small datasets the neighbours get 80\% and the core token 5.5\%. The closest neighbour gets
+about as much as the last one on the larger datasets (6.2 and 5.8\%) and less on the small ones (10.9 and 16.0\%): the
+attention does not follow the correlation by which the neighbours were chosen.
 
 \input{tables/attention}
 
 \paragraph{Hyperparameter sensitivity.} One option at a time takes other values at $H = 96$ on five datasets with 7 to
 321 variables (\cref{tab:sensitivity}). The configuration was fixed before and stays as it is, and the main results keep
-the $T = 96$ of the baselines. \todo{How far each option moves the mean validation MSE.}
+the $T = 96$ of the baselines. At this look-back no other value lowers the mean validation MSE by more than 0.43\%. A
+learning rate of 0.001 ($-0.43$\%), a pair loss of weight 1 ($-0.37$\%) and four neighbours ($-0.33$\%) come out
+slightly better, twice the width ($+2.1$\%) and a learning rate of 0.01 ($+2.9$\%) worse. A longer look-back helps more:
+with 336 steps the validation MSE is 3.7\% and the test MSE 4.3\% lower. Single datasets move further than the mean:
+over the options at $T = 96$, the test MSE lies between 0.158 and 0.174 on Weather and between 0.165 and 0.189 on
+PEMS08.
 
 \input{tables/sensitivity}
 
-\paragraph{Robustness.} The checkpoints of \model{} and of the variant whose mixer reads the variable itself only
-forecast every test window again from a perturbed look-back window; both see the same perturbations
-(\cref{tab:robustness}). A failed variable costs every model its own window. The rows for the other variables show what
-the failure does to those that did not fail: nothing where a variable reads itself only, otherwise what it would have
-read from the failed ones. \todo{How the gain from the other variables changes with the perturbations.}
+\paragraph{Robustness.} The checkpoints of \model{} and of the variant without the neighbours forecast every test window
+again from a perturbed look-back window; both see the same perturbations (\cref{tab:robustness}). The advantage of
+\model{}, 5.5\% on clean windows, holds under noise up to $\sigma = 0.3$ and falls to 4.0\% when half of the values are
+missing. It is gone when the clocks of the variables are late by up to 8 steps, since the neighbours then show another
+moment than the variable. A failed variable costs both models its own window: with 10\% of the variables failed, the
+test MSE rises by 69 and 62\%. The rows for the other variables show what this does to those that did not fail: nothing
+without the neighbours, and 0.5 to 3.4\% for \model{}, which reads the failed ones. On these variables \model{} still
+has an advantage of 5.0 to 2.4\%.
 
 \input{tables/robustness}
 
 \paragraph{Cost.} \Cref{tab:efficiency} gives the cost of a training step on PEMS07 by the number of variables, and
 \cref{tab:efficiency-full} that on Traffic and under a second protocol. The times are means over 100 steps after a
-warm-up. The baselines were not timed. \todo{Time and memory against attention over all variables, all variables as
-neighbours and no neighbours.}
+warm-up. The baselines were not timed. With all 883 variables, a step with the additional attention over all of them
+takes 1.4 times the time of \model{} and 1.1 times its memory. With every variable as a neighbour, 200 variables already
+take 9.6 times the time and 14 times the memory, and 400 do not fit on the GPU. Without the neighbours a step takes a
+fifth of the time and a tenth of the memory of \model{}, so the neighbour module is most of its cost. Traffic shows the
+same picture.
 
 \input{tables/efficiency}
 \input{tables/efficiency_full}
@@ -384,13 +422,13 @@ peak lag as at lag 0. The lead times agree. A lag of $d$ steps shows what a lead
 steps of a forecast, so lags should help there if anywhere. On the eight datasets with at least 21 variables, setting
 them to zero changes the validation MSE at the lead times up to 96 steps by $-0.9$ to $-0.2$\% in the transfer and by
 $-0.1$ to $+0.3$\% in the loss. What did help are the neighbour mixer as a whole and the comparison of the errors, the
-two parts that \model{} keeps, both at the same step. We found one exception: three radiation variables of Weather, led by up to 47
-steps through a correlation of 0.1 with the temperature of the logger, have a 6 to 9\% higher test MSE from step 7 on
-without the transfer. The MSE of Weather as a whole is then 0.245 instead of 0.244.
+two parts that \model{} keeps, both at the same step. We found one exception: three radiation variables of Weather, led
+by up to 47 steps through a correlation of 0.1 with the temperature of the logger, have a 6 to 9\% higher test MSE from
+step 7 on without the transfer. The MSE of Weather as a whole is then 0.245 instead of 0.244.
 
 The table describes that earlier version, not \model{}, whose neighbours are also chosen by another rule
 (\cref{app:selection}). Without any lag, \model{} has a $1.0 \pm 0.6$\% lower validation MSE and a $1.7 \pm 0.9$\% lower
 test MSE than the version of \cref{tab:lags} with all its parts, and is level with it without the transfer ($-0.2 \pm
-0.3$ and $-0.3 \pm 0.5$\%). Weather is again the exception: \model{} has a test MSE of 0.252 there, against 0.245 for the
-earlier version without the transfer, whose neighbours were sought over all lags. The study covers one lag per pair,
+0.3$ and $-0.3 \pm 0.5$\%). Weather is again the exception: \model{} has a test MSE of 0.252 there, against 0.245 for
+the earlier version without the transfer, whose neighbours were sought over all lags. The study covers one lag per pair,
 estimated by a linear correlation on the training split.

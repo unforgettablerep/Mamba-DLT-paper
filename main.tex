@@ -45,17 +45,17 @@
 \maketitle
 
 \begin{abstract}
-  Multivariate forecasters differ in which other series a variable reads, but comparing whole models does not show what
-  those series contribute, because the models also differ in size and in how they treat seasonality. We propose \model{},
-  which learns corrections to a forecast made without other series. Its closed-form forecaster, a weekly cycle and a ridge
-  regression, is fitted on the training split and then fixed. The corrections, from the variable's own window and from an
-  attention over a few correlated neighbours and a summary of all series, are scaled down as the lead time grows. With one
+  Multivariate forecasters differ in which other series a variable reads, but also in size and in how they treat
+  seasonality, so comparing whole models does not show what those series contribute. We propose \model{}, which learns
+  corrections to a forecast made without other series. Its closed-form forecaster, a weekly cycle and a ridge
+  regression, is fitted on the training split and then fixed. The corrections, from the variable's own window and from
+  an attention over a few correlated neighbours and a summary of all series, shrink as the lead time grows. With one
   configuration on thirteen public datasets, \model{} has the lowest average test mean squared error (MSE) on six,
-  compared with eleven published models. The corrections lower the MSE of the closed-form forecaster by 8.7\% on average.
-  Without the neighbour module, the MSE rises by 9.2\% on the eight datasets with at least 21 variables and by 1.2\% on
-  the others. Replacing the selected neighbours by random ones shows no clear effect. In this design and on these
-  benchmarks, the neighbour module thus matters most with many variables, and the choice of neighbours matters less. All
-  results rest on one training seed.
+  compared with eleven published models. The closed form alone has a 10.1\% higher MSE, learning everything from scratch
+  a 9.8\% higher one. Without the neighbour module, the MSE rises by 9.2\% on the eight datasets with at least 21
+  variables and by 1.2\% on the others. Replacing the selected neighbours by random ones shows no clear effect. In this
+  design and on these benchmarks, the module thus matters most with many variables, and the choice of neighbours less.
+  All results rest on one training seed.
 
   \keywords{Time series forecasting \and Multivariate forecasting \and Closed-form forecaster \and Cross-variable
   dependency \and Residual correction \and Shrinkage}
