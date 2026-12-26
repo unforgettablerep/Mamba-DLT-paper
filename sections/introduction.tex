@@ -2,16 +2,17 @@
 \label{sec:intro}
 
 When congestion builds up, the flow at a road sensor departs from its usual course for that hour of the week. The
-sensor's own readings hardly tell whether the departure is noise or will last (\cref{fig:teaser}). If the sensors that
-usually move with it depart as well, noise becomes a less likely explanation.
+sensor's own readings hardly tell whether this is noise or will last (\cref{fig:teaser}). If sensors that usually move
+with it depart as well, noise is less likely.
 
 Forecasting models use such evidence in different ways: PatchTST~\cite{nie2023patchtst} predicts every variable from its
 own history; others let it read all series, through attention~\cite{liu2024itransformer} or a shared
 core~\cite{han2024softs}, or a selected subset~\cite{wu2020mtgnn,hu2025timefilter}. Comparing them does not show what
 the other series contribute, since size and the treatment of seasonality change as well. How much there is to gain is an
-open question: models of a single series can be more robust to distribution shift~\cite{han2024capacity}, and a seasonal
-cycle and a linear map of the target's own window come close to deep networks on common
-benchmarks~\cite{zeng2023dlinear,lin2024cyclenet}.
+open question: on common benchmarks, Transformers owe their accuracy mainly to the target's own
+history~\cite{chen2025closer}, and a seasonal cycle and a linear map come close to deep
+networks~\cite{zeng2023dlinear,lin2024cyclenet}; models of a single series can be more robust to distribution
+shift~\cite{han2024capacity}.
 
 \begin{figure}[t]
   \centering
@@ -29,14 +30,14 @@ We therefore start from a forecast made without other series and learn only what
 shared ridge regression, both fitted in closed form on the training split and then fixed. Two networks learn corrections
 by gradient descent: one reads the target's own window; the other, the neighbour mixer, attends to a few correlated
 neighbours and to a summary of all series. At inference, the corrections are scaled down as the lead time grows. The
-neighbours can be exchanged or removed while the rest stays the same, so that an ablation shows what they contribute.
-Our contributions are:
+neighbours can be exchanged or withheld while the network stays the same, so that an ablation shows what they
+contribute. Our contributions are:
 \begin{itemize}
   \item a closed-form forecaster whose cycle keeps only the recurring part of every variable's weekly pattern, so that
   one rule replaces a cycle length per dataset;
   \item corrections that select, attend to and are trained on one set of neighbours, scaled down by lead time with a
   single constant;
-  \item an evaluation with one configuration on thirteen datasets. \model{} has the lowest average test MSE on six; its
-  neighbour module helps mainly where there are many variables, and hardly more with selected than with random
-  neighbours.
+  \item an evaluation with one configuration on thirteen datasets. \model{} has the lowest average test MSE on six. A
+  control that keeps the mixer but withholds the other series puts their worth at about 3\% of MSE where there are many,
+  a third of what removing the mixer suggests; random neighbours do as well as selected ones.
 \end{itemize}

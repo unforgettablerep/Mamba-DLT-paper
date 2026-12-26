@@ -94,10 +94,10 @@ the forecast on the standardised scale is $\| \hat{y} - y \|^2 = \sigma^2 \| A \
 \end{proof}
 The share $b_i$ of \cref*{eq:cycle} is the ratio of the two inner products themselves: the split-half reliability of
 $e_i$~\citep{spearman1910,brown1910} and a method-of-moments estimate of the posterior-mean weight, clipped to $[0, 1]$,
-as in the empirical-Bayes estimators of~\citet{efron1973stein}. It
-is consistent as the number of phases $W$ grows. With few phases it is noisy: on Exchange ($W = 7$) a variable without
-a weekly pattern can receive a share well above 0, which the corrections then have to undo. The split into odd and
-even weeks keeps the two halves interleaved in time, so a slow drift of the level affects both alike.
+as in the empirical-Bayes estimators of~\citet{efron1973stein}. It is consistent as the number of phases $W$ grows. With
+few phases it is noisy: on Exchange ($W = 7$) a variable without a weekly pattern can receive a share well above 0,
+which the corrections then have to undo. The split into odd and even weeks keeps the two halves interleaved in time, so
+a slow drift of the level affects both alike.
 
 \begin{proposition}[lead-time shrinkage]
   \label{prop:shrink}
@@ -277,9 +277,9 @@ we leave the configuration as it was before them and report the outcome.
 
 \section{Results at every horizon}
 \label{app:full}
-\Cref{tab:full-a,tab:full-b} give the test errors of \model{}, of the variant without the neighbours and of the
-closed-form forecaster alone at every horizon; the averages of \model{} are those of \cref*{tab:main}. The baselines'
-results at every horizon are in their sources (\cref{tab:baselines}).
+\Cref{tab:full-a,tab:full-b} give the test errors of \model{}, of the control \emph{itself only}, of the variant without
+the neighbours and of the closed-form forecaster alone at every horizon; the averages of \model{} are those of
+\cref*{tab:main}. The baselines' results at every horizon are in their sources (\cref{tab:baselines}).
 
 \paragraph{Mean ranks.} The mean ranks of \cref*{tab:main} are over the datasets that a model reports, so they do not
 all cover the same ones. On the eight datasets that all twelve models report, without Exchange and PEMS, the mean rank
@@ -299,7 +299,27 @@ neighbours run on the other eight datasets only. Without the neighbours the vali
 ETTm2. The selection matters most on PEMS07 and PEMS08, where random neighbours, or the core token alone, cost 2 to 3\%;
 on Weather and Solar random neighbours do slightly better than the selected ones, by 0.5 and 0.4\%. Without the pair
 loss the validation MSE rises by about 2\% on ECL, Solar, PEMS03 and PEMS07 and falls on Exchange only, by 1.4\%.
-\todo{\emph{Itself only} and \emph{random, w/o core token} have not run yet.}
+Without the core token, random neighbours are level with selected ones on the eight datasets, at $+0.3 \pm 0.4$\% on
+validation and $-0.8 \pm 0.7$\% on test. They are worse on PEMS08 ($+2.6$ and $+3.6$\%) and better on Solar ($-0.9$ and
+$-3.5$\%).
+
+\paragraph{The control.} \emph{Itself only} is a mixer in which every variable attends to its own token alone. A softmax
+over one key has nothing to weigh, so the queries and the keys, about 30\% of the weights of the mixer, stay idle; the
+two blocks, the periodic query, the head and the pair loss are those of \model{}. What the control would decide was
+written down before it ran: the other series count as a help if it is worse than \model{} by more than two standard
+errors on the eight larger datasets. On validation data it is worse by 4.8 standard errors and on each of the eight, by
+0.5\% (Weather) to 6.1\% (PEMS07). On test it is 1.8\% (Solar) to 6.2\% (PEMS03) worse on seven of them and 1.6\% better
+on Weather. The network of the mixer is worth more than what it reads from the others: against the control, the MSE
+without the neighbours is $4.7 \pm 0.6$\% higher on validation and $6.2 \pm 1.1$\% on test, and higher on each of the
+eight. Of the small datasets only Exchange has a clearly higher validation MSE with the control, by 4.2\%, but by 0.7\%
+on test.
+
+\paragraph{By MAE.} The test MAE gives a similar picture, but a smaller worth of the other series. On the eight larger
+datasets it is $6.5 \pm 0.8$\% higher without the neighbours and $1.3 \pm 0.8$\% higher with the control (24 of 32
+settings), so that reading other series brings a fifth of the gain of the module, not a third. It helps on PEMS, where
+the control is $2.9 \pm 0.2$\% worse (16 of 16 settings), on Traffic (2.1\%) and on ECL (0.9\%); on Weather and
+Solar the control has the lower MAE, by 2.4 and 1.9\%. Random neighbours are as good as selected ones by MAE too, with
+the core token ($-0.5 \pm 0.4$\%) and without it ($-0.7 \pm 0.3$\%).
 
 \paragraph{Closed form.} Learning the cycle and the linear map from scratch costs 21 to 30\% of test MSE on PEMS, 10\%
 on Solar and 7\% on ETTh1 and ETTm1. On two datasets the splits disagree: on Weather it is better on test ($-4.5$\%) and
@@ -327,7 +347,7 @@ Labor Day (3 September) and on 22 and 23 November as on a Sunday.
     w/o neighbours & \texttt{--dn\_backbone ci --pair\_loss 0} & no mixer, no pair loss \\
     w/o mixer & \texttt{--dn\_backbone ci} & the pair loss stays \\
     w/o pair loss & \texttt{--pair\_loss 0} & the mixer stays \\
-    itself only & \texttt{--dn\_attend self} & the mixer, as large as before, reads no other variable \\
+    itself only & \texttt{--dn\_attend self} & the mixer reads no other variable; the pair loss stays \\
     core token only & \texttt{--dn\_attend core} & the mixer reads no neighbour; the pair loss stays \\
     w/o core token & \texttt{--dn\_attend neighbours} & the mixer reads the neighbours only \\
     random neighbours & \texttt{--dn\_neighbours random} & $k$ others drawn at random, in the mixer and the loss \\
@@ -351,13 +371,17 @@ Labor Day (3 September) and on 22 and 23 November as on a Sunday.
 \section{Further experiments}
 \label{app:further}
 
-\paragraph{Error by lead time.} \Cref{tab:leads} scores the checkpoints of \model{} and of the variant without the
-neighbours again by lead time. On the datasets with at least 21 variables, the test MSE without the neighbours is 3.5\%
-higher at the first step, and the gap grows to 14.8\% at steps 25 to 48. If the mixer only passed on moves that a
-neighbour shows a few steps earlier, the gap would be largest at the start. Beyond step 96, which no horizon of PEMS
-reaches, it is 4.2 to 4.3\%. This is not only a change of datasets: on Weather, ECL, Traffic and Solar alone it is
-largest at steps 7 to 12 (14.3\%) and down to 7.7\% at steps 49 to 96. On the small datasets it is at most 3.0\%, and
-within about two standard errors of zero at every lead time.
+\paragraph{Error by lead time.} \Cref{tab:leads} scores the checkpoints of \model{}, of the variant without the
+neighbours and of the control again by lead time. On the datasets with at least 21 variables, the test MSE without the
+neighbours is 3.5\% higher at the first step, and the gap grows to 14.8\% at steps 25 to 48. Most of this growth is due
+to the network: the gap to the control is 1.6\% at the first step, 3.1 to 4.6\% from there to step 96, and 0.5 to 2.0\%
+beyond, which no horizon of PEMS reaches. The means hide different patterns. On PEMS, what the mixer reads from the
+other series is worth about 2\% in the first six steps and 6\% at steps 25 to 96, on validation as on test data. On
+Solar, it is worth most at steps 4 to 12, with 21 to 23\% on test and 9 to 11\% on validation data, and less than 4\%
+after step 24. On ECL and Traffic, it is worth 0.7 to 5.8\% at every lead time, and on Weather nothing on test data. If
+the mixer only passed on moves that another series shows a few steps earlier, its gain would fade after the first steps,
+as on Solar, but not grow, as on PEMS. On the small datasets the gap to the control is at most 1.2\% on test. On
+Exchange, the control is better at the first steps, by 9.8\% at the very first.
 
 \input{tables/leads}
 
@@ -381,14 +405,15 @@ PEMS08.
 
 \input{tables/sensitivity}
 
-\paragraph{Robustness.} The checkpoints of \model{} and of the variant without the neighbours forecast every test window
+\paragraph{Robustness.} The checkpoints of \model{} and of the control \emph{itself only} forecast every test window
 again from a perturbed look-back window; both see the same perturbations (\cref{tab:robustness}). The advantage of
-\model{}, 5.5\% on clean windows, holds under noise up to $\sigma = 0.3$ and falls to 4.0\% when half of the values are
-missing. It is gone when the clocks of the variables are late by up to 8 steps, since the neighbours then show another
-moment than the variable. A failed variable costs both models its own window: with 10\% of the variables failed, the
-test MSE rises by 69 and 62\%. The rows for the other variables show what this does to those that did not fail: nothing
-without the neighbours, and 0.5 to 3.4\% for \model{}, which reads the failed ones. On these variables \model{} still
-has an advantage of 5.0 to 2.4\%.
+\model{}, 1.8\% on clean windows, holds under noise, with 2.3\% at $\sigma = 0.5$. It shrinks to 1.2\% when 30\% of the
+values are missing and to 0.2\% when half of them are. It is gone when the clocks of the variables are late by up to 4
+steps, since the neighbours then show another moment than the variable. A failed variable costs both models its own
+window: with 10\% of the variables failed, the test MSE rises by 69 and 65\%, and the two are level. The rows for the
+other variables show what this does to those that did not fail: nothing with the control, which does not read the failed
+ones, and 0.5 to 3.4\% for \model{}. On these variables the advantage of \model{} is 1.3, 0.8 and 0.1\% with 10, 20 and
+30\% of the variables failed; with half of them failed, the control is 1.4\% better.
 
 \input{tables/robustness}
 

@@ -1,44 +1,46 @@
 % test MSE and MAE at every horizon, written by tables/src/make_tables.py from v6/main.tsv, v6/ablation.tsv and closed_form.tsv.
-\begin{table}[!ht]
-\caption{Test results of \model{}, of the variant without the neighbours and of the closed-form forecaster alone at every horizon on Solar and PEMS (look-back 96; lower is better; the lowest of the three in \textbf{bold}). Avg.: the mean over the four horizons, as in \cref*{tab:main}.}
+\begin{table}[!htp]
+\caption{Test results of \model{}, of the control \emph{itself only}, of the variant without the neighbours and of the closed-form forecaster alone at every horizon on
+Solar and PEMS (look-back 96; lower is better; the lowest of the four in \textbf{bold}). Avg.: the mean over the four horizons, as in
+\cref*{tab:main}.}
 \label{tab:full-b}
 \centering
 \small
-\begin{tabular}{llcccccc}
+\begin{tabular}{llcccccccc}
 \toprule
-\multicolumn{2}{l}{Variant} & \multicolumn{2}{c}{\model{}} & \multicolumn{2}{c}{w/o neighbours} & \multicolumn{2}{c}{closed form alone} \\
-\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8}
-\multicolumn{2}{l}{Metric} & MSE & MAE & MSE & MAE & MSE & MAE \\
+\multicolumn{2}{l}{Variant} & \multicolumn{2}{c}{\model{}} & \multicolumn{2}{c}{itself only} & \multicolumn{2}{c}{w/o neighbours} & \multicolumn{2}{c}{closed form alone} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8} \cmidrule(lr){9-10}
+\multicolumn{2}{l}{Metric} & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{Solar}} & 96 & \textbf{0.175} & \textbf{0.231} & 0.197 & 0.251 & 0.215 & 0.300 \\
- & 192 & \textbf{0.207} & \textbf{0.255} & 0.221 & 0.268 & 0.238 & 0.316 \\
- & 336 & 0.234 & \textbf{0.263} & \textbf{0.233} & 0.279 & 0.265 & 0.334 \\
- & 720 & 0.243 & \textbf{0.277} & \textbf{0.239} & 0.280 & 0.276 & 0.340 \\
- & Avg. & \textbf{0.215} & \textbf{0.257} & 0.222 & 0.269 & 0.248 & 0.323 \\
+\multirow{5}{*}{\rotatebox{90}{Solar}} & 96 & \textbf{0.175} & \textbf{0.231} & 0.188 & \textbf{0.231} & 0.197 & 0.251 & 0.215 & 0.300 \\
+ & 192 & \textbf{0.207} & 0.255 & 0.208 & \textbf{0.247} & 0.221 & 0.268 & 0.238 & 0.316 \\
+ & 336 & 0.234 & 0.263 & \textbf{0.229} & \textbf{0.260} & 0.233 & 0.279 & 0.265 & 0.334 \\
+ & 720 & 0.243 & 0.277 & 0.247 & \textbf{0.268} & \textbf{0.239} & 0.280 & 0.276 & 0.340 \\
+ & Avg. & \textbf{0.215} & 0.257 & 0.218 & \textbf{0.252} & 0.222 & 0.269 & 0.248 & 0.323 \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{PEMS03}} & 12 & \textbf{0.063} & \textbf{0.163} & 0.069 & 0.171 & 0.076 & 0.179 \\
- & 24 & \textbf{0.079} & \textbf{0.182} & 0.093 & 0.194 & 0.100 & 0.202 \\
- & 48 & \textbf{0.105} & \textbf{0.208} & 0.130 & 0.226 & 0.138 & 0.234 \\
- & 96 & \textbf{0.147} & \textbf{0.240} & 0.167 & 0.256 & 0.171 & 0.261 \\
- & Avg. & \textbf{0.098} & \textbf{0.198} & 0.115 & 0.212 & 0.121 & 0.219 \\
+\multirow{5}{*}{\rotatebox{90}{PEMS03}} & 12 & \textbf{0.063} & \textbf{0.163} & 0.065 & 0.167 & 0.069 & 0.171 & 0.076 & 0.179 \\
+ & 24 & \textbf{0.079} & \textbf{0.182} & 0.083 & 0.186 & 0.093 & 0.194 & 0.100 & 0.202 \\
+ & 48 & \textbf{0.105} & \textbf{0.208} & 0.116 & 0.216 & 0.130 & 0.226 & 0.138 & 0.234 \\
+ & 96 & \textbf{0.147} & \textbf{0.240} & 0.155 & 0.248 & 0.167 & 0.256 & 0.171 & 0.261 \\
+ & Avg. & \textbf{0.098} & \textbf{0.198} & 0.105 & 0.204 & 0.115 & 0.212 & 0.121 & 0.219 \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{PEMS04}} & 12 & \textbf{0.068} & \textbf{0.164} & 0.072 & 0.170 & 0.074 & 0.173 \\
- & 24 & \textbf{0.077} & \textbf{0.175} & 0.083 & 0.184 & 0.085 & 0.188 \\
- & 48 & \textbf{0.089} & \textbf{0.190} & 0.098 & 0.203 & 0.101 & 0.209 \\
- & 96 & \textbf{0.106} & \textbf{0.209} & 0.116 & 0.224 & 0.119 & 0.229 \\
- & Avg. & \textbf{0.085} & \textbf{0.185} & 0.092 & 0.195 & 0.095 & 0.200 \\
+\multirow{5}{*}{\rotatebox{90}{PEMS04}} & 12 & \textbf{0.068} & \textbf{0.164} & 0.070 & 0.167 & 0.072 & 0.170 & 0.074 & 0.173 \\
+ & 24 & \textbf{0.077} & \textbf{0.175} & 0.079 & 0.179 & 0.083 & 0.184 & 0.085 & 0.188 \\
+ & 48 & \textbf{0.089} & \textbf{0.190} & 0.093 & 0.196 & 0.098 & 0.203 & 0.101 & 0.209 \\
+ & 96 & \textbf{0.106} & \textbf{0.209} & 0.111 & 0.217 & 0.116 & 0.224 & 0.119 & 0.229 \\
+ & Avg. & \textbf{0.085} & \textbf{0.185} & 0.088 & 0.190 & 0.092 & 0.195 & 0.095 & 0.200 \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{PEMS07}} & 12 & \textbf{0.052} & \textbf{0.137} & 0.054 & 0.142 & 0.057 & 0.145 \\
- & 24 & \textbf{0.062} & \textbf{0.149} & 0.066 & 0.155 & 0.069 & 0.159 \\
- & 48 & \textbf{0.077} & \textbf{0.165} & 0.084 & 0.173 & 0.087 & 0.176 \\
- & 96 & \textbf{0.095} & \textbf{0.181} & 0.106 & 0.191 & 0.107 & 0.193 \\
- & Avg. & \textbf{0.071} & \textbf{0.158} & 0.077 & 0.165 & 0.080 & 0.168 \\
+\multirow{5}{*}{\rotatebox{90}{PEMS07}} & 12 & \textbf{0.052} & \textbf{0.137} & 0.054 & 0.140 & 0.054 & 0.142 & 0.057 & 0.145 \\
+ & 24 & \textbf{0.062} & \textbf{0.149} & 0.064 & 0.152 & 0.066 & 0.155 & 0.069 & 0.159 \\
+ & 48 & \textbf{0.077} & \textbf{0.165} & 0.081 & 0.169 & 0.084 & 0.173 & 0.087 & 0.176 \\
+ & 96 & \textbf{0.095} & \textbf{0.181} & 0.099 & 0.186 & 0.106 & 0.191 & 0.107 & 0.193 \\
+ & Avg. & \textbf{0.071} & \textbf{0.158} & 0.074 & 0.162 & 0.077 & 0.165 & 0.080 & 0.168 \\
 \midrule
-\multirow{5}{*}{\rotatebox{90}{PEMS08}} & 12 & \textbf{0.068} & \textbf{0.157} & 0.072 & 0.163 & 0.076 & 0.167 \\
- & 24 & \textbf{0.085} & \textbf{0.173} & 0.092 & 0.181 & 0.099 & 0.187 \\
- & 48 & \textbf{0.115} & \textbf{0.195} & 0.132 & 0.210 & 0.141 & 0.215 \\
- & 96 & \textbf{0.170} & \textbf{0.221} & 0.205 & 0.245 & 0.206 & 0.245 \\
- & Avg. & \textbf{0.109} & \textbf{0.187} & 0.125 & 0.200 & 0.130 & 0.204 \\
+\multirow{5}{*}{\rotatebox{90}{PEMS08}} & 12 & \textbf{0.068} & \textbf{0.157} & 0.070 & 0.161 & 0.072 & 0.163 & 0.076 & 0.167 \\
+ & 24 & \textbf{0.085} & \textbf{0.173} & 0.088 & 0.178 & 0.092 & 0.181 & 0.099 & 0.187 \\
+ & 48 & \textbf{0.115} & \textbf{0.195} & 0.119 & 0.202 & 0.132 & 0.210 & 0.141 & 0.215 \\
+ & 96 & \textbf{0.170} & \textbf{0.221} & 0.180 & 0.232 & 0.205 & 0.245 & 0.206 & 0.245 \\
+ & Avg. & \textbf{0.109} & \textbf{0.187} & 0.114 & 0.193 & 0.125 & 0.200 & 0.130 & 0.204 \\
 \bottomrule
 \end{tabular}
 \end{table}

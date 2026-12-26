@@ -40,9 +40,9 @@ all models report, without Exchange and PEMS, it is only fifth by MSE (\supp{F})
 iTransformer on twelve datasets and below those of PatchTST and DLinear on all thirteen. It is 11 to 13\% above the
 lowest on ETTh2, Weather, Solar and PEMS03, and 6\% on Traffic.
 
-Every number of \model{} comes from one run. Two runs of an earlier configuration with the same seed differed in test
-MSE by 0.4\% per setting at the median and by 2.0\% on average. The leads on ETTm1, ECL and Exchange, 0.6 to 1.3\%, are
-not larger than that; those on PEMS04, PEMS07 and PEMS08 are 2.5 to 4.7\%.
+\model{} is run once per setting. Two runs of an earlier configuration with the same seed differed by 2.0\% of test MSE
+on average, more than the leads on ETTm1, ECL and Exchange (0.6 to 1.3\%), less than those on the PEMS sets (2.5 to
+4.7\%).
 
 \subsubsection{The Closed-Form Forecaster Alone.}
 Before any gradient step, \model{} is its closed-form forecaster, one recipe for all datasets
@@ -63,21 +63,26 @@ datasets, since the horizons of one dataset share their data.
 
 \subsubsection{The Neighbour Module.}
 Without the neighbours, the mixer and the pair loss are gone, and the closed-form forecaster and the MLP remain, a
-channel-independent model. Its test MSE is $6.1 \pm 1.4$\% higher than that of \model{}. The eight datasets with at
-least 21 variables carry the change: $9.2 \pm 1.3$\%, against 1.2\% on ETT and Exchange. It comes from the mixer, whose
-removal alone costs as much. The pair loss is worth $0.9 \pm 0.3$\%, and nothing without the mixer. The change is not
-the worth of the other series alone, for the mixer also holds most of the trained weights. The control is a mixer of
-that size that reads only the variable itself. \todo{\emph{Itself only}.}
+channel-independent model. On the eight datasets with at least 21 variables, its test MSE is $9.2 \pm 1.3$\% higher than
+that of \model{}, on ETT and Exchange 1.2\%. Removing the mixer alone costs as much; the pair loss is worth $0.9 \pm
+0.3$\%, and nothing without the mixer.
+
+\subsubsection{The Worth of the Other Series.}
+The mixer also holds most of the trained weights, so its removal does not show what the other series contribute. The
+control \emph{itself only} keeps the mixer and the pair loss but lets every variable attend to itself alone ($S_i =
+\{i\}$ in \cref{eq:mixer}). On the eight larger datasets, its MSE is only $2.9 \pm 0.8$\% higher than that of \model{}
+on test and $3.1 \pm 0.6$\% on validation data (31 of 32 settings). Reading other series is thus worth about 3\%, on
+PEMS $4.4 \pm 0.6$\%. The other two thirds of the module's gain need none: its network is deeper than the MLP and knows
+the phase of the week. On ETT and Exchange, the control does as well ($+0.4 \pm 0.3$\%). By MAE, other series bring
+less, $1.3 \pm 0.8$ of $6.5 \pm 0.8$\% (\supp{G}).
 
 \subsubsection{The Choice of Neighbours.}
-The other variants of the upper half change what the mixer reads. Only the eight larger datasets tell them apart, since
-on ETT and Exchange every other variable is a neighbour. With $k$ random neighbours, in the attention and in the loss,
-the validation MSE rises by $0.8 \pm 0.4$\%, most on PEMS07 and PEMS08 (2.3 and 2.6\%), and the test MSE does not change
-($0.0 \pm 0.6$\%). The core token alone costs $1.0 \pm 0.3$\% on validation and $0.3 \pm 0.4$\% on test, the neighbours
-alone $0.6 \pm 0.3$ and $0.6 \pm 0.5$\%; attention over all variables on top lowers neither error. In this design,
-choosing the neighbours by correlation thus has a small effect on validation, and none that one run per setting can
-establish on test. The core token may explain part of this, since it hands every variable a summary of all others.
-\todo{Random neighbours without the core token.}
+On the eight larger datasets, we also change which series the mixer reads. With $k$ random neighbours in the attention
+and the loss, the validation MSE rises by $0.8 \pm 0.4$\%, most on PEMS07 and PEMS08 (2.3 and 2.6\%), the test MSE by
+$0.0 \pm 0.6$\%. The core token alone costs $1.0 \pm 0.3$\% on validation and $0.3 \pm 0.4$\% on test, the neighbours
+alone $0.6 \pm 0.3$ and $0.6 \pm 0.5$\%; attention over all variables on top lowers neither error. The core token does
+not hide the worth of a choice: without it, random and selected neighbours are level as well. Every variant that reads
+other series is 2 to 3\% better than the control. It matters that other series are read, but hardly which.
 
 \subsubsection{Closed Form, Shrinkage and Loss.}
 The closed-form forecaster alone has a $10.1 \pm 2.2$\% higher test MSE than the trained model. With the cycle and the
@@ -104,22 +109,19 @@ news: on PEMS08, 47\% of them hold the same series as the target or a closer nei
 \begin{figure}[t]
   \centering
   \includegraphics{figures/results}
-  \caption{The neighbours. Left: change of the test MSE against \model{} by dataset (\%, mean over the horizons; positive:
-  worse). Right: the change without the neighbours by lead time, on the datasets with at least 21 variables ($\pm$
-  standard error).}
+  \caption{Change of the test MSE against \model{} (\%; positive: worse). Left: by dataset, mean over the horizons.
+  Right: by lead time, mean over the datasets with at least 21 variables ($\pm$ standard error).}
   \label{fig:results}
 \end{figure}
 
-\subsubsection{Where the Neighbour Module Helps.}
-Without it, the test MSE rises by 4 to 17\% on each of the eight larger datasets, most on PEMS03 and PEMS08, and by at
-most 3.2\% on the five small ones (\cref{fig:results}). If the module only passed on moves that a neighbour shows a few
-steps earlier, its gain would be largest at the start of the forecast. On the larger datasets it grows instead, from
-$3.5 \pm 1.0$\% at the first step to $14.8 \pm 2.2$\% at steps 25 to 48; beyond step 96, on the four without PEMS, it is
-4\% (\supp{H}).
+\subsubsection{When the Other Series Help.}
+Other series help on seven of the eight larger datasets, by 1.8 to 6.2\% of test MSE, but not on Weather
+(\cref{fig:results}). On PEMS, the help grows from 2\% in the first six steps to 6\% at steps 25 to 96; on Solar, it is
+21 to 23\% at steps 4 to 12 (9 to 11\% on validation data) and below 4\% after step 24.
 
 \subsubsection{Cost and Robustness.}
 \model{} trains 0.88 to 1.24 million parameters, whatever the number of variables. On the 883 variables of PEMS07, a
 training step with 32 windows takes 39 ms and 2.3 GB, against 8 ms without the neighbour module and 56 ms with the
 additional attention over all variables; with every variable as a neighbour, 24 GB do not suffice for 400 variables. On
-perturbed test windows, the lead over the variant without the neighbours holds under noise, falls from 5.5 to 4.0\% when
-half of the values are missing, and vanishes when the clocks of the variables differ by up to 8 steps (\supp{H}).
+perturbed test windows, the lead over the control, 1.8\% on clean ones, holds under noise, but is gone when half of the
+values are missing, a tenth of the sensors fail, or the clocks of the variables differ by up to 4 steps (\supp{H}).

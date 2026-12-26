@@ -52,10 +52,10 @@
   an attention over a few correlated neighbours and a summary of all series, shrink as the lead time grows. With one
   configuration on thirteen public datasets, \model{} has the lowest average test mean squared error (MSE) on six,
   compared with eleven published models. The closed form alone has a 10.1\% higher MSE, learning everything from scratch
-  a 9.8\% higher one. Without the neighbour module, the MSE rises by 9.2\% on the eight datasets with at least 21
-  variables and by 1.2\% on the others. Replacing the selected neighbours by random ones shows no clear effect. In this
-  design and on these benchmarks, the module thus matters most with many variables, and the choice of neighbours less.
-  All results rest on one training seed.
+  a 9.8\% higher one. On the eight datasets with at least 21 variables, the MSE rises by 9.2\% without the neighbour
+  module, but by only 2.9\% if the module stays and reads no other series. In this design and on these benchmarks,
+  reading other series thus brings a third of what removing the module suggests, and random neighbours do about as well
+  as selected ones. All results rest on one training seed.
 
   \keywords{Time series forecasting \and Multivariate forecasting \and Closed-form forecaster \and Cross-variable
   dependency \and Residual correction \and Shrinkage}
