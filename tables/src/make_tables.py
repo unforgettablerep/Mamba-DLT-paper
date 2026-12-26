@@ -208,7 +208,7 @@ def comment(what, source):
 
 def small_table(caption, label, spec, head, body, size="\\small", tabcolsep=None):
     """a table of the supplement: caption (a list of lines), the header and the body rows"""
-    return ["\\begin{table}[!ht]", "\\caption{" + caption[0]] + caption[1:-1] + [caption[-1] + "}"] + ["\\label{" + label + "}", "\\centering", size] \
+    return ["\\begin{table}[!htp]", "\\caption{" + caption[0]] + caption[1:-1] + [caption[-1] + "}"] + ["\\label{" + label + "}", "\\centering", size] \
         + (["\\setlength{\\tabcolsep}{" + tabcolsep + "}"] if tabcolsep else []) \
         + ["\\begin{tabular}{" + spec + "}", "\\toprule"] + head + ["\\midrule"] + body + ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
 
@@ -278,13 +278,13 @@ def main_table():
 
 
 # ---------------------------------------------------------------- the results at every horizon
-FULL = [("\\model{}", OURS), ("w/o neighbours", "no_neighbours"), ("closed form alone", CLOSED_FORM)]
+FULL = [("\\model{}", OURS), ("itself only", "self_only"), ("w/o neighbours", "no_neighbours"), ("closed form alone", CLOSED_FORM)]
 
 
 def full(name, label, datasets, caption):
     n = len(FULL)
     rows = [comment("test MSE and MAE at every horizon", "v6/main.tsv, v6/ablation.tsv and closed_form.tsv"),
-            "\\begin{table}[!ht]", "\\caption{" + caption + "}", "\\label{" + label + "}", "\\centering", "\\small",
+            "\\begin{table}[!htp]", "\\caption{" + caption + "}", "\\label{" + label + "}", "\\centering", "\\small",
             "\\begin{tabular}{ll" + "cc" * n + "}", "\\toprule",
             "\\multicolumn{2}{l}{Variant} & " + " & ".join("\\multicolumn{{2}}{{c}}{{{}}}".format(m) for m, _ in FULL) + " \\\\",
             " ".join("\\cmidrule(lr){{{}-{}}}".format(3 + 2 * i, 4 + 2 * i) for i in range(n)),
@@ -310,8 +310,8 @@ def ablation():
     rows = [comment("Table 2: the mean relative changes of the validation and of the test MSE against the configuration", "the runs v6"),
             "\\begin{table}[t]",
             "\\caption{Ablation: mean relative change of the MSE against \\model{} (\\%; positive: worse) $\\pm$ its standard error over",
-            "the datasets. $C \\le 8$ variables: ETT and Exchange, where every other variable is a neighbour, whatever the choice",
-            "(n/a). Grey: not yet run. \\supp{G} gives every dataset.}",
+            "the datasets (\\supp{G} lists them). $C \\le 8$: ETT and Exchange, where every other variable is a neighbour (n/a: no",
+            "choice). \\emph{Itself only}: the mixer reads no other variable.GREY}",
             "\\label{tab:ablation}",
             "\\centering",
             "\\footnotesize",
@@ -332,7 +332,8 @@ def ablation():
             else:
                 cells = [with_se(summary(c)) for c in changes] + [signed(over(c, FEW)) for c in changes]
             rows.append("{} & {} \\\\".format(name, " & ".join(cells + [with_se(summary(c, MANY)) for c in changes])))
-    write("tables/ablation.tex", rows + ["\\bottomrule", "\\end{tabular*}", "\\end{table}"])
+    grey = " Grey: not yet run." if any("\\tbd" in row for row in rows) else ""
+    write("tables/ablation.tex", [row.replace("GREY", grey) for row in rows] + ["\\bottomrule", "\\end{tabular*}", "\\end{table}"])
 
 
 def ablation_full():
@@ -347,9 +348,15 @@ def ablation_full():
     for name, lab in VARIANTS:
         changes = relative(lab, OURS)
         body.append(line(name, lab, lambda d: signed(over(changes, [d]))))
+    body += ["\\midrule", "\\multicolumn{{{}}}{{l}}{{\\textit{{Change of the test MAE (\\%)}}}} \\\\".format(n + 1)]
+    for name, lab in VARIANTS:
+        if lab != NO_SHRINK:                                   # kappa.tsv has no MAE
+            changes = relative(lab, OURS, "mae")
+            body.append(line(name, lab, lambda d: signed(over(changes, [d]))))
     write("tables/ablation_full.tex", [comment("the ablation by dataset", "the runs v6 and closed_form.tsv")] + small_table(
         ["The ablation of \\cref*{tab:ablation} by dataset: test MSE averaged over the four horizons, and the mean relative",
-         "change of the validation MSE against \\model{} over the four horizons (\\%; positive: worse)."],
+         "changes of the validation MSE and of the test MAE against \\model{} over the four horizons (\\%; positive: worse; the MAE",
+         "without the shrinkage was not recorded)."],
         "tab:ablation-full", "l" + "r" * n, ["Variant & " + " & ".join("\\rotatebox{60}{" + d + "}" for d in DATASETS) + " \\\\"], body,
         "\\footnotesize", "3.2pt"))
 
@@ -437,7 +444,7 @@ def efficiency():
 
 def efficiency_full():
     rows = [comment("the cost, second part", "v6/efficiency.tsv"),
-            "\\begin{table}[!ht]",
+            "\\begin{table}[!htp]",
             "\\caption{Cost, continued. Top: Traffic with its first 100, 200 and 400 variables and with all 862, as in",
             "\\cref{tab:efficiency}. Bottom: \\model{} at a batch of 16, the protocol of a benchmark framework (10 epochs, seed",
             "2023): parameters, those that are trained, the time of a training step and of the forward pass of a test batch, the peak",
@@ -865,13 +872,13 @@ def report():
 def main():
     main_table()
     full("full_a", "tab:full-a", DATASETS[:8],
-         "Test results of \\model{}, of the variant without the neighbours and of the closed-form forecaster alone at every horizon on "
-         "ETT, Weather, ECL, Traffic and Exchange (look-back 96; lower is better; the lowest of the three in \\textbf{bold}). Avg.: the "
-         "mean over the four horizons, as in \\cref*{tab:main}.")
+         "Test results of \\model{}, of the control \\emph{itself only}, of the variant without the neighbours and of the closed-form "
+         "forecaster alone at every horizon on\nETT, Weather, ECL, Traffic and Exchange (look-back 96; lower is better; the lowest of the "
+         "four in \\textbf{bold}). Avg.: the mean\nover the four horizons, as in \\cref*{tab:main}.")
     full("full_b", "tab:full-b", DATASETS[8:],
-         "Test results of \\model{}, of the variant without the neighbours and of the closed-form forecaster alone at every horizon on "
-         "Solar and PEMS (look-back 96; lower is better; the lowest of the three in \\textbf{bold}). Avg.: the mean over the four "
-         "horizons, as in \\cref*{tab:main}.")
+         "Test results of \\model{}, of the control \\emph{itself only}, of the variant without the neighbours and of the closed-form "
+         "forecaster alone at every horizon on\nSolar and PEMS (look-back 96; lower is better; the lowest of the four in \\textbf{bold}). "
+         "Avg.: the mean over the four horizons, as in\n\\cref*{tab:main}.")
     for make in (ablation, ablation_full, leads, efficiency, efficiency_full, kappa_table, attention, sensitivity, robustness, datastats, datastats_full, lags):
         make()
     missing = results_figure()

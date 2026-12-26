@@ -21,9 +21,10 @@
   xlabel={test MSE change (\%)}, xlabel style={yshift=2pt}]
   \draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});
   \addplot[only marks, mark=*, mark size=1.8pt, mark options={fill=seriesthree, draw=white, line width=0.35pt}] coordinates {(0.060,ETTh1) (2.055,ETTh2) (3.234,ETTm1) (-0.581,ETTm2) (9.169,Weather) (6.655,ECL) (9.223,Traffic) (1.125,Exchange) (4.295,Solar) (16.498,PEMS03) (8.187,PEMS04) (7.788,PEMS07) (12.182,PEMS08)};
+  \addplot[only marks, mark=diamond*, mark size=2.1pt, mark options={fill=seriesone, draw=white, line width=0.35pt}] coordinates {(0.081,ETTh1) (0.176,ETTh2) (1.413,ETTm1) (-0.497,ETTm2) (-1.605,Weather) (2.750,ECL) (2.441,Traffic) (0.714,Exchange) (1.818,Solar) (6.224,PEMS03) (3.708,PEMS04) (3.772,PEMS07) (4.019,PEMS08)};
   \addplot[only marks, mark=square*, mark size=1.5pt, mark options={fill=seriestwo, draw=white, line width=0.35pt}] coordinates {(-0.134,ETTh1) (-0.710,ETTh2) (1.368,ETTm1) (-0.299,ETTm2) (-1.108,Weather) (0.379,ECL) (-0.417,Traffic) (1.906,Exchange) (-0.406,Solar) (0.442,PEMS03) (0.049,PEMS04) (0.937,PEMS07) (2.737,PEMS08)};
   \addplot[only marks, mark=triangle*, mark size=2.0pt, mark options={fill=seriesfour, draw=white, line width=0.35pt}] coordinates {(-1.547,Weather) (-0.634,ECL) (-0.353,Traffic) (-1.749,Solar) (-0.387,PEMS03) (0.258,PEMS04) (1.333,PEMS07) (2.998,PEMS08)};
-  \legend{w/o neighbours,core token only,random neighbours}
+  \legend{w/o neighbours,itself only,core token only,random neighbours}
 \end{axis}
 \begin{axis}[plotaxes, name=pb, at={(pa.east)}, anchor=west, xshift=1.3cm, width=4.55cm, height=3.4cm, xmin=0.6, xmax=8.4,
   ymin=0, ymax=20, xtick={1,...,8}, ymajorgrids,
@@ -34,6 +35,10 @@
     mark options={fill=seriesthree, draw=white, line width=0.3pt},
     error bars/.cd, y dir=both, y explicit, error mark=none, error bar style={draw=seriesthree, line width=0.5pt}]
     coordinates {(1,3.49) +- (0,0.96) (2,5.55) +- (0,1.41) (3,6.96) +- (0,1.98) (4,8.90) +- (0,2.57) (5,11.25) +- (0,2.73) (6,13.04) +- (0,1.97) (7,14.81) +- (0,2.20) (8,10.60) +- (0,2.15)};
+  \addplot[draw=seriesone, line width=0.9pt, mark=diamond*, mark size=1.8pt,
+    mark options={fill=seriesone, draw=white, line width=0.3pt},
+    error bars/.cd, y dir=both, y explicit, error mark=none, error bar style={draw=seriesone, line width=0.5pt}]
+    coordinates {(1,1.64) +- (0,0.57) (2,3.12) +- (0,1.62) (3,3.84) +- (0,2.21) (4,4.60) +- (0,2.70) (5,4.64) +- (0,2.45) (6,3.68) +- (0,1.41) (7,3.74) +- (0,1.36) (8,3.44) +- (0,1.07)};
 \end{axis}
 \end{tikzpicture}
 \end{document}

@@ -3,15 +3,14 @@
 \model{} starts from a forecast that uses no other series and learns what it misses. The closed-form part, a shrunk
 weekly cycle and a ridge regression, is a strong and cheap reference: its test MSE is lower than that of the published
 iTransformer on nine of thirteen datasets. The learned corrections lower it by a further 8.7\% on average, and the
-complete model has the lowest average MSE on six datasets; learning the closed form as well makes it worse. The
-neighbour module helps most where there are many variables. Which neighbours it reads mattered little: in our design and
-on these benchmarks, random ones did slightly worse on validation and no worse on test data. A selection rule should
-thus be compared with random choice before it is credited with a gain.
+complete model has the lowest average MSE on six; learning the closed form as well makes it worse. With many variables,
+reading other series is worth about 3\% of MSE, a third of what removing the neighbour module suggests, and random
+neighbours do as well. Before it is credited with a gain, a module that reads other series should thus be compared with
+the same network without them, and a selection rule with random choice.
 
 \subsubsection{Limitations.}
 The results of \model{} come from one training seed, those of the baselines from published tables with other tuning
-budgets, and the test periods informed early design decisions. What the other series contribute, apart from the network
-that reads them, is still open. \todo{\emph{Itself only}.} The neighbours are selected once, by a linear
-correlation at the same step, which misses nonlinear, delayed and later relations. The cycle assumes
-a day and a week, so holidays mislead it (\supp{G}), and the lead-time shrinkage brought little. Reading neighbours also
-means relying on their sensors.
+budgets, and the test periods informed early design decisions. The neighbours are selected once, by a linear correlation
+at the same step, which misses nonlinear, delayed and later relations. The cycle assumes a day and a week, so holidays
+mislead it (\supp{G}), and the lead-time shrinkage brought little. Reading neighbours also means relying on their
+sensors.

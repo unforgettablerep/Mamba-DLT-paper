@@ -1,4 +1,4 @@
-# CloCo: conference draft v0.12 (12 pages in Springer's LNCS format, for ICIC 2027; two variants and the extra seeds are open)
+# CloCo: conference draft v0.13 (12 pages in Springer's LNCS format, for ICIC 2027; only the extra seeds are open)
 
 Draft of **CloCo: Neighbour Corrections to a Closed-Form Forecaster for Multivariate Time Series**. CloCo, a
 **clo**sed-form forecaster with learned **co**rrections, is the stand-alone forecaster of the code repository
@@ -6,21 +6,22 @@ Draft of **CloCo: Neighbour Corrections to a Closed-Form Forecaster for Multivar
 thirteen datasets. It is the only manuscript of this repository. `main.pdf` is the paper, `supplement.pdf` what the
 paper refers to as *Supplement A* to *H*.
 
-v0.12 (25 December 2026) fills in the second upload of the runs: nine more variants of the ablation, the curve of
-`kappa`, the attention, the error by lead time, the sensitivity, the robustness and the cost.
+v0.13 (26 December 2026) fills in the third upload of the runs, the control *itself only* (`self_only`) and *random, w/o
+core token* (`random_no_core`), and answers with them what the paper asks: what the other series contribute.
 
-- **Tables.** Tables 2, S5 and S9 to S15 and the right panel of Figure 3 are filled. Two rows stay grey, *itself only*
-  and *random, w/o core token*: these variants have not run ([What the runs fill in](#what-the-runs-fill-in)).
-- **Text.** Sections 4.3 and 4.4, the conclusion, one sentence of the abstract and Supplement E, G and H report these
-  runs.
-- **What the runs took back.** The validation data do not support the lead-time shrinkage on this version of the model,
-  and the paper says so. One rule for the cycle has a price on the datasets without a strong week. The weekly cycle
-  fails on holidays, now among the limitations.
+- **Tables.** Both rows of Table 2 and of Table S9 are filled, *itself only* is in Tables S6, S7 and S10 and in both
+  panels of Figure 3, and it is the reference of Table S13. Table S9 also gives the changes of the test MAE. No cell is
+  blank any more.
+- **Text.** New in Section 4.3 is *The Worth of the Other Series*. The abstract, the third contribution, the parts on
+  the neighbours in Sections 4.3 and 4.4, the conclusion, the limitations and Supplement F, G and H follow the control;
+  the TODOs that waited for it are gone.
+- **One more reference** in the introduction: Chen et al. (ICML 2025), by whom Transformers owe their accuracy on the
+  common benchmarks mainly to the target's own history.
 
 ## Results so far
 
-All runs have the seed 2021 and the commit b428614 of the code, which still has the former names. Mean relative change
-of the test MSE against CloCo ± its standard error over the datasets, unless the text says otherwise:
+All runs have the seed 2021. Mean relative change of the test MSE against CloCo ± its standard error over the datasets,
+unless the text says otherwise:
 
 - **Main results (Table 1), unchanged.** The lowest average MSE on six of the thirteen datasets and the lowest MAE on
   four; mean rank 3.5 by MSE and 3.7 by MAE. On the eight datasets that every model reports, CloCo is fifth by MSE.
@@ -28,12 +29,16 @@ of the test MSE against CloCo ± its standard error over the datasets, unless th
   model, the model without it, everything learned from scratch, 9.8% ± 3.0, and with a closed form that is trained along
   1.5% ± 0.4. Without a cycle the MSE rises by 25%.
 - **The neighbour module.** Without it the MSE is 9.2% ± 1.3 higher on the eight datasets with at least 21 variables and
-  1.2% on the other five (validation 8.0% ± 1.2 and 1.3%). All of it comes from the mixer. The module also holds most of
-  the trained weights, so the change is not the worth of the other series alone. The draft says so and leaves that
-  number open until the control is there: a mixer of the same size in which every variable reads itself only
-  (`self_only`).
+  1.2% on the other five (validation 8.0% ± 1.2 and 1.3%). All of it comes from the mixer.
+- **The other series.** The control keeps the mixer and the pair loss, but every variable reads itself only. On the
+  eight larger datasets it is 2.9% ± 0.8 worse than CloCo (28 of 32 settings), on validation 3.1% ± 0.6 (31 of 32), on
+  PEMS 4.4% ± 0.6 (16 of 16) and on the five small datasets 0.4% ± 0.3. So a third of what the removal of the module
+  costs is due to reading other series, and two thirds are due to its network. By MAE it is a fifth: 1.3% ± 0.8 of
+  6.5% ± 0.8.
 - **The choice of the neighbours.** Random neighbours cost 0.8% ± 0.4 on the validation data and nothing on the test
-  data (0.0% ± 0.6); the core token alone costs 1.0% ± 0.3 and 0.3% ± 0.4. The draft claims no gain from the selection.
+  data (0.0% ± 0.6); the core token alone costs 1.0% ± 0.3 and 0.3% ± 0.4. The core token does not hide the worth of the
+  choice: without it, random neighbours are level with the selected ones as well (0.3% ± 0.4 on validation, -0.8% ± 0.7
+  on test). The draft claims no gain from the selection.
 - **The cycle.** On ECL, Traffic and PEMS a daily cycle costs 10.5% ± 1.8 on validation; on the other seven datasets it
   is 1.3% ± 0.3 better on test. On PEMS03 the week is no better on test: the split holds Thanksgiving, when the traffic
   does not follow the week.
@@ -47,28 +52,22 @@ an S are those of the supplement.
 | `experiments.py` | File in `tables/src/v6/` | Fills | |
 | --- | --- | --- | --- |
 | `main` | `main.tsv` | Tables 1, S6 and S7 | in |
-| `ablation`: 13 variants | `ablation.tsv` | Tables 2, S6, S7 and S9; Figure 3, left | in |
-| `ablation`: `self_only` | `ablation.tsv` | Tables 2 and S9; Figure 3, left | **open** |
-| `ablation`: `random_no_core` | `ablation.tsv` | Tables 2 and S9 | **open** |
-| `analysis` | `kappa.tsv`, `attention.tsv`, `leads.tsv` | Tables S5, S11 and S10; Figure 3, right; the row without the shrinkage in Tables 2 and S9 | in; `self_only` by lead time **open** |
-| `robustness` | `robustness.tsv` | Table S13 | in; `self_only` as the reference **open** |
+| `ablation`: 15 variants | `ablation.tsv` | Tables 2, S6, S7 and S9; Figure 3, left | in |
+| `analysis` | `kappa.tsv`, `attention.tsv`, `leads.tsv` | Tables S5, S11 and S10; Figure 3, right; the row without the shrinkage in Tables 2 and S9 | in |
+| `robustness` | `robustness.tsv` | Table S13 | in |
 | `sensitivity`, `efficiency` | `sensitivity.tsv`, `efficiency.tsv` | Tables S12, S14 and S15 | in |
 | `seeds` | `seeds.tsv` | nothing yet: the spread of Table 1, and the changes of Table 2 with three seeds | **open** |
 
-`self_only` and `random_no_core` were missing in the upload because the GPU machine still had an older commit of the
-code.
+When the seeds have arrived:
 
-When their results have arrived:
-
-1. Copy `results/v6/` of the code repository to `tables/src/v6/`. A part of the files is enough: the rest stays blank.
-2. `python3 tables/src/make_tables.py` writes the tables and the source of Figure 3, and prints the numbers for the
-   text. It adds `self_only` to both panels of Figure 3 and to Table S10, and takes it as the reference of Table S13.
-   The switch was tested with made-up rows: both documents keep their 12 pages.
-3. `bash figures/src/build.sh` writes the PDF files of the figures.
-4. Replace the TODOs in the text (Section 4.3 twice, Section 5, Supplement G), name the new variant in the caption of
-   Figure 3, and give the numbers of the new reference in *Cost and Robustness* (Section 4.4) and Supplement H. What the
-   abstract, the introduction and the conclusion say about the neighbour module depends on `self_only`: only what the
-   model gains against it may be claimed for the other series.
+1. Copy `results/v6/` of the code repository to `tables/src/v6/`, `seeds.tsv` with the rest.
+2. `tables/src/make_tables.py` does not read `seeds.tsv` yet. Tables 1 and 2 get the mean over the three seeds, and
+   their captions say so. A lead of Table 1 or a change of Table 2 that is smaller than the spread over the seeds is not
+   claimed any more.
+3. `python3 tables/src/make_tables.py` writes the tables and the source of Figure 3, and prints the numbers for the
+   text. `bash figures/src/build.sh` writes the PDF files of the figures.
+4. The sentences on one seed change with them: the end of the abstract, *Implementation* and *The Complete Model* in
+   Sections 4.1 and 4.2, the caption of Table 1, the limitations, and Table S3.
 5. `latexmk` builds both documents.
 
 ## Figures
@@ -77,7 +76,7 @@ When their results have arrived:
 | --- | --- | --- |
 | `figures/teaser.pdf` | 1: the idea of the model in one picture; schematic, no data | `figures/src/teaser.tex` (TikZ) |
 | `figures/architecture.pdf` | 2: the forecast of the model as one pipeline, without the training objective | `figures/src/architecture.tex` (TikZ) |
-| `figures/results.pdf` | 3: the variants of the neighbours by dataset (left) and by lead time (right) | `figures/src/results.tex`, written by `tables/src/make_tables.py`; the left panel takes `self_only` as soon as its runs are there, the right one with its rows in `leads.tsv` |
+| `figures/results.pdf` | 3: the variants of the neighbours by dataset (left) and by lead time (right) | `figures/src/results.tex`, written by `tables/src/make_tables.py` |
 | `figures/weights.pdf` | S1: the weights by lead time (supplement) | `figures/src/weights.tex` (pgfplots) |
 
 `bash figures/src/build.sh` builds all of them, `bash figures/src/build.sh architecture` only one. They are vector
@@ -103,7 +102,7 @@ from.
   the font of the Word template of ICIC. References are numbered and sorted by author.
 - **Length:** 12 pages with the references is the target of the review, not a rule of ICIC that we could read: the page
   with the call for papers of 2027 answers with a database error (24 December 2026). In 2023 the call asked for at least
-  10 pages. The last page is full: a sentence that replaces a TODO and is longer than it needs a cut elsewhere.
+  10 pages. The last page is full: a longer sentence anywhere needs a cut elsewhere.
 - **Final version in Word:** the registration page of ICIC 2027 asks for Word files and not to use LaTeX. The LaTeX
   sources serve the review; the accepted paper has to be moved to Springer's Word template, which has the same text area.
 - **Blind review:** the draft names no authors. We could not find out whether ICIC 2027 reviews blind.
@@ -112,12 +111,12 @@ from.
 
 | Part | Pages | Plan of the review |
 | --- | ---: | ---: |
-| Abstract and Introduction | 1.65 | 1.50 |
-| Related Work | 0.77 | 0.75 |
+| Abstract and Introduction | 1.66 | 1.50 |
+| Related Work | 0.76 | 0.75 |
 | Methodology, with Figure 2 | 2.86 | 3.00 |
-| Experiments and Analysis | 4.60 | 4.50 |
-| Conclusion and Limitations | 0.45 | 0.50 |
-| Declarations and references | 1.67 | 1.75 |
+| Experiments and Analysis | 4.63 | 4.50 |
+| Conclusion and Limitations | 0.42 | 0.50 |
+| Declarations and references | 1.66 | 1.75 |
 | **Together** | **11.99** | **12** |
 
 ## Build
@@ -128,8 +127,8 @@ latexmk                 # main.pdf, then supplement.pdf (.latexmkrc)
 
 or `latexmk -pdf main.tex` and then `latexmk -pdf supplement.tex`, which reads the numbers of the paper's equations and
 tables from `main.aux`. TeX Live 2023 or later (the packages of `texlive-latex-extra` and `texlive-science`; the figures
-also need `texlive-pictures`, but the documents build from their PDF files without it). Both PDF files are committed;
-each has 12 pages.
+also need `texlive-pictures`, but the documents build from their PDF files without it). Both PDF files are committed:
+the paper has 12 pages, the supplement 13.
 
 ## Files
 
@@ -158,6 +157,10 @@ each has 12 pages.
   and for the loss; the lead-time shrinkage. The evaluation with one configuration on all datasets is a protocol, not a
   method. The selection and the shrinkage are claimed as rules, not as gains: random neighbours do about as well, and
   validation does not support the shrinkage.
+- **Claimed for the other series:** about 3% of MSE on the datasets with at least 21 variables, for this design and one
+  seed: what CloCo gains against the control, not what it gains against the model without the module. The paper says
+  that they bring less by MAE, nothing on Weather and nothing clear on ETT and Exchange. The finding that carries over
+  to other models is the comparison itself: a module that reads other series against the same network that does not.
 - **Cited, not claimed:** the core token (SOFTS), the periodic queries (TQNet), the residual cycle forecasting
   (CycleNet), closed-form fits of such models (Toner and Darlow, TS-RSI, FLAIR), corrections of a forecast by correlated
   variables (CRC), the penalty on the differences between the errors of variables (CvLoss), the frequency error (FreDF),
@@ -172,7 +175,7 @@ runs of `main.tsv`.
 
 | File | Content | Source |
 | --- | --- | --- |
-| `v6/main.tsv`, `v6/ablation.tsv`, `v6/sensitivity.tsv` | the runs of the model, label `v6`, of its variants and of other hyperparameters, seed 2021 | `results/v6/` in `results.zip` of the code repository (commit 48142cd); the model is that of commit b428614 |
+| `v6/main.tsv`, `v6/ablation.tsv`, `v6/sensitivity.tsv` | the runs of the model, label `v6`, of its variants and of other hyperparameters, seed 2021 | `v6/` in `v6.zip` of the code repository (commit 23e2c44); the runs have commit b428614 of the code, those of `self_only` and `random_no_core` e2667de, which trains the configuration the same |
 | `v6/kappa.tsv`, `v6/attention.tsv`, `v6/leads.tsv`, `v6/robustness.tsv` | what the checkpoints of these runs give without training again | the same |
 | `v6/efficiency.tsv` | time, memory and parameters on the RTX 4090 | the same |
 | `closed_form.tsv` | the closed-form forecaster alone: validation MSE under the daily, the weekly and the shrunk weekly cycle, and the test errors with the last | `python scripts/cycle_check.py --dataset all --horizons all --out closed_form.tsv` in the code repository |
@@ -201,10 +204,8 @@ two holidays, Labor Day and Thanksgiving.
 
 ## Before submission
 
-1. **The open runs**, and with them the TODOs and the grey rows: `self_only`, which decides what the paper may say about
-   the other series, then `random_no_core`, then the seeds 2022 and 2023: three of the six lowest MSEs of Table 1 lead by
-   less than two runs with the same seed differed, and six of the 14 variants of Table 2 with results change the test
-   MSE by less than 1%.
+1. **The seeds 2022 and 2023**, the only runs that are open: three of the six lowest MSEs of Table 1 lead by less than
+   two runs with the same seed differed, and seven of the 16 variants of Table 2 change the test MSE by less than 1%.
 2. **The call for papers of ICIC 2027**: the page limit, blind review and the file format of the submission, once its
    page works.
 3. **The disclosure statement**, confirmed by the authors, and an **anonymous link** to the code and the supplement
@@ -220,6 +221,11 @@ two holidays, Labor Day and Thanksgiving.
 
 ## Earlier versions
 
+- **v0.12** (25 December 2026, commit eaf75b9) filled in the second upload: nine more variants of the ablation, the
+  curve of `kappa`, the attention, the error by lead time, the sensitivity, the robustness and the cost. The validation
+  data did not support the lead-time shrinkage, one rule for the cycle had a price on the datasets without a strong
+  week, and the weekly cycle failed on holidays; the paper has said so since. What the other series contribute was left
+  open.
 - **v0.11** (24 December 2026, commit cc761e5) follows a review of the paper and changes no result. It moves the paper
   from the format of ICML to Springer's LNCS, 12 pages with the references, and makes the appendix a document of its
   own. The abstract has under 200 words (before 278), the related work three parts instead of five, *Residual Correction
