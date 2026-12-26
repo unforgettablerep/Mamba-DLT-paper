@@ -85,13 +85,13 @@ not hide the worth of a choice: without it, random and selected neighbours are l
 other series is 2 to 3\% better than the control. It matters that other series are read, but hardly which.
 
 \subsubsection{Closed Form, Shrinkage and Loss.}
-The closed-form forecaster alone has a $10.1 \pm 2.2$\% higher test MSE than the trained model. With the cycle and the
-linear map learned from scratch, it is $9.8 \pm 3.0$\% higher, and 21 to 30\% on PEMS. Training the closed form along is
-$1.5 \pm 0.4$\% worse than keeping it fixed. The cycle matters most: without one, the test MSE rises by 25\%. On ECL,
-Traffic and PEMS, where the week recurs, a daily cycle costs $10.5 \pm 1.8$\% on validation and $7.4 \pm 2.8$\% on test.
-On the other seven datasets it is as good on validation and $1.3 \pm 0.3$\% better on test, the price of one rule. The
-plain MSE as the loss costs $1.1 \pm 0.3$\%. Validation does not support the lead-time shrinkage: without it, the MSE is
-$0.2 \pm 0.2$\% lower there and $0.4 \pm 0.2$\% higher on test.
+The closed-form forecaster alone has a $10.1 \pm 2.2$\% higher test MSE than \model{}. With the cycle and the linear map
+learned from scratch, it is $9.8 \pm 3.0$\% higher, and 21 to 30\% on PEMS. Training the closed form along is $1.5 \pm
+0.4$\% worse. The cycle matters most: without one, the test MSE rises by 25\%. On ECL, Traffic and PEMS, where the week
+recurs, a daily cycle costs $10.5 \pm 1.8$\% on validation and $7.4 \pm 2.8$\% on test. On the other seven datasets it
+is as good on validation and $1.3 \pm 0.3$\% better on test, the price of one rule. Plain MSE as the loss costs $1.1 \pm
+0.3$\%. Validation does not support the lead-time shrinkage: without it, the MSE is $0.2 \pm 0.2$\% lower there and $0.4
+\pm 0.2$\% higher on test. It was fixed before these runs and stays (\supp{E}).
 
 \subsection{Analysis}
 \label{sec:analysis}
