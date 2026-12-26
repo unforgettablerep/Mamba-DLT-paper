@@ -1,4 +1,4 @@
-# CloCo: conference draft v0.13 (12 pages in Springer's LNCS format, for ICIC 2027; only the extra seeds are open)
+# CloCo: conference draft v0.13.1 (12 pages in Springer's LNCS format, for ICIC 2027; only the extra seeds are open)
 
 Draft of **CloCo: Neighbour Corrections to a Closed-Form Forecaster for Multivariate Time Series**. CloCo, a
 **clo**sed-form forecaster with learned **co**rrections, is the stand-alone forecaster of the code repository
@@ -15,6 +15,8 @@ core token* (`random_no_core`), and answers with them what the paper asks: what 
 - **Text.** New in Section 4.3 is *The Worth of the Other Series*. The abstract, the third contribution, the parts on
   the neighbours in Sections 4.3 and 4.4, the conclusion, the limitations and Supplement F, G and H follow the control;
   the TODOs that waited for it are gone.
+- **The lead-time shrinkage stays** (v0.13.1, the same day). Section 4.3 gives the reason, that it was fixed before the
+  runs, and Supplement E what depends on it: without it CloCo has the lowest MSE on five datasets instead of six.
 - **One more reference** in the introduction: Chen et al. (ICML 2025), by whom Transformers owe their accuracy on the
   common benchmarks mainly to the target's own history.
 
@@ -153,10 +155,11 @@ the paper has 12 pages, the supplement 13.
 
 - **Claimed:** the closed-form forecaster (a weekly cycle that keeps the share of the weekly pattern that recurs between
   the odd and the even weeks, and a ridge map fitted under the window normalisation), to which the corrections add,
-  starting at zero; the selection of the neighbours on what the mixer reads, with one set of neighbours for the attention
-  and for the loss; the lead-time shrinkage. The evaluation with one configuration on all datasets is a protocol, not a
-  method. The selection and the shrinkage are claimed as rules, not as gains: random neighbours do about as well, and
-  validation does not support the shrinkage.
+  starting at zero; the selection of the neighbours on what the mixer reads, with one set of neighbours for the
+  attention and for the loss; the lead-time shrinkage. The evaluation with one configuration on all datasets is a
+  protocol, not a method. The selection and the shrinkage are claimed as rules, not as gains: random neighbours do about
+  as well, and validation does not support the shrinkage. It is part of the configuration all the same, as it was fixed
+  before the runs (decided on 26 December 2026).
 - **Claimed for the other series:** about 3% of MSE on the datasets with at least 21 variables, for this design and one
   seed: what CloCo gains against the control, not what it gains against the model without the module. The paper says
   that they bring less by MAE, nothing on Weather and nothing clear on ETT and Exchange. The finding that carries over
@@ -213,11 +216,9 @@ two holidays, Labor Day and Thanksgiving.
 4. **The name.** A web search on 24 December 2026 found no forecasting model called CloCo; search again before the
    submission. Another name takes two changes: `\model` in `macros.tex`, and the sentence of
    `sections/introduction.tex` that spells the name out in bold letters. The figures do not show it.
-5. **The lead-time shrinkage**: keep it as it is described now, or drop it. It takes Section 3.5, Proposition 2 and a
-   part of Figures 1 and 2. Without it the validation MSE is level, and the test MSE 0.4% higher.
-6. **The dates of PEMS03**: we read the table of Liu et al. in the web version of their paper; compare it with the PDF
+5. **The dates of PEMS03**: we read the table of Liu et al. in the web version of their paper; compare it with the PDF
    once.
-7. **After acceptance:** the Word version, with authors, affiliations and the acknowledgements.
+6. **After acceptance:** the Word version, with authors, affiliations and the acknowledgements.
 
 ## Earlier versions
 

@@ -271,7 +271,9 @@ without the shrinkage. $\kappa = 15$ raises it by $0.16 \pm 0.16$\%, although it
 mean comes from Exchange ($+2.0$\%), and without that dataset it is $0.0$\%. On test, $\kappa = 15$ lowers the MSE by
 $0.4 \pm 0.2$\% on average and on 39 settings, most on ECL ($-6.1$\%) and ETTh1 ($-4.7$\%) at 720 steps. By the rule
 above, these runs would not bring the shrinkage into the configuration. The difference is about one standard error, so
-we leave the configuration as it was before them and report the outcome.
+we keep the configuration as it was before them and report the outcome. \Cref*{tab:main} depends on this in one place:
+without the shrinkage \model{} has the lowest test MSE on five datasets instead of six, since TimeFilter is ahead on ECL
+(0.158 against 0.160).
 
 \input{tables/kappa}
 
