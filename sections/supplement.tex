@@ -156,7 +156,7 @@ same $\nu / \eta^2$ on them. \Cref{fig:weights} shows the weights for the traini
     Training & optimiser; learning rate; batch & Adam; $3 \times 10^{-3}$; 32 \\
      & schedule & linear warm-up over epoch 1; halved after every epoch from epoch 3 \\
      & validation; early stopping; epochs & every 50 steps and every epoch; patience 3 epochs; at most 20 \\
-     & seed & 2021 \\
+     & seeds & 2021, 2022, 2023 (all but three variants of the ablation: 2021) \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -190,6 +190,7 @@ experiments of the paper:
   bash scripts/download_data.sh
   python run.py --dataset ETTh1 --pred_len 96 --device cuda  # one setting
   python scripts/experiments.py main ablation --gpus 0       # all settings, all variants
+  python scripts/experiments.py seeds --gpus 0               # two more seeds
   python scripts/experiments.py robustness analysis sensitivity efficiency --gpus 0
 \end{verbatim}}
 The defaults of \texttt{run.py} are the configuration of \cref{tab:hyper}.
@@ -198,7 +199,8 @@ The defaults of \texttt{run.py} are the configuration of \cref{tab:hyper}.
 \label{app:baselines}
 
 \begin{table}[ht]
-  \caption{Sources of the baseline results (look-back 96). n/r: datasets that the source does not report.}
+  \caption{Sources of the baseline results (look-back 96): the six models of \cref*{tab:main} and the five of
+  \cref{tab:older}. n/r: datasets that the source does not report.}
   \label{tab:baselines}
   \centering
   \footnotesize
@@ -211,9 +213,10 @@ The defaults of \texttt{run.py} are the configuration of \cref{tab:hyper}.
     TimeFilter & ICML 2025 & \citet{hu2025timefilter}, Tables 1 and 8 & Exchange; PEMS at 96 steps (no PEMS average) \\
     TQNet & ICML 2025 & \citet{lin2025tqnet}, Table 2; \citet{cao2026gtr} & Exchange \\
     TimeMixer++ & ICLR 2025 & \citet{yue2025olinear}, Table 15 & -- \\
+    iTransformer & ICLR 2024 & \citet{cao2026gtr}; Exchange: \citet{yue2025olinear} & -- \\
+    \midrule
     CycleNet & NeurIPS 2024 & \citet{cao2026gtr}, Tables 1 and 2 & Exchange \\
     SOFTS & NeurIPS 2024 & \citet{cao2026gtr}, Tables 1 and 2 & Exchange \\
-    iTransformer & ICLR 2024 & \citet{cao2026gtr}; Exchange: \citet{yue2025olinear} & -- \\
     S-Mamba & Neurocomputing 2025 & \citet{cao2026gtr}, Tables 1 and 2 & Exchange \\
     PatchTST & ICLR 2023 & \citet{cao2026gtr}; Exchange and PEMS: \citet{yue2025olinear} & -- \\
     DLinear & AAAI 2023 & \citet{cao2026gtr}; Exchange and PEMS: \citet{yue2025olinear} & -- \\
@@ -225,6 +228,17 @@ The baselines' numbers are copied from the tables of \cref{tab:baselines}; none 
 learning rate, the width or the batch size per dataset or per group of datasets, and some train with other losses,
 whereas \model{} uses one configuration. The tuning budgets differ and are not all reported, so the tables do not show
 what tuning is worth to either side. Cells marked n/r are left open rather than filled from a further source.
+
+\paragraph{Models outside \cref*{tab:main}.} \Cref{tab:older} gives five older models that the paper leaves out for
+space. One of their errors is below every value of that table, the MSE of CycleNet on ETTm2; on Exchange, the MSE of
+DLinear comes within 0.001 of that of \model{}. We found results for this look-back of nine more models, which the code
+holds with their sources (\path{scripts/compare_latest.py}): CARD, DTAF, FilterNet, Fredformer, Leddam, PhaseOT, RAFT,
+TimeMixer and TimeXer. RAFT is the only one of them from ICLR, ICML or NeurIPS since 2025; we have no results of it on
+PEMS and Exchange. Two of the nine are below \model{} on a dataset where it has the lowest error of \cref*{tab:main}:
+Fredformer~\citep{piao2024fredformer} on Exchange (MSE 0.333, MAE 0.391, from \citet{yue2025olinear}) and
+PhaseOT~\citep{dastagir2026phaseot} on ETTm1 (MSE 0.357, from its own paper).
+
+\input{tables/older}
 
 \section{Selection protocol}
 \label{app:selection}
@@ -266,14 +280,13 @@ neighbours selected on the differences the validation MSE is $0.3 \pm 0.2$\% hig
 (\cref{tab:ablation-full}), so \cref*{eq:corr} stays.
 
 \paragraph{The shrinkage constant.} $\kappa = 15$ was set on the validation errors of 15 settings of an earlier version.
-\Cref{tab:kappa} scores the checkpoints of \model{} again with other values. On them, the mean validation MSE is lowest
+\Cref{tab:kappa} scores the checkpoints of seed 2021 again with other values. On them, the mean validation MSE is lowest
 without the shrinkage. $\kappa = 15$ raises it by $0.16 \pm 0.16$\%, although it lowers it on 30 of the 52 settings: the
 mean comes from Exchange ($+2.0$\%), and without that dataset it is $0.0$\%. On test, $\kappa = 15$ lowers the MSE by
 $0.4 \pm 0.2$\% on average and on 39 settings, most on ECL ($-6.1$\%) and ETTh1 ($-4.7$\%) at 720 steps. By the rule
 above, these runs would not bring the shrinkage into the configuration. The difference is about one standard error, so
-we keep the configuration as it was before them and report the outcome. \Cref*{tab:main} depends on this in one place:
-without the shrinkage \model{} has the lowest test MSE on five datasets instead of six, since TimeFilter is ahead on ECL
-(0.158 against 0.160).
+we keep the configuration as it was before them and report the outcome. One lead of \cref*{tab:main} depends on this:
+without the shrinkage, the test MSE of seed 2021 on ECL is 0.160 instead of 0.157, and TimeFilter is ahead (0.158).
 
 \input{tables/kappa}
 
@@ -283,45 +296,53 @@ without the shrinkage \model{} has the lowest test MSE on five datasets instead 
 the neighbours and of the closed-form forecaster alone at every horizon; the averages of \model{} are those of
 \cref*{tab:main}. The baselines' results at every horizon are in their sources (\cref{tab:baselines}).
 
-\paragraph{Mean ranks.} The mean ranks of \cref*{tab:main} are over the datasets that a model reports, so they do not
-all cover the same ones. On the eight datasets that all twelve models report, without Exchange and PEMS, the mean rank
-of \model{} is 4.6 by MSE, the fifth after TimeMixer++ (2.6), TimeFilter (3.4), GTR and OLinear (4.0 each). By MAE it is
-5.3, the sixth after OLinear (1.1), TimeMixer++ (3.1), TimeFilter (3.9), GTR (4.5) and TQNet (5.1).
+\paragraph{Mean ranks.} A mean rank depends on the datasets that a model reports and on the models that are compared.
+Over the datasets that each reports, \model{} has a mean rank of 3.0 by MSE among the seven models of \cref*{tab:main},
+the lowest, but of 3.5 among all twelve of \cref{tab:baselines}, behind TimeFilter (3.4). On the eight datasets that all
+twelve report, without Exchange and PEMS, it is 4.6 by MSE, the fifth after TimeMixer++ (2.6), TimeFilter (3.4), GTR
+(4.0) and OLinear (4.1), and 5.3 by MAE, the sixth after OLinear (1.1), TimeMixer++ (3.1), TimeFilter (3.9), GTR (4.5)
+and TQNet (5.1). Models with the same printed error share the better rank.
+
+\paragraph{Spread over the seeds.} The standard deviation over the three seeds of the test MSE of a setting is 0.95\% of
+its mean on average over the 52 settings (median 0.58\%, largest 5.0\%). That of a dataset's average over the horizons
+(\cref*{tab:horizons}) is at most 0.5\% on eleven datasets, 1.0\% on Exchange and 1.1\% on Solar.
 
 \input{tables/full_a}
 \input{tables/full_b}
 
 \section{Ablation: variants and results by dataset}
 \label{app:ablation}
-\Cref{tab:ablation-options} says what every variant changes, and \cref{tab:ablation-full} breaks \cref*{tab:ablation}
-down. The errors by dataset below are means over the four horizons.
+\Cref{tab:ablation-options} says what every variant changes, and
+\cref{tab:ablation-full,tab:ablation-few,tab:ablation-val} break \cref*{tab:ablation} down by dataset. \Cref{tab:seeds}
+gives the changes of the three variants with several seeds for every seed. The errors by dataset below are means over
+the four horizons.
 
 \paragraph{Neighbours.} On ETT and Exchange every other variable is a neighbour, so the variants that choose other
 neighbours run on the other eight datasets only. Without the neighbours the validation MSE rises on every dataset but
-ETTm2. The selection matters most on PEMS07 and PEMS08, where random neighbours, or the core token alone, cost 2 to 3\%;
-on Weather and Solar random neighbours do slightly better than the selected ones, by 0.5 and 0.4\%. Without the pair
-loss the validation MSE rises by about 2\% on ECL, Solar, PEMS03 and PEMS07 and falls on Exchange only, by 1.4\%.
-Without the core token, random neighbours are level with selected ones on the eight datasets, at $+0.3 \pm 0.4$\% on
-validation and $-0.8 \pm 0.7$\% on test. They are worse on PEMS08 ($+2.6$ and $+3.6$\%) and better on Solar ($-0.9$ and
-$-3.5$\%).
+ETTm2. Random neighbours are drawn anew with every seed. In place of the selected ones they raise the validation MSE on
+the four PEMS sets, by 0.8 to 1.8\%, and by 0.4\% on ECL and Traffic, and lower it by 0.7\% on Weather and by 0.3\% on
+Solar. The core token alone costs 2.1 and 2.5\% on PEMS07 and PEMS08. Without the pair loss the validation MSE rises by
+about 2\% on ECL, Solar, PEMS03 and PEMS07 and falls on Exchange only, by 1.4\%. Without the core token, random
+neighbours are level with selected ones on the eight datasets, at $+0.3 \pm 0.4$\% on validation and $-0.8 \pm 0.7$\% on
+test. They are worse on PEMS08 ($+2.6$ and $+3.6$\%) and better on Solar ($-0.9$ and $-3.5$\%).
 
 \paragraph{The control.} \emph{Itself only} is a mixer in which every variable attends to its own token alone. A softmax
 over one key has nothing to weigh, so the queries and the keys, about 30\% of the weights of the mixer, stay idle; the
 two blocks, the periodic query, the head and the pair loss are those of \model{}. What the control would decide was
 written down before it ran: the other series count as a help if it is worse than \model{} by more than two standard
-errors on the eight larger datasets. On validation data it is worse by 4.8 standard errors and on each of the eight, by
-0.5\% (Weather) to 6.1\% (PEMS07). On test it is 1.8\% (Solar) to 6.2\% (PEMS03) worse on seven of them and 1.6\% better
+errors on the eight larger datasets. On validation data it is worse by 5.0 standard errors and on each of the eight, by
+0.5\% (Weather) to 5.7\% (PEMS07). On test it is 1.4\% (Solar) to 6.0\% (PEMS03) worse on seven of them and 1.0\% better
 on Weather. The network of the mixer is worth more than what it reads from the others: against the control, the MSE
 without the neighbours is $4.7 \pm 0.6$\% higher on validation and $6.2 \pm 1.1$\% on test, and higher on each of the
-eight. Of the small datasets only Exchange has a clearly higher validation MSE with the control, by 4.2\%, but by 0.7\%
-on test.
+eight. Of the small datasets, Exchange has a 3.1\% higher validation MSE with the control, but not a higher test MSE
+($-0.2$\%).
 
 \paragraph{By MAE.} The test MAE gives a similar picture, but a smaller worth of the other series. On the eight larger
-datasets it is $6.5 \pm 0.8$\% higher without the neighbours and $1.3 \pm 0.8$\% higher with the control (24 of 32
+datasets it is $6.4 \pm 0.9$\% higher without the neighbours and $1.2 \pm 0.8$\% higher with the control (24 of 32
 settings), so that reading other series brings a fifth of the gain of the module, not a third. It helps on PEMS, where
-the control is $2.9 \pm 0.2$\% worse (16 of 16 settings), on Traffic (2.1\%) and on ECL (0.9\%); on Weather and
-Solar the control has the lower MAE, by 2.4 and 1.9\%. Random neighbours are as good as selected ones by MAE too, with
-the core token ($-0.5 \pm 0.4$\%) and without it ($-0.7 \pm 0.3$\%).
+the control is $2.9 \pm 0.3$\% worse (16 of 16 settings), on Traffic (2.0\%) and on ECL (0.9\%); on Weather and
+Solar the control has the lower MAE, by 1.8 and 2.7\%. Random neighbours are as good as selected ones by MAE too, with
+the core token ($-0.3 \pm 0.3$\%) and without it ($-0.7 \pm 0.3$\%).
 
 \paragraph{Closed form.} Learning the cycle and the linear map from scratch costs 21 to 30\% of test MSE on PEMS, 10\%
 on Solar and 7\% on ETTh1 and ETTm1. On two datasets the splits disagree: on Weather it is better on test ($-4.5$\%) and
@@ -353,7 +374,7 @@ Labor Day (3 September) and on 22 and 23 November as on a Sunday.
     core token only & \texttt{--dn\_attend core} & the mixer reads no neighbour; the pair loss stays \\
     w/o core token & \texttt{--dn\_attend neighbours} & the mixer reads the neighbours only \\
     random neighbours & \texttt{--dn\_neighbours random} & $k$ others drawn at random, in the mixer and the loss \\
-    random, w/o core token & both of the last two & the mixer reads the random neighbours only \\
+    random, w/o core & both of the last two & the mixer reads the random neighbours only \\
     chosen on differences & \texttt{--dn\_neighbours diff} & the correlation of the first differences \\
     $+$ attention over all & \texttt{--dn\_global 1} & and attention over all variables in every block \\
     \midrule
@@ -363,15 +384,17 @@ Labor Day (3 September) and on 22 and 23 November as on a Sunday.
     w/o cycle & \texttt{--dn\_cycle 0} & neither the cycle nor the periodic query \\
     \midrule
     w/o shrinkage & \texttt{--dn\_shrink 0} & $w(h) = 1$ on the checkpoints of \model{} \\
-    plain MSE as the loss & \texttt{--freq\_loss 0} & $\gamma = 0$ in \cref*{eq:loss}; the pair loss stays \\
+    plain MSE loss & \texttt{--freq\_loss 0} & $\gamma = 0$ in \cref*{eq:loss}; the pair loss stays \\
     \bottomrule
   \end{tabular}
 \end{table}
 
+\input{tables/seeds}
 \input{tables/ablation_full}
 
 \section{Further experiments}
 \label{app:further}
+The experiments of this section use seed 2021: its checkpoints, or runs of their own.
 
 \paragraph{Error by lead time.} \Cref{tab:leads} scores the checkpoints of \model{}, of the variant without the
 neighbours and of the control again by lead time. On the datasets with at least 21 variables, the test MSE without the
@@ -454,8 +477,8 @@ by up to 47 steps through a correlation of 0.1 with the temperature of the logge
 step 7 on without the transfer. The MSE of Weather as a whole is then 0.245 instead of 0.244.
 
 The table describes that earlier version, not \model{}, whose neighbours are also chosen by another rule
-(\cref{app:selection}). Without any lag, \model{} has a $1.0 \pm 0.6$\% lower validation MSE and a $1.7 \pm 0.9$\% lower
-test MSE than the version of \cref{tab:lags} with all its parts, and is level with it without the transfer ($-0.2 \pm
-0.3$ and $-0.3 \pm 0.5$\%). Weather is again the exception: \model{} has a test MSE of 0.252 there, against 0.245 for
-the earlier version without the transfer, whose neighbours were sought over all lags. The study covers one lag per pair,
-estimated by a linear correlation on the training split.
+(\cref{app:selection}). With the seed of these runs, 2021, \model{} has without any lag a $1.0 \pm 0.6$\% lower
+validation MSE and a $1.7 \pm 0.9$\% lower test MSE than the version of \cref{tab:lags} with all its parts, and is level
+with it without the transfer ($-0.2 \pm 0.3$ and $-0.3 \pm 0.5$\%). Weather is again the exception: \model{} has a test
+MSE of 0.252 there, against 0.245 for the earlier version without the transfer, whose neighbours were sought over all
+lags. The study covers one lag per pair, estimated by a linear correlation on the training split.

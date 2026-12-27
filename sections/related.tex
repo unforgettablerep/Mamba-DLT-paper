@@ -8,9 +8,8 @@ derive closed-form solutions of several such models. CycleNet~\cite{lin2024cycle
 forecasts the residual; TQNet~\cite{lin2025tqnet} turns learned periodic vectors into attention queries. Two recent
 methods work in closed form: FLAIR~\cite{honda2026flair} multiplies a fixed seasonal shape by a level that a ridge
 regression forecasts, and TS-RSI~\cite{miao2026tsrsi} fits a model like CycleNet, whose cycle length is chosen per
-dataset on validation data. \model{} also combines a computed cycle with a ridge regression. It does not choose between
-a day and a week, but lets every variable keep the recurring share of its weekly pattern, and its closed form is the
-starting point of learned corrections.
+dataset on validation data. \model{} also combines a computed cycle with a ridge regression. It chooses no cycle length,
+but lets every variable keep the recurring share of its weekly pattern, and learned corrections start from its forecast.
 
 \subsubsection{Cross-Variable Dependency Modeling.}
 Models that exchange information differ in what a variable reads. In iTransformer~\cite{liu2024itransformer} it attends

@@ -3,7 +3,7 @@
 \caption{Cost, continued. Top: Traffic with its first 100, 200 and 400 variables and with all 862, as in
 \cref{tab:efficiency}. Bottom: \model{} at a batch of 16, the protocol of a benchmark framework (10 epochs, seed
 2023): parameters, those that are trained, the time of a training step and of the forward pass of a test batch, the peak
-memory in training, and the test MSE of that run.}
+memory in training, and the test errors of that run.}
 \label{tab:efficiency-full}
 \centering
 \small
@@ -21,14 +21,14 @@ w/o neighbours & 3.2 & 4.6 & 6.0 & 9.2 & 0.04 & 0.06 & 0.10 & 0.20 \\
 \end{tabular}
 
 \vspace{0.8em}
-\begin{tabular}{lrrrrrrrr}
+\begin{tabular}{lrrrrrrrrr}
 \toprule
-Batch 16 & $C$ & $H$ & Parameters & Trained & Step (ms) & Test batch (ms) & Memory (GB) & Test MSE \\
+Batch 16 & $C$ & $H$ & Parameters & Trained & Step (ms) & Test batch (ms) & Memory (GB) & MSE & MAE \\
 \midrule
-ETTm1 & 7 & 96 & 0.93M & 0.92M & 11.1 & 2.8 & 0.04 & 0.307 \\
-Weather & 21 & 96 & 0.95M & 0.92M & 11.3 & 2.9 & 0.05 & 0.160 \\
-ECL & 321 & 336 & 1.13M & 1.04M & 18.7 & 2.9 & 0.46 & 0.160 \\
-PEMS08 & 170 & 12 & 1.22M & 0.88M & 12.1 & 3.1 & 0.25 & 0.068 \\
+ETTm1 & 7 & 96 & 0.93M & 0.92M & 11.1 & 2.8 & 0.04 & 0.307 & 0.351 \\
+Weather & 21 & 96 & 0.95M & 0.92M & 11.3 & 2.9 & 0.05 & 0.160 & 0.210 \\
+ECL & 321 & 336 & 1.13M & 1.04M & 18.7 & 2.9 & 0.46 & 0.160 & 0.256 \\
+PEMS08 & 170 & 12 & 1.22M & 0.88M & 12.1 & 3.1 & 0.25 & 0.068 & 0.158 \\
 \bottomrule
 \end{tabular}
 \end{table}
