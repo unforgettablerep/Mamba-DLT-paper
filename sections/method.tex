@@ -33,8 +33,9 @@ share that repeats between them:
   \rangle}{\langle e_i, e_i \rangle}, 0, 1\Bigr) .
   \label{eq:cycle}
 \end{equation}
-The share $b_i$ is near 1 where the weekly pattern recurs and near 0 where it does not. Under a Gaussian prior it
-estimates the posterior-mean weight of $e_i$, an empirical-Bayes shrinkage~\cite{efron1973stein} (\supp{B}).
+The numerator estimates the energy of the pattern, the denominator that of pattern and noise: $b_i$ is near 1 where the
+weekly pattern recurs and near 0 where it does not. Under a Gaussian prior it estimates the posterior-mean weight of
+$e_i$, an empirical-Bayes shrinkage~\cite{efron1973stein}.
 
 The cycle leaves the window before its normalisation and returns to the forecast:
 \begin{equation}
@@ -109,9 +110,9 @@ moves are noisy~\cite{valkanov2003}. At inference, \model{} therefore weights th
   \label{eq:shrink}
 \end{equation}
 If the true correction is $\delta_h \sim \mathcal{N}(0, \eta^2)$ and its estimate from $n_h$ independent moves has the
-variance $\nu / n_h$, then $w(h)$ times the estimate is the posterior mean of $\delta_h$ for $\kappa = \nu / \eta^2$
-(\supp{B}). Independence is an approximation, and one $\kappa$ for all datasets assumes the same ratio on each. We use
-$\kappa = 15$, set on validation errors (\supp{E}). In training $w(h) = 1$, or the networks would learn larger
+variance $\nu / n_h$, then $w(h)$ times the estimate is the posterior mean of $\delta_h$ for $\kappa = \nu / \eta^2$.
+Independence is an approximation, and one $\kappa$ for all datasets assumes the same ratio on each. We use $\kappa =
+15$, set on the validation errors of an earlier version. In training $w(h) = 1$, or the networks would learn larger
 corrections instead.
 
 \subsection{Training Objective}

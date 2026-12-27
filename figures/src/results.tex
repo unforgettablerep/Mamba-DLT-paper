@@ -20,11 +20,10 @@
   legend columns=-1, legend style={at={(-0.3,-0.215)}, anchor=north west, /tikz/every even column/.append style={column sep=6pt}},
   xlabel={test MSE change (\%)}, xlabel style={yshift=2pt}]
   \draw[axis, line width=0.6pt] ({axis cs:0,ETTh1} |- {rel axis cs:0,0}) -- ({axis cs:0,ETTh1} |- {rel axis cs:0,1});
-  \addplot[only marks, mark=*, mark size=1.8pt, mark options={fill=seriesthree, draw=white, line width=0.35pt}] coordinates {(0.060,ETTh1) (2.055,ETTh2) (3.234,ETTm1) (-0.581,ETTm2) (9.169,Weather) (6.655,ECL) (9.223,Traffic) (1.125,Exchange) (4.295,Solar) (16.498,PEMS03) (8.187,PEMS04) (7.788,PEMS07) (12.182,PEMS08)};
-  \addplot[only marks, mark=diamond*, mark size=2.1pt, mark options={fill=seriesone, draw=white, line width=0.35pt}] coordinates {(0.081,ETTh1) (0.176,ETTh2) (1.413,ETTm1) (-0.497,ETTm2) (-1.605,Weather) (2.750,ECL) (2.441,Traffic) (0.714,Exchange) (1.818,Solar) (6.224,PEMS03) (3.708,PEMS04) (3.772,PEMS07) (4.019,PEMS08)};
-  \addplot[only marks, mark=square*, mark size=1.5pt, mark options={fill=seriestwo, draw=white, line width=0.35pt}] coordinates {(-0.134,ETTh1) (-0.710,ETTh2) (1.368,ETTm1) (-0.299,ETTm2) (-1.108,Weather) (0.379,ECL) (-0.417,Traffic) (1.906,Exchange) (-0.406,Solar) (0.442,PEMS03) (0.049,PEMS04) (0.937,PEMS07) (2.737,PEMS08)};
-  \addplot[only marks, mark=triangle*, mark size=2.0pt, mark options={fill=seriesfour, draw=white, line width=0.35pt}] coordinates {(-1.547,Weather) (-0.634,ECL) (-0.353,Traffic) (-1.749,Solar) (-0.387,PEMS03) (0.258,PEMS04) (1.333,PEMS07) (2.998,PEMS08)};
-  \legend{w/o neighbours,itself only,core token only,random neighbours}
+  \addplot[only marks, mark=*, mark size=1.8pt, mark options={fill=seriesthree, draw=white, line width=0.35pt}] coordinates {(-0.318,ETTh1) (-0.275,ETTh2) (3.248,ETTm1) (-0.937,ETTm2) (9.705,Weather) (6.750,ECL) (9.250,Traffic) (0.561,Exchange) (4.287,Solar) (16.499,PEMS03) (8.214,PEMS04) (7.753,PEMS07) (11.298,PEMS08)};
+  \addplot[only marks, mark=diamond*, mark size=2.1pt, mark options={fill=seriesone, draw=white, line width=0.35pt}] coordinates {(0.063,ETTh1) (-0.581,ETTh2) (0.573,ETTm1) (-1.020,ETTm2) (-1.032,Weather) (2.920,ECL) (2.488,Traffic) (-0.214,Exchange) (1.366,Solar) (5.964,PEMS03) (3.713,PEMS04) (3.648,PEMS07) (3.753,PEMS08)};
+  \addplot[only marks, mark=triangle*, mark size=2.0pt, mark options={fill=seriestwo, draw=white, line width=0.35pt}] coordinates {(-1.001,Weather) (-0.217,ECL) (-0.537,Traffic) (-1.473,Solar) (-0.117,PEMS03) (0.428,PEMS04) (1.390,PEMS07) (1.624,PEMS08)};
+  \legend{w/o neighbours,itself only,random neighbours}
 \end{axis}
 \begin{axis}[plotaxes, name=pb, at={(pa.east)}, anchor=west, xshift=1.3cm, width=4.55cm, height=3.4cm, xmin=0.6, xmax=8.4,
   ymin=0, ymax=20, xtick={1,...,8}, ymajorgrids,

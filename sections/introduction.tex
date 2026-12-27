@@ -34,10 +34,9 @@ neighbours can be exchanged or withheld while the network stays the same, so tha
 contribute. Our contributions are:
 \begin{itemize}
   \item a closed-form forecaster whose cycle keeps only the recurring part of every variable's weekly pattern, so that
-  one rule replaces a cycle length per dataset;
-  \item corrections that select, attend to and are trained on one set of neighbours, scaled down by lead time with a
-  single constant;
-  \item an evaluation with one configuration on thirteen datasets. \model{} has the lowest average test MSE on six. A
-  control that keeps the mixer but withholds the other series puts their worth at about 3\% of MSE where there are many,
-  a third of what removing the mixer suggests; random neighbours do as well as selected ones.
+  one rule replaces a cycle length per dataset; \item corrections that select, attend to and are trained on one set of
+  neighbours, scaled down by lead time with a single constant; \item an evaluation with one configuration and three
+  seeds on thirteen datasets. \model{} has the lowest average test MSE of seven models on six. A control that keeps the
+  mixer but withholds the other series puts their worth at about 3\% of MSE where there are many, a third of what
+  removing the mixer suggests; random neighbours do about as well.
 \end{itemize}

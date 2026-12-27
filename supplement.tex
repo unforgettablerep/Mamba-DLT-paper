@@ -1,7 +1,7 @@
 %% The supplement of the CloCo paper (main.tex): derivations, configuration, sources of the baselines, results at every
-%% horizon, further experiments. Not part of the page count of the paper.
-%% Build main.tex first, for the numbers of its equations and tables: latexmk -pdf main.tex && latexmk -pdf supplement.tex
-%% The paper names the sections of this file by their letters (\supp in main.tex): keep the two in step.
+%% horizon, further experiments. It goes with the code. The paper does not refer to it and can be read without it, but
+%% its numbers of equations and tables stand here, so build main.tex first:
+%% latexmk -pdf main.tex && latexmk -pdf supplement.tex
 
 \documentclass[10pt,a4paper]{article}
 
@@ -55,8 +55,12 @@
 \maketitle
 
 \noindent
+This document goes with the code of the paper, which can be read without it. It gives the derivations, the configuration
+in full, the sources of the baselines, the results at every horizon and the experiments that the paper only summarises.
 Sections with a letter, and equations, tables and figures with an S, are those of this supplement; the ones with a plain
-number are those of the paper.
+number are those of the paper. Unless a caption says otherwise, results are means over the seeds 2021, 2022 and 2023 for
+\model{} and the variants \emph{w/o neighbours}, \emph{itself only} and \emph{random neighbours}, and those of seed 2021
+for all other variants. A variant is always compared with the runs of \model{} that have its seeds.
 
 \input{sections/supplement}
 \FloatBarrier
