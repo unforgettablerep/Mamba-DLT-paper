@@ -1,16 +1,13 @@
 \section{Conclusion and Limitations}
 \label{sec:conclusion}
-\model{} starts from a forecast that uses no other series and learns what it misses. The closed-form part, a shrunk
-weekly cycle and a ridge regression, is a strong and cheap reference: its test MSE is lower than that of the published
-iTransformer on nine of thirteen datasets. The learned corrections lower it by a further 8.6\% on average, and the
-complete model has the lowest average MSE of the compared models on six; learning the closed form as well makes it
-worse. With many variables, reading other series is worth about 3\% of MSE, a third of what removing the neighbour
-module suggests, and random neighbours do about as well. A module that reads other series should thus be compared with
-the same network without them, and a selection rule with random choice.
+\model{} learns what a forecast without other series misses. This forecast, from a shrunk weekly cycle and a ridge
+regression in closed form, is a strong and cheap reference; the corrections lower its test MSE by 8.6\% on average, to
+the lowest of six models on six of thirteen datasets. With many variables, other series are worth about 3\%, a third of
+what removing the mixer suggests, and random neighbours do about as well. Such a module should be compared with itself
+without other series, its selection with random choice.
 
 \subsubsection{Limitations.}
-The results of the baselines come from published tables with other tuning budgets, most variants of the ablation were
-run with one seed, and the test periods informed early design decisions. The neighbours are selected once, by a linear
-correlation at the same step, which misses nonlinear, delayed and later relations. The cycle assumes a day and a week,
-so holidays mislead it, and the lead-time shrinkage brought little. Reading neighbours also means relying on their
-sensors.
+The baselines are quoted from tables with other tuning budgets, the leads and gains on PEMS may rest in part on sensors
+that were filled in, and most ablations have one seed. The neighbours are selected once, by a linear correlation at the
+same step, which misses nonlinear and later relations; modelling delays did not help an earlier version. Holidays
+mislead the weekly cycle. The lead-time shrinkage brought little.

@@ -1,4 +1,4 @@
-% The references of the paper (main.tex) and of its supplement (supplement.tex); every entry is cited in one of them.
+% The references of the paper (main.tex); every entry is cited.
 % Checked against the proceedings pages, the journals or the arXiv listings, December 2026. The venues have short names,
 % so that the references stay within the length of the paper.
 @string{neurips = {NeurIPS}}
@@ -65,6 +65,12 @@
   booktitle = icml,
   year      = {2025}
 }
+@inproceedings{wang2024timemixer,
+  author    = {Wang, Shiyu and Wu, Haixu and Shi, Xiaoming and Hu, Tengge and Luo, Huakun and Ma, Lintao and Zhang, James Y. and Zhou, Jun},
+  title     = {{TimeMixer}: Decomposable Multiscale Mixing for Time Series Forecasting},
+  booktitle = iclr,
+  year      = {2024}
+}
 @inproceedings{wang2025timemixerpp,
   author    = {Wang, Shiyu and Li, Jiawei and Shi, Xiaoming and Ye, Zhou and Mo, Baichuan and Lin, Wenze and Ju, Shengtong and Chu, Zhixuan and Jin, Ming},
   title     = {{TimeMixer++}: A General Time Series Pattern Machine for Universal Predictive Analysis},
@@ -103,41 +109,8 @@
   booktitle = icml,
   year      = {2025}
 }
-@inproceedings{chen2024ccm,
-  author    = {Chen, Jialin and Lenssen, Jan Eric and Feng, Aosong and Hu, Weihua and Fey, Matthias and Tassiulas, Leandros and Leskovec, Jure and Ying, Rex},
-  title     = {From Similarity to Superiority: Channel Clustering for Time Series Forecasting},
-  booktitle = neurips,
-  year      = {2024}
-}
-@inproceedings{qiu2025duet,
-  author    = {Qiu, Xiangfei and Wu, Xingjian and Lin, Yan and Guo, Chenjuan and Hu, Jilin and Yang, Bin},
-  title     = {{DUET}: Dual Clustering Enhanced Multivariate Time Series Forecasting},
-  booktitle = kdd,
-  year      = {2025}
-}
-@inproceedings{lee2026masks,
-  author    = {Lee, Seunghan and Park, Taeyoung and Lee, Kibok},
-  title     = {Dataset-Driven Channel Masks in {Transformers} for Multivariate Time Series},
-  booktitle = {ICASSP},
-  year      = {2026}
-}
-@inproceedings{zhao2024lift,
-  author    = {Zhao, Lifan and Shen, Yanyan},
-  title     = {Rethinking Channel Dependence for Multivariate Time Series Forecasting: Learning from Leading Indicators},
-  booktitle = iclr,
-  year      = {2024}
-}
 
 % ---------------------------------------------------------------- cycles, linear and closed-form forecasts
-@article{taylor2003double,
-  author  = {Taylor, James W.},
-  title   = {Short-Term Electricity Demand Forecasting Using Double Seasonal Exponential Smoothing},
-  journal = {Journal of the Operational Research Society},
-  volume  = {54},
-  number  = {8},
-  pages   = {799--805},
-  year    = {2003}
-}
 @inproceedings{kim2022revin,
   author    = {Kim, Taesung and Kim, Jinhee and Tae, Yunwon and Park, Cheonbok and Choi, Jang-Ho and Choo, Jaegul},
   title     = {Reversible Instance Normalization for Accurate Time-Series Forecasting against Distribution Shift},
@@ -172,15 +145,6 @@
   pages   = {159--175},
   year    = {2003}
 }
-@article{smyl2020hybrid,
-  author  = {Smyl, Slawek},
-  title   = {A Hybrid Method of Exponential Smoothing and Recurrent Neural Networks for Time Series Forecasting},
-  journal = ijf,
-  volume  = {36},
-  number  = {1},
-  pages   = {75--85},
-  year    = {2020}
-}
 @inproceedings{liu2025pir,
   author    = {Liu, Zhiding and Cheng, Mingyue and Zhao, Guanhao and Yang, Jiqian and Liu, Qi and Chen, Enhong},
   title     = {Improving Time Series Forecasting via Instance-aware Post-hoc Revision},
@@ -192,15 +156,6 @@
   title     = {Robust Residual Correction via Selective Deployment for Time Series Forecasting},
   booktitle = neurips,
   year      = {2026}
-}
-@article{han2024capacity,
-  author  = {Han, Lu and Ye, Han-Jia and Zhan, De-Chuan},
-  title   = {The Capacity and Robustness Trade-off: Revisiting the Channel Independent Strategy for Multivariate Time Series Forecasting},
-  journal = {IEEE Transactions on Knowledge and Data Engineering},
-  volume  = {36},
-  number  = {11},
-  pages   = {7129--7142},
-  year    = {2024}
 }
 @article{efron1973stein,
   author  = {Efron, Bradley and Morris, Carl},
@@ -229,42 +184,6 @@
   pages   = {201--232},
   year    = {2003}
 }
-@article{boudoukh2008myth,
-  author  = {Boudoukh, Jacob and Richardson, Matthew and Whitelaw, Robert F.},
-  title   = {The Myth of Long-Horizon Predictability},
-  journal = {The Review of Financial Studies},
-  volume  = {21},
-  number  = {4},
-  pages   = {1577--1605},
-  year    = {2008}
-}
-@article{hoerl1970ridge,
-  author  = {Hoerl, Arthur E. and Kennard, Robert W.},
-  title   = {Ridge Regression: Biased Estimation for Nonorthogonal Problems},
-  journal = {Technometrics},
-  volume  = {12},
-  number  = {1},
-  pages   = {55--67},
-  year    = {1970}
-}
-@article{spearman1910,
-  author  = {Spearman, Charles},
-  title   = {Correlation Calculated from Faulty Data},
-  journal = {British Journal of Psychology},
-  volume  = {3},
-  number  = {3},
-  pages   = {271--295},
-  year    = {1910}
-}
-@article{brown1910,
-  author  = {Brown, William},
-  title   = {Some Experimental Results in the Correlation of Mental Abilities},
-  journal = {British Journal of Psychology},
-  volume  = {3},
-  number  = {3},
-  pages   = {296--322},
-  year    = {1910}
-}
 
 % ---------------------------------------------------------------- objectives
 @inproceedings{wang2025fredf,
@@ -278,54 +197,4 @@
   title     = {Multivariate Time Series Forecasting Needs Cross Variable Loss},
   booktitle = neurips,
   year      = {2026}
-}
-
-% ---------------------------------------------------------------- datasets and evaluation
-@inproceedings{zhou2021informer,
-  author    = {Zhou, Haoyi and Zhang, Shanghang and Peng, Jieqi and Zhang, Shuai and Li, Jianxin and Xiong, Hui and Zhang, Wancai},
-  title     = {Informer: Beyond Efficient {Transformer} for Long Sequence Time-Series Forecasting},
-  booktitle = aaai,
-  year      = {2021}
-}
-@inproceedings{wu2021autoformer,
-  author    = {Wu, Haixu and Xu, Jiehui and Wang, Jianmin and Long, Mingsheng},
-  title     = {Autoformer: Decomposition {Transformers} with Auto-Correlation for Long-Term Series Forecasting},
-  booktitle = neurips,
-  year      = {2021}
-}
-@inproceedings{lai2018lstnet,
-  author    = {Lai, Guokun and Chang, Wei-Cheng and Yang, Yiming and Liu, Hanxiao},
-  title     = {Modeling Long- and Short-Term Temporal Patterns with Deep Neural Networks},
-  booktitle = {SIGIR},
-  year      = {2018}
-}
-@inproceedings{guo2019astgcn,
-  author    = {Guo, Shengnan and Lin, Youfang and Feng, Ning and Song, Chao and Wan, Huaiyu},
-  title     = {Attention Based Spatial-Temporal Graph Convolutional Networks for Traffic Flow Forecasting},
-  booktitle = aaai,
-  year      = {2019}
-}
-@article{liu2023gramode,
-  author  = {Liu, Zibo and Shojaee, Parshin and Reddy, Chandan K.},
-  title   = {Graph-based Multi-{ODE} Neural Networks for Spatio-Temporal Traffic Forecasting},
-  journal = {Transactions on Machine Learning Research},
-  year    = {2023}
-}
-@article{qiu2024tfb,
-  author  = {Qiu, Xiangfei and Hu, Jilin and Zhou, Lekui and Wu, Xingjian and Du, Junyang and Zhang, Buang and Guo, Chenjuan and Zhou, Aoying and Jensen, Christian S. and Sheng, Zhenli and Yang, Bin},
-  title   = {{TFB}: Towards Comprehensive and Fair Benchmarking of Time Series Forecasting Methods},
-  journal = {Proceedings of the VLDB Endowment},
-  volume  = {17},
-  number  = {9},
-  pages   = {2363--2377},
-  year    = {2024}
-}
-
-% ---------------------------------------------------------------- companion manuscript (anonymised for review), cited in
-% the supplement only
-@unpublished{anonymous2026dlt,
-  author = {Anonymous},
-  title  = {{DLT}: Distributed-Lag Transfer Kernels for Multivariate Time Series Forecasting},
-  note   = {Manuscript under review},
-  year   = {2026}
 }
