@@ -1,14 +1,14 @@
 #!/bin/bash
 # Builds the figures of the paper, each as a PDF file of its own: figures/src/<name>.tex -> figures/<name>.pdf.
 #     bash figures/src/build.sh                 every figure whose source is there
-#     bash figures/src/build.sh weights         only this one
-# teaser.tex (Figure 1), architecture.tex (Figure 2) and weights.tex (Figure S1, supplement) are written by hand,
-# results.tex (Figure 3) by tables/src/make_tables.py. Needs pdflatex with TikZ, pgfplots and standalone.
+#     bash figures/src/build.sh teaser          only this one
+# teaser.tex (Figure 1) and architecture.tex (Figure 2) are written by hand, forecasts.tex (Figure 3), lookback.tex
+# (Figure 4) and stability.tex (Figure 5) by tables/src/make_tables.py. Needs pdflatex with TikZ, pgfplots and standalone.
 set -euo pipefail
 cd "$(dirname "$0")"
 names=("$@")
 if [ $# -eq 0 ]; then
-  for name in teaser architecture results weights; do
+  for name in teaser architecture forecasts lookback stability; do
     [ -f "$name.tex" ] && names+=("$name")
   done
 fi
