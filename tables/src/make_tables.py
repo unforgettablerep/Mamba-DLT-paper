@@ -40,8 +40,8 @@ What does not depend on a trained model is there already, computed on the traini
 Three more files hold runs of our own, all on GPUs:
 - baselines_lookback.tsv: four baselines (RIVALS) at five look-backs, horizon 96, in the configurations of a benchmark
   framework, which differ between datasets (15 epochs, seed 2023; its loader drops the last incomplete test batch);
-- baselines_cost.tsv: the same four at a batch of 16 for 10 epochs (seed 2023), their cost on one RTX 4090 D and their
-  test errors; efficiency.tsv has the model under the same protocol, on an RTX 4090;
+- baselines_cost.tsv: the same four at a batch of 16 for 10 epochs (seed 2023), their cost on an RTX 4090 and their test
+  errors; efficiency.tsv has the model under the same protocol, on an RTX 4090 too;
 - curves.tsv: the forecasts of Figure 3, of the runs v6 and self_only of seed 2021 and of GTR as in measured.tsv
   (scripts/forecast_curves.py of the code).
 
@@ -481,7 +481,7 @@ def cost_table():
     ours, theirs = ({r["gpu"].replace("NVIDIA GeForce ", "").replace(" ", "~") for r in rows} for rows in (
         [COST[("default", d, c, 16)] for d, c, _ in PROTOCOL], RIVAL_COST.values()))
     check(len(ours) == len(theirs) == 1 and all(ours | theirs), "Table 4: not one GPU for the model and one for the baselines")
-    cards = "one GPU (an {})".format(*ours) if ours == theirs else "GPUs (\\model{{}}: {}, baselines: {})".format(*ours, *theirs)
+    cards = "an {}".format(*ours) if ours == theirs else "GPUs (\\model{{}}: {}, baselines: {})".format(*ours, *theirs)
     runs = [("\\model{}", [COST[("default", d, c, 16)] for d, c, _ in PROTOCOL])] \
         + [(name + "~\\cite{" + cite + "}", [RIVAL_COST[(name, d)] for d, _, _ in PROTOCOL]) for name, cite in RIVALS]
     for (d, c, h), r in zip(PROTOCOL, runs[0][1]):

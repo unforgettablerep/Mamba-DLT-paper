@@ -1,15 +1,17 @@
-# CloCo: conference draft v0.16 (one article of 12 pages in Springer's LNCS format, for ICIC 2027)
+# CloCo: conference draft v0.16.1 (one article of 12 pages in Springer's LNCS format, for ICIC 2027)
 
 Draft of **CloCo: Neighbour Corrections to a Closed-Form Forecaster for Multivariate Time Series**. CloCo, a
 **clo**sed-form forecaster with learned **co**rrections, is the stand-alone forecaster of the code repository
 `unforgettablerep/Mamba-DLT` (branch `main`); this draft describes its default configuration, the one used on all
 thirteen datasets. It is the only manuscript of this repository. `main.pdf` is the whole article: there is no supplement.
 
-v0.16 (28 December 2026) fills in the last GPU results and follows one point of the authors: every result of the efficiency
-part has to come from a GPU.
+v0.16.1 (28 December 2026) names one card for all of Table 4: the authors ran the four baselines on an RTX 4090 too. The
+documents of their benchmark framework name another one, an RTX 4090 D ([Before submission](#before-submission), 2).
+v0.16 (the same day, commit 883381a) filled in the last GPU results and followed one point of the authors: every result
+of the efficiency part has to come from a GPU.
 
-1. **Efficiency** is a subsection of its own (4.5, Table 4). All its numbers were measured on GPUs, those of CloCo on an
-   RTX 4090, those of the four baselines on an RTX 4090 D; the caption names both. The latency at inference is new.
+1. **Efficiency** is a subsection of its own (4.5, Table 4). All its numbers were measured on an RTX 4090. The latency at
+   inference is new.
 2. **No result of a model trained on a CPU is left in the paper.** Figure 3 shows runs of the tables now, on PEMS04, and
    GTR instead of iTransformer ([The curves of Figure 3](#the-curves-of-figure-3)). What was computed without a GPU is
    the closed-form forecaster alone, which is not trained ([Numbers](#numbers)).
@@ -114,10 +116,9 @@ TimeMixer, which the authors made in their benchmark framework, the project in `
 - **Cost** (`output/efficiency/results_by_dataset/`, 12 records): batches of 16, 10 epochs, seed 2023, as CloCo in
   `v6/efficiency.tsv`, in single precision. On both sides a training step is the mean wall-clock time with the batch from
   the loader, the latency at inference the CUDA-synchronised forward pass of a test batch, and the memory the peak that
-  CUDA allocated. The baselines ran on an RTX 4090 **D**, CloCo on an RTX 4090, which has 128 streaming
-  multiprocessors to the 4090 D's 114: the times flatter CloCo somewhat, the errors and the parameters do not depend on
-  it. The caption of the table names both cards. The README of the code repository has the command that measures the four
-  baselines on the RTX 4090 as well (*What can still run*); `make_tables.py` words the caption by the column `gpu`.
+  CUDA allocated. All of it is from an RTX 4090. For CloCo the records say so, for the baselines the authors do: the
+  records of the framework name no card ([Before submission](#before-submission), 2). `make_tables.py` words the caption
+  by the column `gpu`.
 - **GTR on PEMS** (`v6/measured.tsv`, 16 runs): its official code (`macovaseas/GTR`) with the options of its own scripts
   and seed 2024, on the RTX 4090, for Section 4.2 and Figure 3. The MSE is 2.1%, 0.1%, 3.0% and 2.8% above that of its
   paper on PEMS03, PEMS04, PEMS07 and PEMS08. Table 1 keeps the published errors.
@@ -266,10 +267,13 @@ schedule), dataset statistics (the README of the code repository) and arithmetic
    authors' account. A search for the title or the name of the model can lead a reviewer to them: make them private for
    the time of the review. The paper links to none of them. An anonymous copy of the code can be linked in one line before
    the references, if the authors have one.
-2. **Table 4 on one card** (optional): the four baselines on the RTX 4090 of CloCo, with the authors' benchmark framework.
-   The command is in the README of the code repository, *What can still run*. The caption changes by itself.
+2. **The card of the baselines in Table 4.** The authors ran them on an RTX 4090, and the paper says so. The README, the
+   specification, the report and the scripts of their benchmark framework say RTX 4090 D, and its records name no card.
+   `nvidia-smi --query-gpu=name --format=csv` on the machine of these runs settles it. Then either the documents of the
+   framework need the correction, or the column `gpu` of `tables/src/baselines_cost.tsv` and the two sentences that name
+   the card, in *Implementation* and in Section 4.5.
 3. **OLinear on PEMS08** (optional), the one baseline that is close there: its errors on the measured sensors would settle
-   the last limitation on PEMS. The same section has the command.
+   the last limitation on PEMS. The README of the code repository has the command (*What can still run*).
 4. **The call for papers of ICIC 2027**: whether the references count toward the 12 pages, blind review, and the file
    format of the submission, once its page works.
 5. **The name.** A web search on 24 December 2026 found no forecasting model called CloCo; search again before the
