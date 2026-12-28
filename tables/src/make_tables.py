@@ -16,7 +16,11 @@ blank (\\tbd in the tables, a grey bar), so the script runs at any time and fill
   that lack it (scripts/shrink_check.py of the code, no training);
 - attention.tsv, leads.tsv, robustness.tsv: the attention of the mixer, the errors by lead time and those on perturbed
   test windows, of the checkpoints of seed 2021; sensitivity.tsv: one option at a time at horizon 96, seed 2021;
-  efficiency.tsv: the cost.
+  efficiency.tsv: the cost;
+- measured.tsv: the test errors on the PEMS sensors that were measured and on those that were filled in, of the model, of
+  the control self_only (three seeds each) and of GTR, trained with its official code (scripts/measured_sensors.py);
+- closed_form.tsv: optional, the closed form alone scored on the GPU (scripts/shrink_check.py --kappa inf). It has to agree
+  with the file of the same name below.
 
 An error of a model with several seeds is the mean over them. A change between two models compares every run with the one
 of the same seed and is averaged over the seeds that both have: the variants of seed 2021 alone are compared with the
@@ -33,12 +37,13 @@ What does not depend on a trained model is there already, computed on the traini
   test MSE of the closed-form model of TS-RSI whose cycle is chosen on validation data (CYC*_val, Table 1 of arXiv
   2611.36174).
 
-Three files hold runs of our own that are not on that folder's list:
+Three more files hold runs of our own, all on GPUs:
 - baselines_lookback.tsv: four baselines (RIVALS) at five look-backs, horizon 96, in the configurations of a benchmark
   framework, which differ between datasets (15 epochs, seed 2023; its loader drops the last incomplete test batch);
 - baselines_cost.tsv: the same four at a batch of 16 for 10 epochs (seed 2023), their cost on one RTX 4090 D and their
   test errors; efficiency.tsv has the model under the same protocol, on an RTX 4090;
-- curves.tsv: the forecasts of Figure 3, from three models trained on a CPU for it (scripts/forecast_curves.py of the code).
+- curves.tsv: the forecasts of Figure 3, of the runs v6 and self_only of seed 2021 and of GTR as in measured.tsv
+  (scripts/forecast_curves.py of the code).
 
 The earlier version of the model, with explicit lags (label v4), appears in one sentence of the paper only:
 earlier/results_gpu_v4.tsv and earlier/results_gpu_v5.tsv (its ablation, labels abl_<letter>) and earlier/leads.tsv (the
@@ -134,6 +139,10 @@ RUNS = final_runs()
 CLOSED = {(r["dataset"], int(r["pred_len"])): r for r in tsv("closed_form.tsv")}
 _closed = {s: {"val_mse": r["shrunk"], "mse": r["test_mse"], "mae": r["test_mae"]} for s, r in CLOSED.items()}
 RUNS[CLOSED_FORM] = {seed: _closed for seed in SEEDS}                             # it draws no random number
+for _r in tsv("v6", "closed_form.tsv"):                                          # the same on the GPU, once it is there
+    _c = CLOSED[(_r["dataset"], int(_r["pred_len"]))]
+    check(_r["kappa"] != "inf" or all(same(_r[a], _c[b]) for a, b in (("val_mse", "shrunk"), ("test_mse", "test_mse"), ("test_mae", "test_mae"))),
+          "v6/closed_form.tsv: {} {} differs from closed_form.tsv".format(_r["dataset"], _r["pred_len"]))
 for _seed, _runs in RUNS.get(OURS, {}).items():
     for _s, _r in _runs.items():
         check(same(_r["closed_form_val_mse"], CLOSED[_s]["shrunk"]), "closed_form.tsv is not the closed-form forecaster of the run {} {}".format(*_s))
@@ -150,6 +159,11 @@ for (_d, _h, _k), _r in KAPPA_MAE.items():
 RUNS[NO_SHRINK] = {FIRST: {(d, h): {"val_mse": r["val_mse"], "mse": r["test_mse"], "mae": KAPPA_MAE.get((d, h, k), {}).get("test_mae")}
                            for (d, h, k), r in KAPPA.items() if k == 0}}
 NB = {r["dataset"]: r for r in tsv("neighbours.tsv")}
+MEASURED = {(r["model"], r["dataset"], int(r["pred_len"]), r["seed"]): r for r in tsv("v6", "measured.tsv")}
+for (_m, _d, _h, _s), _r in MEASURED.items():                  # over all sensors, the errors of the runs are those of the tables
+    _run = RUNS.get(_m, {}).get(_s, {}).get((_d, _h))
+    check(_m not in RUNS or _run and same(_r["mse"], _run["mse"]) and same(_r["mae"], _run["mae"]),
+          "measured.tsv: {} {} {} seed {} is not the run of the tables".format(_m, _d, _h, _s))
 
 
 # ---------------------------------------------------------------- means and changes; None where a run is missing
@@ -464,6 +478,10 @@ for (_m, _d), _r in RIVAL_COST.items():
 
 def cost_table():
     """Table 4: parameters, time of a training step, peak memory and test errors of the model and of RIVALS under one protocol"""
+    ours, theirs = ({r["gpu"].replace("NVIDIA GeForce ", "").replace(" ", "~") for r in rows} for rows in (
+        [COST[("default", d, c, 16)] for d, c, _ in PROTOCOL], RIVAL_COST.values()))
+    check(len(ours) == len(theirs) == 1 and all(ours | theirs), "Table 4: not one GPU for the model and one for the baselines")
+    cards = "one GPU (an {})".format(*ours) if ours == theirs else "GPUs (\\model{{}}: {}, baselines: {})".format(*ours, *theirs)
     runs = [("\\model{}", [COST[("default", d, c, 16)] for d, c, _ in PROTOCOL])] \
         + [(name + "~\\cite{" + cite + "}", [RIVAL_COST[(name, d)] for d, _, _ in PROTOCOL]) for name, cite in RIVALS]
     for (d, c, h), r in zip(PROTOCOL, runs[0][1]):
@@ -471,16 +489,17 @@ def cost_table():
     n = len(PROTOCOL)
     lines = [comment("Table 4: the cost and the errors of the model and of four baselines under one protocol", "v6/efficiency.tsv and baselines_cost.tsv"),
              "\\begin{table}[t]",
-             "\\caption{Parameters (M), training step (ms), peak memory (MB) and test errors under one protocol: batches of 16, 10 epochs,",
-             "one seed. \\model{} ran on an RTX 4090, the baselines on an RTX 4090~D.}",
+             "\\caption{Parameters (M), training step (ms), peak memory (MB) and test errors, all measured on " + cards + ",",
+             "with batches of 16, 10 epochs and one seed.}",
              "\\label{tab:cost}",
              "\\centering",
              "\\fontsize{7.5}{9.2}\\selectfont",
              "\\setlength{\\tabcolsep}{0pt}",
-             "\\begin{tabular*}{\\textwidth}{@{\\extracolsep{\\fill}}l" + "rrrrr" * n + "@{}}",
+             "\\begin{tabular*}{\\textwidth}{@{\\extracolsep{\\fill}}l@{\\hspace{4pt}}" + "@{\\hspace{7pt}}".join(n * ["rrrrr"]) + "@{}}",
              "\\toprule",
-             " & " + " & ".join("\\multicolumn{{5}}{{c}}{{{}, $C = {}$, $H = {}$}}".format(*x) for x in PROTOCOL) + " \\\\",
-             " ".join("\\cmidrule({}){{{}-{}}}".format("lr" if i < n - 1 else "l", 2 + 5 * i, 6 + 5 * i) for i in range(n)),
+             " & " + " & ".join("\\multicolumn{{5}}{{c{}}}{{{}, $C{{=}}{}$, $H{{=}}{}$}}".format("@{\\hspace{7pt}}" if i < n - 1 else "@{}", *x)
+                               for i, x in enumerate(PROTOCOL)) + " \\\\",
+             " ".join("\\cmidrule{}{{{}-{}}}".format("(r{7pt})" if i < n - 1 else "", 2 + 5 * i, 6 + 5 * i) for i in range(n)),
              "Model & " + " & ".join(n * ["Par. & Step & Mem. & MSE & MAE"]) + " \\\\",
              "\\midrule"]
     errors = [[mark([f3(float(r[i][key])) for _, r in runs]) for key in ("mse", "mae")] for i in range(n)]
@@ -615,8 +634,9 @@ def lags_by_lead(label):
 
 # ---------------------------------------------------------------- the data figures
 # the colour says what a model reads, in every figure: blue for the model of the paper, which reads some other series, orange
-# for models that read the variable's own window only, green for models that read all variables
-COLOURS = {"some": "257DE0", "own": "F47230", "all": "00936F", "ink": "444444", "grid": "E7E7E7", "axis": "C2C2C2"}
+# for models that read the variable's own window only, green for models that read all variables. GTR, whose published code reads
+# no other variable either, stands beside the control in Figure 3 and has a colour of its own there
+COLOURS = {"some": "257DE0", "own": "F47230", "all": "00936F", "gtr": "B0307A", "ink": "444444", "grid": "E7E7E7", "axis": "C2C2C2"}
 # a model has one look in every figure: (its name, colour, mark, size of the mark, hollow and dashed)
 LOOKS = {OURS: ("CloCo", "some", "*", 1.6, False), "self_only": ("itself only", "own", "diamond*", 2.1, False),
          "iTransformer": ("iTransformer", "all", "square*", 1.4, False), "S-Mamba": ("S-Mamba", "all", "square*", 1.4, True),
@@ -652,10 +672,9 @@ def curve(look, values, more="", at=None, digits=3):
 CURVES = tsv("curves.tsv")
 PANELS = (("0.99", "99th percentile of the gain"), ("average", "average errors"), ("0.01", "1st percentile of the gain"))
 HOURS_BEFORE = 2                                                                  # of the look-back shown
-# the baseline of the figure is the last column of the file: iTransformer so far
-BASELINE = list(CURVES[0])[-1] if CURVES else "iTransformer"
+BASELINE = list(CURVES[0])[-1] if CURVES else "GTR"                               # the last column of the file
 # from back to front: (column of curves.tsv, name in the legend, colour, width, dashes): where two forecasts coincide, both lines show
-LINES = (("true", "truth", "ink", 0.6, ""), (BASELINE, BASELINE, "all", 0.8, ""), ("v6", "CloCo", "some", 1.2, ""),
+LINES = (("true", "truth", "ink", 0.6, ""), (BASELINE, BASELINE, BASELINE.lower() if BASELINE.lower() in COLOURS else "all", 0.8, ""), ("v6", "CloCo", "some", 1.2, ""),
          ("self_only", "itself only", "own", 0.8, "dash pattern=on 2.4pt off 1.4pt, "))
 
 
@@ -672,7 +691,7 @@ def forecasts_figure():
         shown = [float(r[k]) for r in rows for k in ["true"] + names if r[k] != ""]
         step = next(s for s in (10, 20, 25, 50, 100, 200) if (max(shown) - min(shown)) / s <= 5)
         lines += ["\\begin{axis}[plotaxes, " + ("name=q0" if i == 0 else "name=q{}, at={{(q{}.south east)}}, anchor=south west, xshift=0.72cm".format(i, i - 1)) + ",",
-                  "  width=3.2cm, height=2.3cm, xmin={}, xmax={}, xtick={{{}}}, ymin={}, ymax={}, ytick distance={}, ymajorgrids,".format(
+                  "  width=3.2cm, height=2.15cm, xmin={}, xmax={}, xtick={{{}}}, ymin={}, ymax={}, ytick distance={}, ymajorgrids,".format(
                       -HOURS_BEFORE, ahead, ticks, step * math.floor(min(shown) / step), step * math.ceil(max(shown) / step), step),
                   "  title={" + title + "}, xlabel={hours from the forecast}" + (", ylabel={vehicles in 5 min}" if i == 0 else "") + ("," if i == 1 else "]")]
         if i == 1:
@@ -696,7 +715,7 @@ def lookback_figure():
         values = [v for _, vs in series for v in vs]
         step = 0.05 if max(values) - min(values) > 0.13 else 0.02
         lines += ["\\begin{axis}[plotaxes, " + ("name=l0" if i == 0 else "name=l{}, at={{(l{}.south east)}}, anchor=south west, xshift=0.8cm".format(i, i - 1)) + ",",
-                  "  width=3.12cm, height=2.05cm, xmin=0.7, xmax=5.3, xtick={1,...,5}, xticklabels={" + ",".join(lengths) + "}, ymajorgrids,",
+                  "  width=3.12cm, height=1.95cm, xmin=0.7, xmax=5.3, xtick={1,...,5}, xticklabels={" + ",".join(lengths) + "}, ymajorgrids,",
                   "  ymin={:.2f}, ymax={:.2f}, ytick distance={}, yticklabel style={{/pgf/number format/precision=2, /pgf/number format/fixed zerofill}},".format(
                       step * math.floor(min(values) / step + 1e-9), step * math.ceil(max(values) / step - 1e-9), step),
                   "  title={" + d + "}, xlabel={look-back $T$}" + (", ylabel={test MSE}" if i == 0 else "") + ("," if i == 1 else "]")]
@@ -836,6 +855,29 @@ def report_checks():
             "{} {:.1f}".format(name, statistics.fmean((float(r[name]) - float(r["true"])) ** 2 for r in ahead)) for name in ("v6", "self_only", BASELINE))))
 
 
+def report_measured():
+    """the numbers of the sentences on the PEMS sensors that were filled in: the shares, GTR trained here against its paper, and
+    the errors on the measured sensors"""
+    pems, gtr = [d for d in DATASETS if d.startswith("PEMS")], "GTR"
+
+    def error(model, d, key, horizons=None):
+        return statistics.fmean(float(r[key]) for (m, x, h, _), r in MEASURED.items() if (m, x) == (model, d) and h in (horizons or HOR[d]))
+
+    print("filled in over the test split: " + ", ".join("{} {filled} of {sensors} ({:.1%})".format(d, int(r["filled"]) / int(r["sensors"]), **r)
+                                                       for d in pems for r in [MEASURED[(OURS, d, HOR[d][0], FIRST)]]))
+    for key, i in (("mse", 0), ("mae", 1)):
+        print("GTR trained here against its paper, {}: ".format(key) + ", ".join("{} {:.4f} {:+.1f}%".format(
+            d, error(gtr, d, key), ratio(error(gtr, d, key), REPORTED[gtr][3][d][i])) for d in pems))
+        for model, name in ((OURS, "the model"), (ALONE, "the control")):
+            print("{} against GTR trained here, {}: ".format(name, key) + "; ".join("{} all {:+.2f}%, measured {:+.2f}% ({})".format(
+                d, ratio(error(model, d, key), error(gtr, d, key)), ratio(error(model, d, key + "_measured"), error(gtr, d, key + "_measured")),
+                ", ".join("{} {:+.1f}".format(h, ratio(error(model, d, key + "_measured", [h]), error(gtr, d, key + "_measured", [h]))) for h in HOR[d])) for d in pems))
+        for part in (key, key + "_measured"):
+            per = [statistics.fmean(ratio(float(MEASURED[(ALONE, d, h, s)][part]), float(MEASURED[(OURS, d, h, s)][part])) for h in HOR[d] for s in SEEDS) for d in pems]
+            print("the control against the model, {}: PEMS {:+.2f}% (se {:.2f}); {}".format(
+                part, statistics.fmean(per), statistics.stdev(per) / 2, ", ".join("{} {:+.2f}".format(*x) for x in zip(pems, per))))
+
+
 def report():
     print("---- known before training")
     report_standing(CLOSED_FORM, "the closed form alone")
@@ -910,6 +952,8 @@ def report():
         ", ".join("{:.2f}".format(sum(value(OURS, *s, "train_secs", seed) for s in SETTINGS) / 3600) for seed in seeds_of(OURS)),
         statistics.fmean(value(OURS, *s, "epochs", seed) for s in SETTINGS for seed in seeds_of(OURS)),
         *(f(value(OURS, *s, "n_params") for s in SETTINGS) / 1e6 for f in (min, max))))
+    if MEASURED:
+        report_measured()
     report_checks()
 
 
