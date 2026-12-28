@@ -26,7 +26,7 @@ for \cref{fig:lookback,tab:cost}, four others, in configurations set per dataset
 have a width of 256 and a dropout of 0.1, the mixer has four heads. The checkpoint with the lowest validation MSE is
 tested. One configuration serves all settings; the cycle, the ridge map, the neighbours and $w(h)$ are computed on each
 training split. \model{} and the starred variants of \cref{tab:ablation} have three seeds, 2021 to 2023, all else one.
-All runs used a GPU.
+All our training runs and timings used RTX 4090 GPUs.
 
 \subsection{Main Results}
 \label{sec:main-results}
@@ -157,10 +157,10 @@ missing, a tenth of the variables fail, or the clocks differ by up to 4 steps.
 \subsection{Efficiency}
 \label{sec:efficiency}
 
-\Cref{tab:cost} compares costs measured on GPUs. \model{} has the lowest MSE on all three datasets, by 6.1, 1.4 and
+\Cref{tab:cost} compares the models on an RTX 4090. \model{} has the lowest MSE on all three datasets, by 6.1, 1.4 and
 10.4\%, with about one million parameters. Its training step takes about twice as long as that of iTransformer, but on
 ECL only 27 and 52\% of those of PatchTST and TimeMixer. At inference, it needs 2.8 to 2.9 ms per batch, against 1.5 to
 2.7 for iTransformer and S-Mamba, 1.5 to 25.5 for PatchTST and 3.9 to 14.2 for TimeMixer. On the 883 variables of
 PEMS07, a training step with 32 windows takes 39 ms and 2.3 GB, against 8 ms without the neighbour module and 56 ms with
 attention over all variables on top; with all variables as neighbours, 24 GB do not suffice for 400 variables. Training
-all 52 settings once takes 2.7 hours on one RTX 4090.
+all 52 settings once takes 2.7 hours on one GPU.
