@@ -5,12 +5,11 @@ When congestion builds up, the flow at a road sensor departs from its usual cour
 sensor's own readings hardly tell whether this is noise or will last (\cref{fig:teaser}). If sensors that usually move
 with it depart as well, noise is less likely.
 
-Forecasting models use such evidence in different ways: PatchTST~\cite{nie2023patchtst} predicts every variable from its
-own history; others let it read all series, through attention~\cite{liu2024itransformer} or a shared
-core~\cite{han2024softs}, or a selected subset~\cite{wu2020mtgnn,hu2025timefilter}. Comparing them does not show what
-the other series contribute, since size and the treatment of seasonality change as well. How much there is to gain is an
-open question: on common benchmarks, Transformers owe their accuracy mainly to the target's own
-history~\cite{chen2025closer}, and a seasonal cycle and a linear map come close to deep
+Forecasters use such evidence differently: PatchTST~\cite{nie2023patchtst} predicts every variable from its own history;
+others read all series, by attention~\cite{liu2024itransformer} or a shared core~\cite{han2024softs}, or a selected
+subset~\cite{wu2020mtgnn,hu2025timefilter}. Comparing them does not show what the other series add, since size and the
+treatment of seasonality change too. How much can be gained is open: on common benchmarks, Transformers owe their
+accuracy mainly to the target's own history~\cite{chen2025closer}, and a cycle and a linear map come close to deep
 networks~\cite{zeng2023dlinear,lin2024cyclenet}.
 
 \begin{figure}[t]

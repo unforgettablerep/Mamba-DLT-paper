@@ -75,8 +75,8 @@ Two networks correct the closed-form forecast. In the normalised space, the fore
   u_i(h) = u_i^{\mathrm{cf}}(h) + w(h) \bigl[ \mathrm{MLP}(\xt_i) + M_i(\xt, q) \bigr]_h .
   \label{eq:output}
 \end{equation}
-The MLP, with one hidden layer of 256 units, reads the variable's own window, the mixer $M_i$ also other variables. The
-output layers of both start at zero, so that training starts from the closed-form forecaster.
+The MLP, with one hidden layer of 256 units, reads the variable's own window, the mixer $M_i$ also others. Both output
+layers start at zero, so training starts from the closed form.
 
 \subsubsection{Neighbour Mixer.}
 Every variable is a token $z_i = W_x \xt_i + W_q q_i$, where $q_i = s_i^{\mathrm{win}}$ tells the mixer the phase of the
