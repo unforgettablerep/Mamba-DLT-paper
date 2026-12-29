@@ -4,7 +4,6 @@
 \definecolor{some}{HTML}{257DE0}
 \definecolor{own}{HTML}{F47230}
 \definecolor{all}{HTML}{00936F}
-\definecolor{gtr}{HTML}{B0307A}
 \definecolor{ink}{HTML}{444444}
 \definecolor{grid}{HTML}{E7E7E7}
 \definecolor{axis}{HTML}{C2C2C2}
@@ -16,7 +15,7 @@
 \begin{document}
 \begin{tikzpicture}
 \begin{axis}[plotaxes, name=l0,
-  width=3.12cm, height=1.95cm, xmin=0.7, xmax=5.3, xtick={1,...,5}, xticklabels={48,96,192,336,720}, ymajorgrids,
+  width=3.12cm, height=2.65cm, xmin=0.7, xmax=5.3, xtick={1,...,5}, xticklabels={48,96,192,336,720}, ymajorgrids,
   ymin=0.25, ymax=0.50, ytick distance=0.05, yticklabel style={/pgf/number format/precision=2, /pgf/number format/fixed zerofill},
   title={ETTm1}, xlabel={look-back $T$}, ylabel={test MSE}]
   \addplot[draw=all, line width=0.8pt, mark=square*, mark size=1.4pt, mark options={solid, fill=all, draw=white, line width=0.3pt}] coordinates {(1,0.4706) (2,0.3399) (3,0.3055) (4,0.2996) (5,0.3110)};
@@ -26,10 +25,10 @@
   \addplot[draw=some, line width=1.1pt, mark=*, mark size=1.6pt, mark options={solid, fill=some, draw=white, line width=0.3pt}] coordinates {(1,0.3573) (2,0.2997) (3,0.2899) (4,0.2930) (5,0.2922)};
 \end{axis}
 \begin{axis}[plotaxes, name=l1, at={(l0.south east)}, anchor=south west, xshift=0.8cm,
-  width=3.12cm, height=1.95cm, xmin=0.7, xmax=5.3, xtick={1,...,5}, xticklabels={48,96,192,336,720}, ymajorgrids,
+  width=3.12cm, height=2.65cm, xmin=0.7, xmax=5.3, xtick={1,...,5}, xticklabels={48,96,192,336,720}, ymajorgrids,
   ymin=0.14, ymax=0.24, ytick distance=0.02, yticklabel style={/pgf/number format/precision=2, /pgf/number format/fixed zerofill},
   title={Weather}, xlabel={look-back $T$},
-  legend columns=-1, legend style={at={(0.5,-0.32)}, anchor=north}]
+  legend columns=-1, legend style={at={(0.5,-0.27)}, anchor=north}]
   \addplot[draw=all, line width=0.8pt, mark=square*, mark size=1.4pt, mark options={solid, fill=all, draw=white, line width=0.3pt}] coordinates {(1,0.2049) (2,0.1806) (3,0.1694) (4,0.1653) (5,0.1620)};
   \addplot[draw=all, line width=0.8pt, densely dashed, mark=square*, mark size=1.4pt, mark options={solid, fill=white, draw=all, line width=0.7pt}] coordinates {(1,0.2226) (2,0.1886) (3,0.1752) (4,0.1788) (5,0.1713)};
   \addplot[draw=own, line width=0.8pt, mark=triangle*, mark size=1.9pt, mark options={solid, fill=own, draw=white, line width=0.3pt}] coordinates {(1,0.2104) (2,0.1812) (3,0.1601) (4,0.1509) (5,0.1453)};
@@ -38,7 +37,7 @@
   \legend{iTransformer,S-Mamba,PatchTST,TimeMixer,CloCo}
 \end{axis}
 \begin{axis}[plotaxes, name=l2, at={(l1.south east)}, anchor=south west, xshift=0.8cm,
-  width=3.12cm, height=1.95cm, xmin=0.7, xmax=5.3, xtick={1,...,5}, xticklabels={48,96,192,336,720}, ymajorgrids,
+  width=3.12cm, height=2.65cm, xmin=0.7, xmax=5.3, xtick={1,...,5}, xticklabels={48,96,192,336,720}, ymajorgrids,
   ymin=0.12, ymax=0.24, ytick distance=0.02, yticklabel style={/pgf/number format/precision=2, /pgf/number format/fixed zerofill},
   title={ECL}, xlabel={look-back $T$}]
   \addplot[draw=all, line width=0.8pt, mark=square*, mark size=1.4pt, mark options={solid, fill=all, draw=white, line width=0.3pt}] coordinates {(1,0.1824) (2,0.1499) (3,0.1332) (4,0.1310) (5,0.1334)};

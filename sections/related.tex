@@ -4,9 +4,9 @@
 \subsubsection{Periodic Decomposition and Linear Forecasting.}
 On long-horizon benchmarks, linear maps compete with deep networks~\cite{zeng2023dlinear}, and several of them have
 closed-form solutions~\cite{toner2024linear}. CycleNet~\cite{lin2024cyclenet} learns a cycle per variable and forecasts
-the residual; TQNet~\cite{lin2025tqnet} turns learned periodic vectors into attention queries. Two recent methods work
+the residual; TQNet~\cite{lin2025tqnet} turns learned periodic vectors into attention queries. Two recent studies work
 in closed form: FLAIR~\cite{honda2026flair} multiplies a fixed seasonal shape by a level that a ridge regression
-forecasts, and TS-RSI~\cite{miao2026tsrsi} fits a model like CycleNet, whose cycle length is chosen per dataset on
+forecasts, and Miao et al.~\cite{miao2026tsrsi} fit a model like CycleNet, whose cycle length is chosen per dataset on
 validation data. \model{} chooses no cycle length: every variable keeps the recurring share of its weekly pattern, and
 learned corrections follow.
 
@@ -18,10 +18,11 @@ keep. The neighbours of \model{} come from correlations, measured on what the ne
 their cycle, and the same pairs enter the loss.
 
 \subsubsection{Residual Correction and Forecast Shrinkage.}
-Hybrid models let a network learn what a statistical model leaves over~\cite{zhang2003hybrid}. Post-hoc methods correct
-a trained forecaster: PIR~\cite{liu2025pir} revises the forecasts that it expects to be inaccurate, and
-CRC~\cite{xie2026crc} adds a ridge regression and an MLP over correlated variables, switched on per variable and horizon
-where they help on validation data. \model{} switches nothing on or off: it scales every correction by one function of
-the lead time and the length of the training split. Shrinkage has a long history, for estimates in
-general~\cite{efron1973stein} and for seasonal factors~\cite{miller2003shrinkage}, and regressions over long horizons
-are known to rest on few independent observations~\cite{valkanov2003}.
+In the hybrid model of Smyl~\cite{smyl2020hybrid}, exponential smoothing accounts for level and season, and a recurrent
+network forecasts the rest. Post-hoc methods correct a trained forecaster: PIR~\cite{liu2025pir} revises the forecasts
+that it expects to be inaccurate, and CRC~\cite{xie2026crc} adds a ridge regression and an MLP over correlated
+variables, switched on per variable and horizon where they help on validation data. \model{} switches nothing on or off:
+it scales every correction by one function of the lead time and the length of the training split. Shrinkage trades
+variance for bias, as in the weights of combined forecasts~\cite{blanc2020shrinkage}. It suits long lead times, since
+regressions over long horizons rest on few independent observations even when their windows
+overlap~\cite{boudoukh2019longhorizon}.

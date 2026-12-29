@@ -1,20 +1,20 @@
 #!/bin/bash
-# Builds the figures of the paper, each as a PDF file of its own: figures/src/<name>.tex -> figures/<name>.pdf.
-#     bash figures/src/build.sh                 every figure whose source is there
-#     bash figures/src/build.sh teaser          only this one
-# teaser.tex (Figure 1) and architecture.tex (Figure 2) are written by hand, forecasts.tex (Figure 3), lookback.tex
-# (Figure 4) and stability.tex (Figure 5) by tables/src/make_tables.py. Needs pdflatex with TikZ, pgfplots and standalone.
+# Builds the figures as PDF files in figures/, all six or those that are named:
+#   bash figures/src/build.sh [teaser] [architecture] [forecasts] [lookback] [stability] [efficiency]
+# Figures 1, 2, 4 and 5 are TikZ and need TeX; Figures 3 and 6 are drawn by Python scripts and need Matplotlib.
 set -euo pipefail
 cd "$(dirname "$0")"
 names=("$@")
 if [ $# -eq 0 ]; then
-  for name in teaser architecture forecasts lookback stability; do
-    [ -f "$name.tex" ] && names+=("$name")
-  done
+  names=(teaser architecture forecasts lookback stability efficiency)
 fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 for name in "${names[@]}"; do
+  case "$name" in
+    forecasts) "${PYTHON:-python3}" plot_forecasts.py; continue ;;
+    efficiency) "${PYTHON:-python3}" efficiency_plot.py; continue ;;
+  esac
   if ! pdflatex -interaction=nonstopmode -halt-on-error -output-directory="$tmp" "$name.tex" > "$tmp/$name.out"; then
     grep -A 4 '^!' "$tmp/$name.out" >&2
     exit 1

@@ -1,166 +1,125 @@
-\section{Experiments and Analysis}
+\section{Experiments}
 \label{sec:experiments}
 
-\subsection{Setup}
+We evaluated \model{} on 13 datasets from the iTransformer benchmark~\cite{liu2024itransformer}, with 7 to 883 variables
+and four forecast horizons per dataset. To assess the value of attending to other series, we trained a control that
+restricted attention to the target while retaining the mixer and pair loss.
+
+\subsection{Experimental Setup}
 \label{sec:setup}
 
-\subsubsection{Data and Protocol.}
-We use the thirteen datasets of the iTransformer benchmark~\cite{liu2024itransformer}, with 7 to 883 variables
-(\cref{tab:horizons}): four ETT sets, Weather, ECL (electricity), Traffic, Exchange, Solar and four PEMS sets (traffic
-flow), split 12/4/4 months for ETT, 6/2/2 for PEMS and 7/1/2 for the others. The look-back is $T = 96$, the horizons are
-96, 192, 336 and 720 steps (PEMS: 12, 24, 48 and 96): 52 settings. MSE and mean absolute error (MAE) are on the
-standardised scale, over all test windows. Missing values (81, in the training split of Weather) take the last value
-before them; phases follow the time stamps.
+We split each series chronologically into training, validation and test sets (12/4/4 months for ETT, 6:2:2 for PEMS and
+7:1:2 elsewhere). We standardised each variable using the benchmark's training statistics and then forward-filled 81
+missing training values in Weather. Cycle phases follow the time stamps. Given 96 observations, we forecast 12, 24, 48
+and 96 steps on PEMS and 96, 192, 336 and 720 elsewhere. We report mean squared error (MSE) and mean absolute error
+(MAE) over all test windows. At this input length, results of S-Mamba, iTransformer and PatchTST are from Wang et
+al.~\cite{wang2025smamba}, those of OLinear and TimeMixer++ from Yue et al.~\cite{yue2025olinear}.
 
-\subsubsection{Baselines.}
-\Cref{tab:main} quotes published results for the same look-back, of one recent model per type: periodic retrieval
-(GTR), linear maps in a decorrelated space (OLinear), a graph filter (TimeFilter), multi-scale mixing (TimeMixer++) and
-attention over all variables (iTransformer). TimeMixer++, and iTransformer on Exchange, are quoted from OLinear, the
-rest of iTransformer from GTR, the others from their own papers. These sources differ in training loss and tuning, often
-with settings per dataset, so the comparison is descriptive. We also trained GTR on PEMS, with its official code, and,
-for \cref{fig:lookback,tab:cost}, four others, in configurations set per dataset and, for some, per look-back.
-
-\subsubsection{Implementation.}
-\model{} is trained with Adam and batches of 32 for at most 20 epochs with a patience of 3, at a learning rate of $3
-\times 10^{-3}$, reached by a warm-up over the first epoch and halved after every epoch from the third on. Mixer and MLP
-have a width of 256 and a dropout of 0.1, the mixer has four heads. The checkpoint with the lowest validation MSE is
-tested. One configuration serves all settings; the cycle, the ridge map, the neighbours and $w(h)$ are computed on each
-training split. \model{} and the starred variants of \cref{tab:ablation} have three seeds, 2021 to 2023, all else one.
-All our training runs and timings used RTX 4090 GPUs.
+We trained \model{} with one configuration across all 52 settings and averaged the results over seeds 2021--2023. The
+MLP and four-head mixer both used width 256 and dropout 0.1. Training used Adam on an RTX 4090 for up to 20 epochs with
+batches of 32. The learning rate reached $3\times10^{-3}$ in one warm-up epoch and was halved after every epoch from the
+third on. We retained the checkpoint with the lowest validation MSE and stopped after three epochs without improvement.
+Test errors on these splits informed some early design decisions.
 
 \subsection{Main Results}
 \label{sec:main-results}
 
+\model{} had the lowest MSE on six datasets and the lowest MAE on five (\cref{tab:main}). On five of the six, each run
+had lower MSE than the best baseline. The advantage was clearest on PEMS, where \model{} led on both metrics on three of
+four datasets. Among the nine non-PEMS datasets, TimeMixer++ had the lowest MSE on five and OLinear the lowest MAE on
+seven. Published results outside the table include lower MSEs than those of \model{} on Exchange (0.333 for
+Fredformer~\cite{piao2024fredformer}, reported by Yue et al.) and on ETTm1 (0.357 for
+PhaseOT~\cite{dastagir2026phaseot}).
+
 \input{tables/main_results}
-\input{tables/horizons}
 
-\subsubsection{The Complete Model.}
-With one configuration, \model{} has the lowest MSE of the six models in \cref{tab:main} on ETTm1, ECL, Exchange,
-PEMS04, PEMS07 and PEMS08, and the lowest MAE on the last four. On five of the six, this holds for the MSE of every
-seed: the leads are 0.7\% on ECL, 1.0\% on ETTm1 and 2.5 to 5.9\% on PEMS, the standard deviation over the seeds at most
-0.4\%. On Exchange, the lead (0.5\%) is below the deviation (1.0\%). Of models not in the table,
-Fredformer~\cite{piao2024fredformer} reports less on Exchange (0.333, MAE 0.391) and PhaseOT~\cite{dastagir2026phaseot}
-on ETTm1 (0.357); TQNet~\cite{lin2025tqnet} comes closer on PEMS07 (0.075). On ETTh2, Weather, Solar and PEMS03, the MSE
-of \model{} is 10 to 13\% above the lowest, on Traffic 6\%. Its mean rank on the eight datasets that all report is fifth.
+The standard deviation of these averages across seeds was at most 0.0034 for MSE and 0.0020 for MAE. Both maxima occurred
+on Exchange, where the MSE lead over OLinear was only 0.002. On PEMS04, PEMS07 and PEMS08, \model{} and
+OLinear~\cite{yue2025olinear} had equal MSEs at 12 steps. \model{} was lower at every longer horizon, most clearly at 96
+steps on PEMS04 (0.106 against 0.122) and PEMS07 (0.095 against 0.108).
 
-\subsubsection{Measured Sensors Only.}
-On PEMS, 6 to 20\% of the sensors repeat the week before at every test step: they were filled in, which favours a weekly
-cycle. We therefore trained GTR with its official code (MSE at most 3\% above that of its paper) and compared the
-measured sensors alone. There, the MSE of \model{} is 2.0, 7.9 and 23.9\% lower on PEMS04, PEMS07 and PEMS08 (MAE: 0.8,
-3.3 and 14.3\%), 11.2\% higher on PEMS03. The gain grows with the horizon: on PEMS04 and PEMS07, the MSE is 4.6 and
-1.3\% higher at 12 steps, 7.8 and 15.3\% lower at 96. OLinear, the closest on PEMS08, was not trained.
+On PEMS, 6--20\% of sensors repeated the previous week's readings throughout testing. On the others alone, the target-only
+control had $3.8\pm0.8$\% higher MSE than \model{}, against $4.3\pm0.6$\% on all sensors.
 
-\subsubsection{The Closed-Form Forecaster Alone.}
-Before any gradient step, \model{} is its closed-form forecaster (\cref{tab:horizons}). Its test MSE is lower than that
-of iTransformer on nine datasets, and than those of all baselines on Exchange; on Weather, Solar, Traffic and PEMS03, it
-is 20 to 39\% above the lowest. On ECL, Traffic and PEMS, where the weekly share $b_i$ is close to 1, the shrunk week
-lowers the validation MSE of the closed form by 19 to 44\% against a daily cycle. On the other seven datasets, it changes
-it by at most 1.6\%, where a plain weekly cycle costs up to 4.5\%. The closed-form model of
-TS-RSI~\cite{miao2026tsrsi}, which chooses the cycle per dataset on validation data, is within 3\% of ours on the twelve
-common datasets. Training the corrections lowers the test MSE by 8.6\% on average, most on PEMS03 (19\%), but not on
-ETTh2 and Exchange.
+\Cref{fig:forecasts} shows one median forecast each for ECL, Weather and PEMS08. \model{} follows the daily cycle in ECL
+and the evening decline of traffic in PEMS08. In Weather (air density), its forecast rises and then falls too far, by up
+to 0.3 standard deviations. The MSEs of the three windows (0.064, 0.036 and 0.074) are less than half of the means over
+all windows, which a minority of difficult windows raises.
 
-\subsection{Ablation}
-\label{sec:ablation}
-
-\input{tables/ablation}
-
-\begin{figure}[t]
+\begin{figure}[H]
   \centering
   \includegraphics{figures/forecasts}
-  \caption{Real forecasts on PEMS04, 24 steps (2 hours) ahead. All pairs of a test window and a measured sensor are
-  ordered by the gain of \model{}, the MSE of \emph{itself only} minus its own. Left and right: the pairs at two
-  quantiles. Centre: the pair closest to the average errors of the models.}
+  \caption{Forecasts of \model{} from 96 input steps, 96 steps ahead (seed 2021, trained on a CPU). Each panel shows the
+  test window and variable with the median MSE of the dataset (PEMS08: of its measured sensors). A step is one hour in
+  ECL, 10 minutes in Weather and 5 minutes in PEMS08.}
   \label{fig:forecasts}
 \end{figure}
 
-\Cref{tab:ablation} changes one part at a time. Between seeds, the mean changes of the starred variants differ by up to
-0.6 points (1.2 on ETT and Exchange): smaller ones mean little.
+\subsection{Ablation Study}
+\label{sec:ablation}
 
-\subsubsection{The Worth of the Other Series.}
-Without the neighbours, the mixer and the pair loss are gone, and a channel-independent model remains. On the eight
-datasets with at least 21 variables, its test MSE is $9.2 \pm 1.3$\% higher than that of \model{}, on ETT and Exchange
-0.5\%. But the mixer also holds most of the trained weights, so this does not show what the other series contribute. The
-control \emph{itself only} keeps the mixer and the pair loss but lets every variable attend to itself alone ($S_i =
-\{i\}$ in \cref{eq:mixer}). On the larger datasets, its MSE is only $2.9 \pm 0.7$\% higher than that of \model{} on test,
-and $3.0 \pm 0.6$\% on validation data (31 of 32 settings). Reading other series is thus worth about 3\%, on PEMS $4.3
-\pm 0.6$\% ($3.8 \pm 0.8$\% on the measured sensors). The other two thirds of the gain need none: the mixer is deeper
-than the MLP and knows the phase of the week. By dataset, other series help on seven of the eight, by 1.4 to 6.0\%, but
-not on Weather; by lead time, on PEMS, from 2\% in the first six steps to 6\% at steps 25 to 96. On ETT and Exchange, the
-control does as well ($-0.2 \pm 0.3$\%). By MAE, other series bring less, $1.2 \pm 0.8$ of $6.4 \pm 0.9$\%, and on
-Weather and Solar the control is better, by 1.8 and 2.7\%.
+We matched each of the 16 variants in \cref{tab:ablation} to \model{} by dataset, horizon and seed, pairing the
+deterministic forecast with each seed. For each metric $E$, we averaged $100(E_{\mathrm{variant}}/E_{\mathrm{full}}-1)$
+within each dataset and computed the mean and standard error across datasets.
 
-\subsubsection{Real Forecasts.}
-\Cref{fig:forecasts} shows forecasts of \model{}, the control and GTR, whose published code reads no other series either
-(test MSE 0.077, 0.079 and 0.075). \model{} and the control draw nearly the same curve, jagged like the weekly cycle: in
-each panel, over 90\% of their squared difference is a shift of the whole forecast. The gain is 0.11 at the upper
-quantile, $-0.08$ at the lower and 0.002 on average. Here, reading other series mainly shifts the level, sometimes in
-the wrong direction.
+Removing the cycle altogether raised test MSE by 24.6\%, the largest increase among the 16 variants. Even without
+learned corrections, the closed-form forecast was within 3\% of the MSE of a closed-form model with a validated cycle
+length~\cite{miao2026tsrsi} on all 12 shared datasets. Adding the corrections reduced MSE in 44 of 52 settings. The loss
+terms had smaller effects. Removing either the pair loss or the frequency term raised MSE by about 1\%. Disabling
+shrinkage slightly lowered validation MSE but raised test MSE.
 
-\subsubsection{The Choice of Neighbours.}
-With $k$ random neighbours in the attention and the loss, the validation MSE of the larger datasets rises by $0.5 \pm
-0.3$\% and the test MSE by $0.0 \pm 0.4$\%; the selection pays on PEMS only, by $1.1 \pm 0.2$ and $0.8 \pm 0.4$\%.
-Without PEMS08, where 61\% of the neighbours of the measured sensors repeat one week, the changes are $0.5 \pm 0.3$ and
-$-0.2 \pm 0.4$\%. The core token or the neighbours alone cost at most 1.0\%; attention over all variables on top lowers
-neither error. Every variant reading other series is 2 to 3\% better than the control: that they are read matters,
-hardly which.
+\input{tables/ablation}
 
-\subsubsection{Closed Form, Loss and Shrinkage.}
-The test MSE of the closed-form forecaster alone is $10.0 \pm 2.2$\% above that of \model{}. Learning the cycle and the
-linear map from scratch costs $9.8 \pm 3.0$\% (21 to 30\% on PEMS), no cycle 25\%. A daily cycle costs $7.4 \pm 2.8$\%
-on ECL, Traffic and PEMS, but is $1.3 \pm 0.3$\% better on the other seven, the price of one rule. The pair term of the
-loss is worth $0.9 \pm 0.3$\%, FreDF against the plain MSE $1.1 \pm 0.3$\%. The lead-time shrinkage, fixed before these
-runs, has no support from validation data: without it, the MSE is $0.2 \pm 0.2$\% lower there, $0.4 \pm 0.2$\% higher on
-test.
+On the eight datasets with $C\geq21$, removing the mixer and pair loss raised MSE by 9.2\%. Restricting attention to the
+target (\emph{target only}) while retaining both components raised MSE by 2.9\%. Removing the mixer also reduces model
+capacity, so the larger increase cannot be attributed solely to other series. The choice of neighbours mattered less.
+Random selection raised MSE by 0.8\% on PEMS and lowered it by 0.8\% on the other four datasets, leaving no overall
+change ($0.0\pm0.4$\%). On the five datasets with $C\leq8$, every other variable was already a neighbour, and
+restricting attention to the target had little effect.
 
-\subsection{Look-Back, Hyperparameters and Robustness}
+\subsection{Sensitivity and Robustness}
 \label{sec:analysis}
 
-\begin{figure}[t]
+We retrained four baselines, including TimeMixer~\cite{wang2024timemixer}, at five input lengths (\cref{fig:lookback}).
+\model{} led on ECL at every length. Longer windows helped PatchTST close the gap on ETTm1 and outperform \model{} on
+Weather at 336 and 720 steps.
+
+Varying the number of neighbours changed mean test MSE by at most 0.7\%, whereas a learning rate of $10^{-2}$ raised it
+by 4.9\% (\cref{fig:stability}). The benefit of other series also depended on input quality. \model{} retained its
+advantage over the target-only control under Gaussian noise. The advantage nearly vanished when we masked and
+forward-filled half the observations or replaced 10\% of the variables with their training means, and it reversed when
+we delayed each series by up to four steps.
+
+\begin{figure}[H]
   \centering
   \includegraphics{figures/lookback}
-  \caption{Test MSE by the length of the look-back, at $H = 96$. Colour says what a model reads: its own window only
-  (orange), all variables (green), or itself, neighbours and core (blue). One seed.}
+  \caption{Test MSE by input length ($H=96$, one seed). The baselines used 15 epochs and omitted the last incomplete test
+  batch. \model{} used up to 20 epochs and all test windows.}
   \label{fig:lookback}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}[H]
   \centering
   \includegraphics{figures/stability}
-  \caption{Top: change of the MSE with one hyperparameter at a time (bold: the configuration), mean over ETTh1, ETTm1,
-  Weather, ECL and PEMS08 at $H = 96$. Bottom: change of the test MSE from clean to perturbed windows, mean over the 52
-  settings. One seed.}
+  \caption{Relative MSE changes (\%, one seed). The top row varies one setting from the default
+  (bold) on ETTh1, ETTm1, Weather, ECL and PEMS08 at $H=96$.
+  The bottom row compares perturbed and clean test inputs across all 52 settings.}
   \label{fig:stability}
 \end{figure}
 
-\input{tables/cost}
-
-\subsubsection{Look-Back.}
-On ECL, \model{} has the lowest MSE at every length, by 2.7 to 12.9\% (\cref{fig:lookback}). On ETTm1, it leads by
-14.2\% at 48 steps and by 6.4\% at 96; from 192 steps on, it is within 2\% of PatchTST. On Weather, it is the best at 96
-steps only, and PatchTST is ahead at 336 and 720, there by 7.2\%. A long window helps the baselines more: from 96 to 336
-steps, the MSE of PatchTST falls by 10 to 26\%, that of \model{} by 2 to 4\%, probably because its cycle already holds
-much of what a longer window shows.
-
-\subsubsection{Hyperparameters.}
-No other $k$, $\alpha$, width or learning rate lowers the mean validation MSE by more than 0.43\% (\cref{fig:stability},
-top). $k$ changes the test MSE by at most 0.7\%; a width of 512 raises it by 3.3\%, a learning rate of $10^{-2}$ by
-4.9\%.
-
-\subsubsection{Robustness.}
-We perturb the test windows, not the targets (\cref{fig:stability}, bottom): Gaussian noise, $\sigma$ on the
-standardised scale; values missing with probability $p$, filled with the last one before them; variables failing for the
-whole window with probability $p$, filled with their training mean; and clocks late by 0 to $s$ steps, drawn per
-variable. The lead over the control, 1.8\% on clean windows, holds under noise, but is gone when half of the values are
-missing, a tenth of the variables fail, or the clocks differ by up to 4 steps.
-
-\subsection{Efficiency}
+\subsection{Computational Efficiency}
 \label{sec:efficiency}
 
-\Cref{tab:cost} compares the models on an RTX 4090. \model{} has the lowest MSE on all three datasets, by 6.1, 1.4 and
-10.4\%, with about one million parameters. Its training step takes about twice as long as that of iTransformer, but on
-ECL only 27 and 52\% of those of PatchTST and TimeMixer. At inference, it needs 2.8 to 2.9 ms per batch, against 1.5 to
-2.7 for iTransformer and S-Mamba, 1.5 to 25.5 for PatchTST and 3.9 to 14.2 for TimeMixer. On the 883 variables of
-PEMS07, a training step with 32 windows takes 39 ms and 2.3 GB, against 8 ms without the neighbour module and 56 ms with
-attention over all variables on top; with all variables as neighbours, 24 GB do not suffice for 400 variables. Training
-all 52 settings once takes 2.7 hours on one GPU.
+We timed the five models in \cref{fig:efficiency} on an RTX 4090 for ten epochs with a batch size of 16 (seed 2023).
+\model{} had the lowest MSE in all three settings but took roughly twice as long per training step as iTransformer. On
+ECL, a step took 18.7\,ms for \model{}, 36.2\,ms for TimeMixer and 68.5\,ms for PatchTST. On PEMS07 (883 sensors, batch
+size 32), adding global attention increased training time from 39 to 56\,ms per step. Including every other sensor in
+each neighbourhood exceeded the 24\,GiB memory limit even with 400 sensors.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{figures/CloCo-efficiency-log}
+  \caption{Test MSE versus training time per step (log scale). Bubble area represents GPU memory
+  in GiB, measured as the peak for \model{} and the mean of interval peaks for the baselines.}
+  \label{fig:efficiency}
+\end{figure}

@@ -1,36 +1,40 @@
-% Table 3: the mean relative changes of the validation MSE, the test MSE and the test MAE against the configuration, written by tables/src/make_tables.py from the runs v6.
-\begin{table}[t]
-\caption{Ablation: mean relative change of the validation MSE (val.), test MSE and test MAE against \model{} (\%;
-positive: worse) $\pm$ its standard error over the datasets. $^*$: three seeds, else one. $C \le 8$: ETT and Exchange,
-all other variables are neighbours (n/a).}
+% Table 2. Relative changes from full CloCo, written by tables/src/make_tables.py from v6 runs, closed_form.tsv and v6/kappa*.tsv.
+\begin{table}[H]
+\caption{Error changes from \model{} (\%, mean $\pm$ SE). Val.\ is validation MSE.
+MSE and MAE are test errors. Starred variants use three seeds. Other trained variants use seed 2021.}
 \label{tab:ablation}
 \centering
-\fontsize{7.5}{9.2}\selectfont
+\fontsize{7.5}{9.7}\selectfont
 \setlength{\tabcolsep}{0pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
 \toprule
- & \multicolumn{3}{c}{All 13 datasets} & \multicolumn{2}{c}{$C \le 8$ (5)} & \multicolumn{3}{c}{$C \ge 21$ (8)} \\
+ & \multicolumn{3}{c}{All 13 datasets} & \multicolumn{2}{c}{$C\leq8$ (5)} & \multicolumn{3}{c}{$C\geq21$ (8)} \\
 \cmidrule(lr){2-4} \cmidrule(lr){5-6} \cmidrule(l){7-9}
-Variant & \multicolumn{1}{c}{val.} & \multicolumn{1}{c}{MSE} & \multicolumn{1}{c}{MAE} & \multicolumn{1}{c}{MSE} & \multicolumn{1}{c}{MAE} & \multicolumn{1}{c}{val.} & \multicolumn{1}{c}{MSE} & \multicolumn{1}{c}{MAE} \\
+Variant & \multicolumn{1}{c}{Val.} & \multicolumn{1}{c}{MSE} & \multicolumn{1}{c}{MAE} & \multicolumn{1}{c}{MSE} & \multicolumn{1}{c}{MAE} & \multicolumn{1}{c}{Val.} & \multicolumn{1}{c}{MSE} & \multicolumn{1}{c}{MAE} \\
 \midrule
-w/o neighbours$^*$ & +5.3\,{\scriptsize$\pm$1.2} & +5.8\,{\scriptsize$\pm$1.5} & +4.2\,{\scriptsize$\pm$1.0} & +0.5 & +0.6 & +7.8\,{\scriptsize$\pm$1.2} & +9.2\,{\scriptsize$\pm$1.3} & +6.4\,{\scriptsize$\pm$0.9} \\
-w/o mixer & +5.5\,{\scriptsize$\pm$1.2} & +6.1\,{\scriptsize$\pm$1.5} & +4.0\,{\scriptsize$\pm$1.0} & +0.2 & 0.0 & +7.9\,{\scriptsize$\pm$1.1} & +9.8\,{\scriptsize$\pm$1.2} & +6.5\,{\scriptsize$\pm$0.7} \\
-w/o pair loss & +0.8\,{\scriptsize$\pm$0.3} & +0.9\,{\scriptsize$\pm$0.3} & +1.1\,{\scriptsize$\pm$0.2} & +0.8 & +0.9 & +1.3\,{\scriptsize$\pm$0.3} & +1.0\,{\scriptsize$\pm$0.4} & +1.3\,{\scriptsize$\pm$0.3} \\
-itself only$^*$ & +2.1\,{\scriptsize$\pm$0.5} & +1.7\,{\scriptsize$\pm$0.6} & +0.7\,{\scriptsize$\pm$0.5} & $-$0.2 & $-$0.2 & +3.0\,{\scriptsize$\pm$0.6} & +2.9\,{\scriptsize$\pm$0.7} & +1.2\,{\scriptsize$\pm$0.8} \\
-core token only & +0.7\,{\scriptsize$\pm$0.2} & +0.4\,{\scriptsize$\pm$0.3} & +0.2\,{\scriptsize$\pm$0.2} & +0.4 & +0.1 & +1.0\,{\scriptsize$\pm$0.3} & +0.3\,{\scriptsize$\pm$0.4} & +0.2\,{\scriptsize$\pm$0.3} \\
-w/o core token & +0.4\,{\scriptsize$\pm$0.2} & +0.5\,{\scriptsize$\pm$0.3} & +0.2\,{\scriptsize$\pm$0.2} & +0.2 & +0.1 & +0.6\,{\scriptsize$\pm$0.3} & +0.6\,{\scriptsize$\pm$0.5} & +0.3\,{\scriptsize$\pm$0.4} \\
-random neighbours$^*$ & n/a & n/a & n/a & n/a & n/a & +0.5\,{\scriptsize$\pm$0.3} & 0.0\,{\scriptsize$\pm$0.4} & $-$0.3\,{\scriptsize$\pm$0.3} \\
-random, w/o core & n/a & n/a & n/a & n/a & n/a & +1.0\,{\scriptsize$\pm$0.4} & $-$0.2\,{\scriptsize$\pm$0.8} & $-$0.4\,{\scriptsize$\pm$0.6} \\
-$+$ attention over all & +0.4\,{\scriptsize$\pm$0.2} & +0.4\,{\scriptsize$\pm$0.3} & +0.4\,{\scriptsize$\pm$0.2} & +0.4 & +0.2 & +0.4\,{\scriptsize$\pm$0.2} & +0.5\,{\scriptsize$\pm$0.4} & +0.5\,{\scriptsize$\pm$0.3} \\
+\multicolumn{9}{@{}l}{\textbf{A. Closed-form forecaster and cycle}} \\
+Closed form alone & 9.8{\fontsize{6.5}{7.5}\selectfont\textpm{}1.8} & 10.0{\fontsize{6.5}{7.5}\selectfont\textpm{}2.2} & 8.5{\fontsize{6.5}{7.5}\selectfont\textpm{}2.3} & 1.9{\fontsize{6.5}{7.5}\selectfont\textpm{}1.6} & 1.4{\fontsize{6.5}{7.5}\selectfont\textpm{}1.2} & 13.6{\fontsize{6.5}{7.5}\selectfont\textpm{}1.8} & 15.1{\fontsize{6.5}{7.5}\selectfont\textpm{}1.7} & 12.9{\fontsize{6.5}{7.5}\selectfont\textpm{}2.6} \\
+w/o closed-form fit & 8.5{\fontsize{6.5}{7.5}\selectfont\textpm{}3.0} & 9.8{\fontsize{6.5}{7.5}\selectfont\textpm{}3.0} & 3.5{\fontsize{6.5}{7.5}\selectfont\textpm{}1.8} & 3.8{\fontsize{6.5}{7.5}\selectfont\textpm{}1.6} & 0.5{\fontsize{6.5}{7.5}\selectfont\textpm{}1.0} & 14.0{\fontsize{6.5}{7.5}\selectfont\textpm{}3.5} & 13.5{\fontsize{6.5}{7.5}\selectfont\textpm{}4.4} & 5.4{\fontsize{6.5}{7.5}\selectfont\textpm{}2.7} \\
+Trainable closed form & 1.0{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 1.5{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} & 0.7{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 0.8{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} & 0.4{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 1.5{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} & 1.9{\fontsize{6.5}{7.5}\selectfont\textpm{}0.6} & 0.9{\fontsize{6.5}{7.5}\selectfont\textpm{}0.5} \\
+Daily cycle & 4.7{\fontsize{6.5}{7.5}\selectfont\textpm{}1.7} & 2.7{\fontsize{6.5}{7.5}\selectfont\textpm{}1.8} & 3.2{\fontsize{6.5}{7.5}\selectfont\textpm{}1.6} & $-$1.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.5} & $-$0.9{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 7.8{\fontsize{6.5}{7.5}\selectfont\textpm{}2.2} & 5.2{\fontsize{6.5}{7.5}\selectfont\textpm{}2.5} & 5.9{\fontsize{6.5}{7.5}\selectfont\textpm{}2.1} \\
+w/o cycle & 30.6{\fontsize{6.5}{7.5}\selectfont\textpm{}11.3} & 24.6{\fontsize{6.5}{7.5}\selectfont\textpm{}9.6} & 13.1{\fontsize{6.5}{7.5}\selectfont\textpm{}5.8} & 1.9{\fontsize{6.5}{7.5}\selectfont\textpm{}1.0} & $-$0.5{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} & 48.2{\fontsize{6.5}{7.5}\selectfont\textpm{}15.6} & 38.8{\fontsize{6.5}{7.5}\selectfont\textpm{}13.5} & 21.6{\fontsize{6.5}{7.5}\selectfont\textpm{}8.2} \\
 \midrule
-closed form alone & +9.8\,{\scriptsize$\pm$1.8} & +10.0\,{\scriptsize$\pm$2.2} & +8.5\,{\scriptsize$\pm$2.3} & +1.9 & +1.4 & +13.6\,{\scriptsize$\pm$1.8} & +15.1\,{\scriptsize$\pm$1.7} & +12.9\,{\scriptsize$\pm$2.6} \\
-w/o closed form & +8.5\,{\scriptsize$\pm$3.0} & +9.8\,{\scriptsize$\pm$3.0} & +3.5\,{\scriptsize$\pm$1.8} & +3.8 & +0.5 & +14.0\,{\scriptsize$\pm$3.5} & +13.5\,{\scriptsize$\pm$4.4} & +5.4\,{\scriptsize$\pm$2.7} \\
-trainable closed form & +1.0\,{\scriptsize$\pm$0.3} & +1.5\,{\scriptsize$\pm$0.4} & +0.7\,{\scriptsize$\pm$0.3} & +0.8 & +0.4 & +1.5\,{\scriptsize$\pm$0.4} & +1.9\,{\scriptsize$\pm$0.6} & +0.9\,{\scriptsize$\pm$0.5} \\
-daily cycle & +4.7\,{\scriptsize$\pm$1.7} & +2.7\,{\scriptsize$\pm$1.8} & +3.2\,{\scriptsize$\pm$1.6} & $-$1.2 & $-$0.9 & +7.8\,{\scriptsize$\pm$2.2} & +5.2\,{\scriptsize$\pm$2.5} & +5.9\,{\scriptsize$\pm$2.1} \\
-w/o cycle & +30.6\,{\scriptsize$\pm$11.3} & +24.6\,{\scriptsize$\pm$9.6} & +13.1\,{\scriptsize$\pm$5.8} & +1.9 & $-$0.5 & +48.2\,{\scriptsize$\pm$15.6} & +38.8\,{\scriptsize$\pm$13.5} & +21.6\,{\scriptsize$\pm$8.2} \\
+\multicolumn{9}{@{}l}{\textbf{B. Cross-variable information}} \\
+w/o neighbour module$^*$ & 5.3{\fontsize{6.5}{7.5}\selectfont\textpm{}1.2} & 5.8{\fontsize{6.5}{7.5}\selectfont\textpm{}1.5} & 4.2{\fontsize{6.5}{7.5}\selectfont\textpm{}1.0} & 0.5{\fontsize{6.5}{7.5}\selectfont\textpm{}0.7} & 0.6{\fontsize{6.5}{7.5}\selectfont\textpm{}0.6} & 7.8{\fontsize{6.5}{7.5}\selectfont\textpm{}1.2} & 9.2{\fontsize{6.5}{7.5}\selectfont\textpm{}1.3} & 6.4{\fontsize{6.5}{7.5}\selectfont\textpm{}0.9} \\
+w/o mixer & 5.5{\fontsize{6.5}{7.5}\selectfont\textpm{}1.2} & 6.1{\fontsize{6.5}{7.5}\selectfont\textpm{}1.5} & 4.0{\fontsize{6.5}{7.5}\selectfont\textpm{}1.0} & 0.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} & 0.0{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 7.9{\fontsize{6.5}{7.5}\selectfont\textpm{}1.1} & 9.8{\fontsize{6.5}{7.5}\selectfont\textpm{}1.2} & 6.5{\fontsize{6.5}{7.5}\selectfont\textpm{}0.7} \\
+Target only$^*$ & 2.1{\fontsize{6.5}{7.5}\selectfont\textpm{}0.5} & 1.7{\fontsize{6.5}{7.5}\selectfont\textpm{}0.6} & 0.7{\fontsize{6.5}{7.5}\selectfont\textpm{}0.5} & $-$0.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & $-$0.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 3.0{\fontsize{6.5}{7.5}\selectfont\textpm{}0.6} & 2.9{\fontsize{6.5}{7.5}\selectfont\textpm{}0.7} & 1.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.8} \\
 \midrule
-w/o shrinkage & $-$0.2\,{\scriptsize$\pm$0.2} & +0.4\,{\scriptsize$\pm$0.2} & +0.1\,{\scriptsize$\pm$0.1} & +0.5 & +0.3 & 0.0\,{\scriptsize$\pm$0.0} & +0.3\,{\scriptsize$\pm$0.2} & 0.0\,{\scriptsize$\pm$0.2} \\
-plain MSE loss & +1.0\,{\scriptsize$\pm$0.3} & +1.1\,{\scriptsize$\pm$0.3} & +1.1\,{\scriptsize$\pm$0.1} & +1.0 & +0.9 & +1.4\,{\scriptsize$\pm$0.4} & +1.2\,{\scriptsize$\pm$0.4} & +1.2\,{\scriptsize$\pm$0.1} \\
+\multicolumn{9}{@{}l}{\textbf{C. Neighbour selection}} \\
+Self and core token & 0.7{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 0.4{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 0.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 0.4{\fontsize{6.5}{7.5}\selectfont\textpm{}0.5} & 0.1{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 1.0{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 0.3{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} & 0.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} \\
+w/o core token & 0.4{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 0.5{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 0.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 0.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 0.1{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 0.6{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 0.6{\fontsize{6.5}{7.5}\selectfont\textpm{}0.5} & 0.3{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} \\
+Random neighbours$^*$ & \multicolumn{3}{c}{n/a} & \multicolumn{2}{c}{n/a} & 0.5{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 0.0{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} & $-$0.3{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} \\
+Random, w/o core & \multicolumn{3}{c}{n/a} & \multicolumn{2}{c}{n/a} & 1.0{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} & $-$0.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.8} & $-$0.4{\fontsize{6.5}{7.5}\selectfont\textpm{}0.6} \\
+$+$ global attention & 0.4{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 0.4{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 0.4{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 0.4{\fontsize{6.5}{7.5}\selectfont\textpm{}0.5} & 0.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 0.4{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 0.5{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} & 0.5{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{D. Loss and lead-time shrinkage}} \\
+w/o pair loss & 0.8{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 0.9{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 1.1{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 0.8{\fontsize{6.5}{7.5}\selectfont\textpm{}0.5} & 0.9{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 1.3{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 1.0{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} & 1.3{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} \\
+w/o frequency loss & 1.0{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 1.1{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 1.1{\fontsize{6.5}{7.5}\selectfont\textpm{}0.1} & 1.0{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} & 0.9{\fontsize{6.5}{7.5}\selectfont\textpm{}0.1} & 1.4{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} & 1.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.4} & 1.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.1} \\
+w/o shrinkage & $-$0.2{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 0.4{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 0.1{\fontsize{6.5}{7.5}\selectfont\textpm{}0.1} & 0.5{\fontsize{6.5}{7.5}\selectfont\textpm{}0.3} & 0.3{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 0.0{\fontsize{6.5}{7.5}\selectfont\textpm{}0.0} & 0.3{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} & 0.0{\fontsize{6.5}{7.5}\selectfont\textpm{}0.2} \\
 \bottomrule
 \end{tabular*}
 \end{table}

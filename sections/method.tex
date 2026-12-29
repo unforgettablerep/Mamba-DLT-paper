@@ -33,7 +33,7 @@ separate noise, $e_i^{\mathrm{odd}}$ and $e_i^{\mathrm{even}}$. The cycle keeps 
   \label{eq:cycle}
 \end{equation}
 The share $b_i$ is near 1 where the weekly pattern recurs and near 0 elsewhere. Under a Gaussian prior, it estimates
-the posterior-mean weight of $e_i$ (empirical Bayes~\cite{efron1973stein}). The cycle leaves the window before its
+the posterior-mean weight of $e_i$ (empirical Bayes). The cycle leaves the window before its
 normalisation and returns to the forecast:
 \begin{equation}
   \xt_i = \frac{x_i - s_i^{\mathrm{win}} - \mu_i}{\sigma_i}, \qquad \hat{y}_i = \sigma_i u_i + \mu_i +
@@ -95,8 +95,8 @@ attention takes $C(k+2)$ scores per window, block and head instead of $C^2$, on 
 
 \subsubsection{Lead-Time Shrinkage.}
 A correction at lead time $h$ is learned from moves over $h$ steps, and $N$ training steps hold only about $n_h = N / h$
-of them that do not overlap, 12 for $h = 720$ on ETTh1. Estimates from so few moves are noisy~\cite{valkanov2003}. At
-inference, \model{} therefore weights the corrections by
+of them that do not overlap, 12 for $h = 720$ on ETTh1. Estimates from so few moves are
+noisy~\cite{boudoukh2019longhorizon}. At inference, \model{} therefore weights the corrections by
 \begin{equation}
   w(h) = \frac{n_h}{n_h + \kappa} , \qquad n_h = \frac{N}{h} .
   \label{eq:shrink}

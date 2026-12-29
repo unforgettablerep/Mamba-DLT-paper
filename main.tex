@@ -13,6 +13,7 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{booktabs}
+\usepackage{float}
 \usepackage{cite}
 \usepackage[hidelinks]{hyperref}
 \usepackage[capitalise,noabbrev]{cleveref}
@@ -42,17 +43,17 @@
 \maketitle
 
 \begin{abstract}
-  Multivariate forecasters differ in which other series a variable reads, but also in size and in how they treat
-  seasonality, so comparing whole models does not show what those series contribute. We propose \model{}, which learns
-  corrections to a forecast made without other series. Its closed-form forecaster, a weekly cycle and a ridge
-  regression, is fitted on the training split and then fixed. The corrections, from the variable's own window and from
-  an attention over a few correlated neighbours and a summary of all series, shrink as the lead time grows. With one
-  configuration on thirteen public datasets, \model{} has a lower average test mean squared error (MSE) than five recent
-  published models on six datasets, on five of them with each of three seeds. The closed form alone has a 10.0\% higher
-  MSE, learning everything from scratch a 9.8\% higher one. On the eight datasets with at least 21 variables, the MSE
-  rises by 9.2\% without the neighbour module, but by only 2.9\% if the module stays and reads no other series. In this
-  design, reading other series thus brings a third of what removing the module suggests, and random neighbours do about
-  as well as selected ones.
+  How much does a multivariate forecaster gain from other series? Removing a module that mixes variables also reduces
+  model capacity, so the resulting change in error can overstate the contribution of those series. We propose \model{},
+  which fits a weekly cycle and a ridge regression in closed form on the training split and keeps both fixed. Two
+  networks correct this forecast. One uses the target's own history and the other attends to correlated neighbours and a
+  summary of all series. We shrink the corrections as lead time grows. With one configuration, \model{} achieves the
+  lowest average test mean squared error (MSE) on six of thirteen datasets and the lowest mean absolute error on five in
+  a comparison with five published baselines. Relative to \model{}, test MSE is 10.0\% higher for the closed-form
+  forecast alone and 9.8\% higher for the variant that learns the cycle and linear map from scratch. On eight datasets
+  with at least 21 variables, removing the neighbour module raises MSE by 9.2\%. Keeping the mixer and pair loss but
+  restricting attention to the target itself raises MSE by only 2.9\%. Random neighbours perform about as well as those
+  selected by correlation.
 
   \keywords{Time series forecasting \and Cross-variable dependency \and Closed-form forecaster \and Shrinkage}
 \end{abstract}

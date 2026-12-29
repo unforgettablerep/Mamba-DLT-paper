@@ -1,36 +1,33 @@
-% Table 1: test MSE and MAE averaged over the four horizons (look-back 96), written by tables/src/make_tables.py from v6/main.tsv, v6/seeds.tsv and reported.py.
-\begin{table}[t]
-\caption{Test errors averaged over the four horizons (lowest in \textbf{bold}, second lowest \underline{underlined}).
-\model{}: one configuration, mean over three seeds. Baselines: as published (--: not reported). Rank: mean over the
-datasets that a model reports (13) and over the eight that all report (8).}
+% Table 1: test MSE and MAE averaged over the four horizons (look-back 96), written by tables/src/make_tables.py from v6/main.tsv, v6/seeds.tsv, neighbours.tsv and reported.py.
+\begin{table}[H]
+\caption{Mean test errors across four horizons. $C$ is the number of variables. \textbf{Bold} and
+\underline{underlining} indicate the best and second-best results. The last row counts the minima for each metric.}
 \label{tab:main}
 \centering
-\fontsize{7.5}{9.2}\selectfont
+\fontsize{7.5}{9.7}\selectfont
 \setlength{\tabcolsep}{0pt}
-\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}r@{\extracolsep{0pt}\hspace{4pt}}r@{\extracolsep{\fill}}r@{\extracolsep{0pt}\hspace{4pt}}r@{\extracolsep{\fill}}r@{\extracolsep{0pt}\hspace{4pt}}r@{\extracolsep{\fill}}r@{\extracolsep{0pt}\hspace{4pt}}r@{\extracolsep{\fill}}r@{\extracolsep{0pt}\hspace{4pt}}r@{\extracolsep{\fill}}r@{\extracolsep{0pt}\hspace{4pt}}r@{}}
+\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}r@{\extracolsep{\fill}}r@{\extracolsep{0pt}\hspace{4pt}}r@{\extracolsep{\fill}}r@{\extracolsep{0pt}\hspace{4pt}}r@{\extracolsep{\fill}}r@{\extracolsep{0pt}\hspace{4pt}}r@{\extracolsep{\fill}}r@{\extracolsep{0pt}\hspace{4pt}}r@{\extracolsep{\fill}}r@{\extracolsep{0pt}\hspace{4pt}}r@{\extracolsep{\fill}}r@{\extracolsep{0pt}\hspace{4pt}}r@{}}
 \toprule
- & \multicolumn{2}{c}{\makebox[0pt]{\scriptsize \model{}}} & \multicolumn{2}{c}{\makebox[0pt]{\scriptsize GTR}} & \multicolumn{2}{c}{\makebox[0pt]{\scriptsize OLinear}} & \multicolumn{2}{c}{\makebox[0pt]{\scriptsize TimeFilter}} & \multicolumn{2}{c}{\makebox[0pt]{\scriptsize TimeMixer++}} & \multicolumn{2}{c}{\makebox[0pt]{\scriptsize iTransformer}} \\[-1pt]
- & \multicolumn{2}{c}{(ours)} & \multicolumn{2}{c}{\cite{cao2026gtr}} & \multicolumn{2}{c}{\cite{yue2025olinear}} & \multicolumn{2}{c}{\cite{hu2025timefilter}} & \multicolumn{2}{c}{\cite{wang2025timemixerpp}} & \multicolumn{2}{c}{\cite{liu2024itransformer}} \\
-\cmidrule{2-3} \cmidrule{4-5} \cmidrule{6-7} \cmidrule{8-9} \cmidrule{10-11} \cmidrule{12-13}
- & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\
+ & & \multicolumn{2}{c}{\makebox[0pt]{\scriptsize \model{}}} & \multicolumn{2}{c}{\makebox[0pt]{\scriptsize OLinear}} & \multicolumn{2}{c}{\makebox[0pt]{\scriptsize TimeMixer++}} & \multicolumn{2}{c}{\makebox[0pt]{\scriptsize S-Mamba}} & \multicolumn{2}{c}{\makebox[0pt]{\scriptsize iTransformer}} & \multicolumn{2}{c}{\makebox[0pt]{\scriptsize PatchTST}} \\[-1pt]
+ & & \multicolumn{2}{c}{(ours)} & \multicolumn{2}{c}{\cite{yue2025olinear}} & \multicolumn{2}{c}{\cite{wang2025timemixerpp}} & \multicolumn{2}{c}{\cite{wang2025smamba}} & \multicolumn{2}{c}{\cite{liu2024itransformer}} & \multicolumn{2}{c}{\cite{nie2023patchtst}} \\
+\cmidrule{3-4} \cmidrule{5-6} \cmidrule{7-8} \cmidrule{9-10} \cmidrule{11-12} \cmidrule{13-14}
+Dataset & $C$ & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\
 \midrule
-ETTh1 & 0.426 & 0.431 & 0.439 & 0.434 & 0.424 & \textbf{0.424} & \underline{0.420} & \underline{0.428} & \textbf{0.419} & 0.432 & 0.454 & 0.448 \\
-ETTh2 & 0.380 & 0.407 & 0.372 & 0.400 & 0.367 & \underline{0.388} & \underline{0.364} & 0.397 & \textbf{0.339} & \textbf{0.380} & 0.383 & 0.407 \\
-ETTm1 & \textbf{0.363} & 0.387 & \underline{0.367} & 0.389 & 0.374 & \textbf{0.377} & 0.377 & 0.393 & 0.369 & \underline{0.378} & 0.407 & 0.410 \\
-ETTm2 & 0.273 & 0.323 & \textbf{0.268} & \underline{0.315} & 0.270 & \textbf{0.313} & 0.272 & 0.321 & \underline{0.269} & 0.320 & 0.288 & 0.332 \\
-Weather & 0.251 & 0.286 & 0.239 & 0.268 & \underline{0.237} & \textbf{0.260} & 0.239 & 0.269 & \textbf{0.226} & \underline{0.262} & 0.258 & 0.278 \\
-ECL & \textbf{0.157} & \underline{0.252} & 0.166 & 0.260 & 0.159 & \textbf{0.248} & \underline{0.158} & 0.256 & 0.165 & 0.253 & 0.178 & 0.270 \\
-Traffic & 0.430 & 0.265 & 0.470 & 0.280 & 0.451 & \textbf{0.247} & \textbf{0.407} & 0.268 & \underline{0.416} & \underline{0.264} & 0.428 & 0.282 \\
-Exchange & \textbf{0.353} & \textbf{0.397} & -- & -- & \underline{0.355} & \underline{0.399} & -- & -- & 0.357 & 0.409 & 0.360 & 0.403 \\
-Solar & 0.213 & 0.257 & \textbf{0.194} & \underline{0.245} & 0.215 & \textbf{0.217} & 0.223 & 0.250 & \underline{0.203} & 0.258 & 0.233 & 0.262 \\
-PEMS03 & 0.099 & \underline{0.198} & \textbf{0.087} & \textbf{0.189} & \underline{0.095} & 0.199 & -- & -- & 0.165 & 0.263 & 0.113 & 0.222 \\
-PEMS04 & \textbf{0.085} & \textbf{0.184} & \underline{0.087} & \underline{0.189} & 0.091 & 0.190 & -- & -- & 0.136 & 0.251 & 0.111 & 0.221 \\
-PEMS07 & \textbf{0.072} & \textbf{0.158} & \underline{0.076} & 0.169 & 0.077 & \underline{0.164} & -- & -- & 0.152 & 0.258 & 0.101 & 0.204 \\
-PEMS08 & \textbf{0.110} & \textbf{0.187} & 0.142 & 0.222 & \underline{0.113} & \underline{0.194} & -- & -- & 0.200 & 0.279 & 0.150 & 0.226 \\
+ETTh1 & 7 & 0.426 & \underline{0.431} & \underline{0.424} & \textbf{0.424} & \textbf{0.419} & 0.432 & 0.455 & 0.450 & 0.454 & 0.447 & 0.469 & 0.454 \\
+ETTh2 & 7 & 0.380 & 0.407 & \underline{0.367} & \underline{0.388} & \textbf{0.339} & \textbf{0.380} & 0.381 & 0.405 & 0.383 & 0.407 & 0.387 & 0.407 \\
+ETTm1 & 7 & \textbf{0.363} & 0.387 & 0.374 & \textbf{0.377} & \underline{0.369} & \underline{0.378} & 0.398 & 0.405 & 0.407 & 0.410 & 0.387 & 0.400 \\
+ETTm2 & 7 & 0.273 & 0.323 & \underline{0.270} & \textbf{0.313} & \textbf{0.269} & \underline{0.320} & 0.288 & 0.332 & 0.288 & 0.332 & 0.281 & 0.326 \\
+Weather & 21 & 0.251 & 0.286 & \underline{0.237} & \textbf{0.260} & \textbf{0.226} & \underline{0.262} & 0.251 & 0.276 & 0.258 & 0.278 & 0.259 & 0.281 \\
+ECL & 321 & \textbf{0.157} & \underline{0.252} & \underline{0.159} & \textbf{0.248} & 0.165 & 0.253 & 0.170 & 0.265 & 0.178 & 0.270 & 0.205 & 0.290 \\
+Traffic & 862 & 0.430 & 0.265 & 0.451 & \textbf{0.247} & \underline{0.416} & \underline{0.264} & \textbf{0.414} & 0.276 & 0.428 & 0.282 & 0.481 & 0.304 \\
+Exchange & 8 & \textbf{0.353} & \textbf{0.397} & \underline{0.355} & \underline{0.399} & 0.357 & 0.409 & 0.367 & 0.408 & 0.360 & 0.403 & 0.367 & 0.404 \\
+Solar & 137 & \underline{0.213} & \underline{0.257} & 0.215 & \textbf{0.217} & \textbf{0.203} & 0.258 & 0.240 & 0.273 & 0.233 & 0.262 & 0.270 & 0.307 \\
+PEMS03 & 358 & \underline{0.099} & \textbf{0.198} & \textbf{0.095} & \underline{0.199} & 0.165 & 0.263 & 0.122 & 0.228 & 0.113 & 0.221 & 0.180 & 0.291 \\
+PEMS04 & 307 & \textbf{0.085} & \textbf{0.184} & \underline{0.091} & \underline{0.190} & 0.136 & 0.251 & 0.103 & 0.211 & 0.111 & 0.221 & 0.195 & 0.307 \\
+PEMS07 & 883 & \textbf{0.072} & \textbf{0.158} & \underline{0.077} & \underline{0.164} & 0.152 & 0.258 & 0.089 & 0.188 & 0.101 & 0.204 & 0.211 & 0.303 \\
+PEMS08 & 170 & \textbf{0.110} & \textbf{0.187} & \underline{0.113} & \underline{0.194} & 0.200 & 0.279 & 0.148 & 0.224 & 0.150 & 0.226 & 0.280 & 0.321 \\
 \midrule
-Lowest & 6 & 4 & 3 & 1 & 0 & 7 & 1 & 0 & 3 & 1 & 0 & 0 \\
-Rank (13) & 2.7 & 2.8 & 2.9 & 3.2 & 3.0 & 1.6 & 3.0 & 3.6 & 3.0 & 3.5 & 5.0 & 5.0 \\
-Rank (8) & 3.5 & 3.9 & 3.4 & 3.8 & 3.4 & 1.1 & 3.0 & 3.6 & 2.0 & 2.8 & 5.6 & 5.8 \\
+Lowest & & 6 & 5 & 1 & 7 & 5 & 1 & 1 & 0 & 0 & 0 & 0 & 0 \\
 \bottomrule
 \end{tabular*}
 \end{table}

@@ -1,12 +1,13 @@
 \section{Conclusion and Limitations}
 \label{sec:conclusion}
-\model{} learns what a forecast without other series misses. This forecast, from a shrunk weekly cycle and a ridge
-regression in closed form, is a strong and cheap reference; the corrections lower its test MSE by 8.6\% on average, to
-the lowest of six models on six of thirteen datasets. With many variables, other series are worth about 3\%, a third of
-what removing the mixer suggests, and random neighbours do about as well. Such a module should be compared with itself
-without other series, its selection with random choice.
+\model{} combines a fixed seasonal forecast with learned corrections. Among six models it has
+the lowest MSE on six of thirteen datasets and the lowest MAE on five. Removing the corrections raises
+MSE by 10.0\%. On datasets with at least 21 variables, restricting attention to the target raises MSE by
+about a third as much as removing the neighbour module. Random and correlation-based selection yield
+similar errors. These controls separate the value of other series from the capacity of the mixer.
 
 \subsubsection{Limitations.}
-The baselines are quoted, with other tuning budgets, the lead on PEMS08 may rest on filled-in sensors, and most
-ablations have one seed. The neighbours are selected once, by a linear correlation at the same step, which misses
-nonlinear and later relations. Holidays mislead the weekly cycle. The lead-time shrinkage brought little.
+Published baselines differ in tuning budget, and most ablations use one seed. Filled-in sensors may favour \model{} in
+the comparison with published results on PEMS. A fixed set of neighbours selected by contemporaneous correlation can
+miss delayed or nonlinear relationships. Holidays disrupt the weekly cycle, and lead-time shrinkage yields little
+benefit.
