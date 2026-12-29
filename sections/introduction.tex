@@ -34,7 +34,7 @@ withholding the neighbours within the same network shows what they contribute. O
   one rule replaces a cycle length per dataset;
   \item corrections that select, attend to and are trained on one set of neighbours, scaled down by lead time with a
   single constant;
-  \item an evaluation with one configuration on thirteen datasets, from accuracy to look-back, robustness and cost.
-  \model{} has the lowest average test MSE of six models on six. The other series are worth about 3\% of MSE where there
-  are many, a third of what removing the mixer suggests, and random neighbours do about as well.
+  \item an evaluation on thirteen datasets that separates the effect of removing the neighbour module from
+  that of restricting its inputs. On datasets with at least 21 variables, the latter raises MSE by about a third as much.
+  Selecting neighbours by correlation gives little average advantage over random selection.
 \end{itemize}
