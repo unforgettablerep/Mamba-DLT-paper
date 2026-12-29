@@ -121,12 +121,13 @@ model, so that half of the forecasts are better and half are worse. On PEMS08 th
 left out, and on ECL the one client whose load is zero over the whole test split.
 
 `tables/src/curves.tsv` holds the curves of three runs on a CPU, with the options of the runs in Table 1 and seed 2021.
-The run on ECL has not finished: its curve is from the checkpoint after two of about eleven epochs, and that of the
-finished run will take its place. The test errors differ from those of the GPU runs by at most 1.7%:
+Those on ECL and Weather used a copy of the code in which the attention of the mixer is written as dense products. It is
+faster on a CPU and equal up to rounding: the code of the repository gets the same test errors from their checkpoints.
+The test errors differ from those of the GPU runs by at most 1.7%:
 
 | Dataset | This run on a CPU, MSE / MAE | The run of Table 1 on the GPU, seed 2021 | Window, variable (from 0) | Its MSE | Mean over all pairs | Pairs below the mean |
 | --- | ---: | ---: | --- | ---: | ---: | ---: |
-| ECL | 0.1328 / 0.2266 | 0.1311 / 0.2243 | 782, 307 | 0.064 | 0.133 | 76% |
+| ECL | 0.1303 / 0.2240 | 0.1311 / 0.2243 | 3804, 78 | 0.063 | 0.131 | 76% |
 | Weather | 0.1619 / 0.2143 | 0.1605 / 0.2129 | 6077, 10 | 0.036 | 0.162 | 82% |
 | PEMS08 | 0.1689 / 0.2247 | 0.1697 / 0.2209 | 1370, 69 | 0.074 | 0.196 | 85% |
 

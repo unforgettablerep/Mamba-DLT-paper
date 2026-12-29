@@ -41,10 +41,10 @@ steps on PEMS04 (0.106 against 0.122) and PEMS07 (0.095 against 0.108).
 On PEMS, 6--20\% of sensors repeated the previous week's readings throughout testing. On the others alone, the target-only
 control had $3.8\pm0.8$\% higher MSE than \model{}, against $4.3\pm0.6$\% on all sensors.
 
-\Cref{fig:forecasts} shows one median forecast each for ECL, Weather and PEMS08. \model{} follows the daily cycle in ECL
-and the evening decline of traffic in PEMS08. In Weather (air density), its forecast rises and then falls too far, by up
-to 0.3 standard deviations. The MSEs of the three windows (0.064, 0.036 and 0.074) are less than half of the means over
-all windows, which a minority of difficult windows raises.
+\Cref{fig:forecasts} shows one median forecast for each of three datasets. \model{} follows the daily cycle in ECL,
+although its peaks are too low, and the evening decline of traffic in PEMS08. In Weather (air density), its forecast
+rises and then falls too far, by up to 0.3 standard deviations. The MSEs of the three windows (0.063, 0.036 and 0.074)
+are less than half of the means over all windows, which a minority of hard windows raises.
 
 \begin{figure}[H]
   \centering
